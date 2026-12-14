@@ -36,7 +36,6 @@ Required for Gemini-powered features:
 
 Authentication migration variables:
 - `AUTH_SESSION_SECRET` — random secret with at least 32 characters.
-- `ADMIN_TOTP_SECRET` — server-only TOTP secret.
 - `INITIAL_ADMIN_EMAIL` — email allowed to bootstrap the first administrator.
 
 Practical assessment variables:
@@ -52,7 +51,6 @@ Before final Firebase removal:
 2. Migrate users and role/approval metadata to MongoDB, with secure password reset or account-linking for existing users.
 3. Migrate syllabi, assignments, submissions, exams, attempts, groups, progress, activity and admin records.
 4. Move uploaded files to an explicitly configured object-storage provider and verify every stored reference.
-5. Test student login, admin login/2FA, all CRUD workflows, exam submission/recovery, and practical recordings.
 6. Only then remove Firebase SDKs, configuration, rules, and project references.
 
 ## Local development
