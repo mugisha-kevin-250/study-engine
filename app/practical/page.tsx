@@ -38,6 +38,7 @@ export default function PracticalAssessmentPage() {
   const [assessment, setAssessment] = useState<any>(null);
   const [teacherCode, setTeacherCode] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
+  const snapshotTimer = useRef<number | null>(null);
   const screenRef = useRef<MediaStream | null>(null);
   const sessionRef = useRef<string | null>(null);
 
@@ -120,6 +121,33 @@ export default function PracticalAssessmentPage() {
         } catch { setMessage("Recording upload interrupted. Keep this page open until reconnected."); }
       };
       media.start(10000);
+      const preview = document.createElement("video");
+      preview.muted = true;
+      preview.playsInline = true;
+      preview.srcObject = screen;
+      await preview.play().catch(() => {});
+      const captureSnapshot = () => {
+        if (!preview.videoWidth || !preview.videoHeight || !sessionRef.current) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = preview.videoWidth;
+        canvas.height = preview.videoHeight;
+        const context = canvas.getContext("2d");
+        if (!context) return;
+        context.drawImage(preview, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(async blob => {
+          if (!blob || !sessionRef.current) return;
+          const form = new FormData();
+          form.append("action", "screen-snapshot");
+          form.append("sessionId", sessionRef.current);
+          form.append("file", blob, `screen-${Date.now()}.jpg`);
+          try {
+            const response = await fetch("/api/practical", { method: "POST", headers: await requestHeaders(false), body: form });
+            if (!response.ok) setMessage("A visual evidence snapshot could not be saved.");
+          } catch {}
+        }, "image/jpeg", 0.55);
+      };
+      captureSnapshot();
+      snapshotTimer.current = window.setInterval(captureSnapshot, 15000);
       screen.getVideoTracks()[0].addEventListener("ended", () => { void stopRecording(true); });
       setRecording(true);
       setMessage("Screen recording is active with your permission. Keep sharing enabled until submission.");
@@ -130,6 +158,7 @@ export default function PracticalAssessmentPage() {
   };
 
   const stopRecording = async (screenEnded = false) => {
+    if (snapshotTimer.current !== null) { window.clearInterval(snapshotTimer.current); snapshotTimer.current = null; }
     const media = recorder.current;
     if (media && media.state !== "inactive") {
       await new Promise<void>(resolve => {
@@ -290,7 +319,7 @@ export default function PracticalAssessmentPage() {
                 <h2 className="flex items-center gap-2 font-semibold"><Video size={18}/> Recording guide</h2>
                 <p className="text-sm text-[#B8B8B2]">Chrome or Edge asks you to choose what to share. Select Entire Screen (not just one window) so the recording includes the desktop apps used during the task. Keep sharing active until submission.</p>
                 <ul className="space-y-2 text-xs text-[#A5A5A0]">
-                  <li>• Screen recording uploads in segments to Atlas.</li>
+                  <li>• Screen recording uploads in segments; Gemini also reviews periodic screen snapshots.</li>
                   <li>• Focus changes and page copy/paste are logged.</li>
                   <li>• Upload Sage, QuickBooks, Excel or code project files.</li>
                   <li>• Gemini marks are provisional until teacher review.</li>

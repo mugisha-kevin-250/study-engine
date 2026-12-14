@@ -109,8 +109,8 @@ export async function POST(request:Request){
   const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(sessionId)});
   if(!session||(session.studentUid!==user.uid&&!isTeacher(user,request)))throw new Error("Session not found");
   const file=form.get("file");if(!(file instanceof File))throw new Error("File is required");
-  const isRecording=action==="recording-chunk";if(!isRecording&&action!=="evidence-file")throw new Error("Invalid upload action");
-  if(file.size>(isRecording?8:20)*1024*1024)throw new Error(isRecording?"Recording segments must be 8 MB or smaller":"Evidence files must be 20 MB or smaller");
+  const isRecording=action==="recording-chunk",isSnapshot=action==="screen-snapshot";if(!isRecording&&!isSnapshot&&action!=="evidence-file")throw new Error("Invalid upload action");
+  const maxMb=isRecording?8:isSnapshot?3:20;if(file.size>maxMb*1024*1024)throw new Error(`Upload must be ${maxMb} MB or smaller`);
   const bucket=await recordingsBucket(),filename=isRecording?`session-${sessionId}-${Date.now()}.webm`:file.name.slice(0,180);
   const upload=bucket.openUploadStream(filename,{metadata:{sessionId,studentUid:user.uid,kind:isRecording?"recording":isSnapshot?"screenshot":"evidence",contentType:file.type||(isRecording?"video/webm":"application/octet-stream")}});
   const bytes=Buffer.from(await file.arrayBuffer());
