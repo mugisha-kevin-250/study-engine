@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { extractPracticalEvidence } from "@/lib/server/practical-evidence";
+import { extractPracticalEvidence, extractPracticalScreenshots } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
 import { adminDb, isTeacher, requirePracticalUser, studentCookie, teacherCookie } from "@/lib/server/practical-auth";
 import { verifyTOTPCode } from "@/lib/totp";
@@ -86,11 +86,11 @@ export async function POST(request:Request){
     if(!ObjectId.isValid(String(body.sessionId)))throw new Error("Invalid session");
     const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(body.sessionId)});if(!session)throw new Error("Session not found");
     const task=await db.collection("practical_tasks").findOne({_id:session.taskId});if(!task)throw new Error("Task not found");
-    const evidence=await extractPracticalEvidence(session.uploads||[]);
+    const evidence=await extractPracticalEvidence(session.uploads||[]);\n    const visualParts=await extractPracticalScreenshots(session.uploads||[]);
     const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("GEMINI_API_KEY is not configured");
     const model=new GoogleGenerativeAI(key).getGenerativeModel({model:process.env.GEMINI_MODEL||"gemini-2.5-flash"});
-    const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Use only supplied evidence; do not invent actions or claim to have watched a video. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name. Apply this teacher AI policy: ${task.aiPolicy||"No AI assistance permitted during this assessment."} Teacher approval is required.\nTASK: ${task.title}\nTRADE: ${task.trade}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRUBRIC: ${JSON.stringify(task.rubric)}\nEVENTS: ${JSON.stringify(session.events||[])}\nSUBMISSION: ${session.submissionNote||""}\nEXTRACTED EVIDENCE: ${JSON.stringify(evidence)}\nREQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}\nCompare extracted file contents against each required deliverable and rubric criterion. Missing required outputs should lose relevant marks. For Sage/QuickBooks proprietary files or PDFs not extracted, require teacher inspection of the recording and exported report before final marks.`;
-    const generated=await model.generateContent(prompt),raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
+    const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Use only supplied evidence; do not invent actions or claim to have watched a video. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name. Apply this teacher AI policy: ${task.aiPolicy||"No AI assistance permitted during this assessment."} Teacher approval is required.\nTASK: ${task.title}\nTRADE: ${task.trade}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRUBRIC: ${JSON.stringify(task.rubric)}\nEVENTS: ${JSON.stringify(session.events||[])}\nSUBMISSION: ${session.submissionNote||""}\nEXTRACTED EVIDENCE: ${JSON.stringify(evidence)}\nREQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}\nReview the attached periodic screen snapshots as visual evidence of the student workflow and visible applications; they are samples, not continuous observation. Compare extracted file contents against each required deliverable and rubric criterion. Missing required outputs should lose relevant marks. For Sage/QuickBooks proprietary files or PDFs not extracted, require teacher inspection of the recording and exported report before final marks.`;
+    const generated=await model.generateContent([{text:prompt},...visualParts]),raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
     let assessment:unknown;try{assessment=JSON.parse(raw);}catch{assessment={raw,needsTeacherReview:true};}
     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{aiAssessment:assessment,aiAssessedAt:new Date(),aiAssessedBy:user.uid,status:"awaiting-teacher-review"}});
     return NextResponse.json({assessment});
@@ -112,10 +112,10 @@ export async function POST(request:Request){
   const isRecording=action==="recording-chunk";if(!isRecording&&action!=="evidence-file")throw new Error("Invalid upload action");
   if(file.size>(isRecording?8:20)*1024*1024)throw new Error(isRecording?"Recording segments must be 8 MB or smaller":"Evidence files must be 20 MB or smaller");
   const bucket=await recordingsBucket(),filename=isRecording?`session-${sessionId}-${Date.now()}.webm`:file.name.slice(0,180);
-  const upload=bucket.openUploadStream(filename,{metadata:{sessionId,studentUid:user.uid,kind:isRecording?"recording":"evidence",contentType:file.type||(isRecording?"video/webm":"application/octet-stream")}});
+  const upload=bucket.openUploadStream(filename,{metadata:{sessionId,studentUid:user.uid,kind:isRecording?"recording":isSnapshot?"screenshot":"evidence",contentType:file.type||(isRecording?"video/webm":"application/octet-stream")}});
   const bytes=Buffer.from(await file.arrayBuffer());
   await new Promise<void>((resolve,reject)=>{upload.once("error",reject);upload.once("finish",resolve);upload.end(bytes);});
-  const item={fileId:upload.id,filename,size:file.size,contentType:file.type,kind:isRecording?"recording":"evidence",uploadedAt:new Date()};
+  const item={fileId:upload.id,filename,size:file.size,contentType:file.type,kind:isRecording?"recording":isSnapshot?"screenshot":"evidence",uploadedAt:new Date()};
   await db.collection("practical_sessions").updateOne({_id:session._id},{$push:{uploads:item} as never,$set:{updatedAt:new Date()}});
   return NextResponse.json({uploaded:true,fileId:String(upload.id)});
   }catch(error){return fail(error);}

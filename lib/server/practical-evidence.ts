@@ -53,3 +53,16 @@ export async function extractPracticalEvidence(uploads: Array<{fileId: ObjectId|
   }
   return output;
 }
+
+export async function extractPracticalScreenshots(uploads: Array<{fileId:ObjectId|string;kind:string;size:number}>) {
+  const parts: Array<{inlineData:{data:string;mimeType:string}}> = [];
+  for (const item of uploads.filter(upload=>upload.kind==="screenshot").slice(-12)) {
+    try {
+      if (item.size > 2 * 1024 * 1024) continue;
+      const id=item.fileId instanceof ObjectId?item.fileId:new ObjectId(String(item.fileId));
+      const buffer=await fileBuffer(id);
+      parts.push({inlineData:{data:buffer.toString("base64"),mimeType:"image/jpeg"}});
+    } catch {}
+  }
+  return parts;
+}
