@@ -106,7 +106,7 @@ export default function PracticalAssessmentPage() {
       setActive({ id: started.sessionId, task });
       await post({ action: "event", sessionId: started.sessionId, event: { type: "recording-started", detail: "Student granted screen-share permission" } });
       const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
-      const media = new MediaRecorder(screen, { mimeType });
+      const media = new MediaRecorder(screen, { mimeType, videoBitsPerSecond: 1500000 });
       recorder.current = media;
       media.ondataavailable = async event => {
         if (!event.data.size || !sessionRef.current) return;
@@ -262,7 +262,7 @@ export default function PracticalAssessmentPage() {
             <div className="text-red-300">● LIVE PRACTICAL SESSION</div>
             <h2 className="text-xl font-semibold">{active.task.title}</h2>
             <p className="whitespace-pre-wrap text-sm text-[#C4C4BE]">{active.task.instructions}</p>
-            <p className="text-xs text-[#A5A5A0]">Your selected screen is being recorded. Complete the task in the required desktop application and save your work.</p>
+            <p className="text-xs text-[#A5A5A0]">Your selected screen is being recorded. Complete the task in the required desktop application and save your work. Keep the Entire Screen selected so desktop activity is visible.</p>
             <div className="flex flex-wrap gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm">
                 <FileUp size={16}/> Upload saved work
@@ -288,7 +288,7 @@ export default function PracticalAssessmentPage() {
             <aside className="space-y-4">
               <div className="space-y-3 rounded-2xl border border-white/10 p-5">
                 <h2 className="flex items-center gap-2 font-semibold"><Video size={18}/> Recording guide</h2>
-                <p className="text-sm text-[#B8B8B2]">Chrome or Edge asks you to choose a screen or window and grant permission. Keep sharing active until submission.</p>
+                <p className="text-sm text-[#B8B8B2]">Chrome or Edge asks you to choose what to share. Select Entire Screen (not just one window) so the recording includes the desktop apps used during the task. Keep sharing active until submission.</p>
                 <ul className="space-y-2 text-xs text-[#A5A5A0]">
                   <li>• Screen recording uploads in segments to Atlas.</li>
                   <li>• Focus changes and page copy/paste are logged.</li>
