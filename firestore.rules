@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Open read and write to all collections for client session workflows
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}
+

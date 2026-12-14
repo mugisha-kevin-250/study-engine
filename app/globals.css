@@ -1,0 +1,445 @@
+@import "tailwindcss";
+
+@theme {
+  /* Typography Variables */
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Color Palette Tokens (Monochrome Bento Theme) */
+  --color-slate-base: #141416;      /* Deep Charcoal outer background */
+  --color-slate-surface: #1C1C1F;   /* Bento container surface */
+  --color-slate-border: #2E2E34;    /* Subtle charcoal borders */
+  --color-brand-cyan: #EAEAE6;      /* Crisp Off-White primary accent */
+  --color-brand-emerald: #10B981;   /* Code run status, completion checks */
+  --color-accent-citation: #F59E0B; /* Dotted underline for deep-dive terms */
+  --color-accent-bold: #FACC15;     /* Vibrant yellow for bold key educational concepts */
+
+  /* Text Contrast Tokens */
+  --color-text-main: #FFFFFF;       /* Headers, Titles, Code highlights */
+  --color-text-body: #EAEAE6;       /* Off-white primary body text */
+  --color-text-muted: #A1A1AA;      /* Zinc muted metadata labels */
+}
+
+:root {
+  --background: #141416;
+  --foreground: #EAEAE6;
+}
+
+body {
+  background-color: var(--color-slate-base);
+  color: var(--color-text-body);
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+  overflow-x: hidden;
+}
+
+code, pre, .font-mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "liga" 1, "calt" 1; /* Enables programming ligatures (=>, ===, !=) */
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #141416;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #323238;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #EAEAE6;
+}
+
+/* Citation Underline styling */
+.citation-highlight {
+  text-decoration: underline dotted #F59E0B 2px;
+  text-underline-offset: 4px;
+  color: #F59E0B;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.citation-highlight:hover {
+  background-color: rgba(245, 158, 11, 0.15);
+  text-decoration: underline solid #F59E0B 2px;
+}
+
+/* Active Sidebar Level 1 Glow */
+.lo-active {
+  background-color: rgba(6, 182, 212, 0.1);
+  border-left: 3px solid var(--color-brand-cyan);
+}
+
+/* Completed Subtopic Emerald Check */
+.subtopic-completed {
+  color: var(--color-brand-emerald);
+  opacity: 0.85;
+}
+
+/* Level Typography */
+.text-h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+}
+
+.text-label-4 {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94A3B8;
+}
+
+/* Mobile Citations Bottom Sheet Animations */
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.citations-sheet {
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+}
+
+/* ========================================================================= */
+/* BOLDED KEY CONCEPTS & CITATIONS STYLING                                   */
+/* ========================================================================= */
+
+.prose strong,
+.prose b,
+.markdown-preview strong,
+.markdown-preview b,
+.syllabus-content strong,
+.syllabus-content b {
+  color: #CA8A04 !important;
+  font-weight: 800 !important;
+}
+
+/* ========================================================================= */
+/* VISUAL WORD PROCESSOR & WHITE DOCUMENT PAPER MODE                         */
+/* Dynamic auto-expanding sheet, static document flow, black text, yellow bold */
+/* ========================================================================= */
+
+.visual-word-sheet,
+.visual-editor [contenteditable="true"] {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+  font-family: var(--font-sans);
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 280px;
+  overflow-y: visible !important;
+  word-wrap: break-word !important;
+  overflow-wrap: break-word !important;
+}
+
+/* CRITICAL: Force all elements into natural dynamic flow (prevents fixed/absolute overlap) */
+.visual-word-sheet *,
+.visual-editor [contenteditable="true"] * {
+  position: static !important;
+  top: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  right: auto !important;
+  float: none !important;
+  transform: none !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Ensure all regular text inside white sheet defaults to solid black */
+.visual-word-sheet p,
+.visual-word-sheet div,
+.visual-word-sheet span:not(.citation-highlight):not(.text-yellow):not(.badge),
+.visual-word-sheet li,
+.visual-word-sheet ul,
+.visual-word-sheet ol,
+.visual-word-sheet h1,
+.visual-word-sheet h2,
+.visual-word-sheet h3,
+.visual-word-sheet h4,
+.visual-word-sheet h5,
+.visual-word-sheet h6,
+.visual-word-sheet td,
+.visual-word-sheet th,
+.visual-editor [contenteditable="true"] p,
+.visual-editor [contenteditable="true"] div,
+.visual-editor [contenteditable="true"] span:not(.citation-highlight),
+.visual-editor [contenteditable="true"] li,
+.visual-editor [contenteditable="true"] ul,
+.visual-editor [contenteditable="true"] ol,
+.visual-editor [contenteditable="true"] h1,
+.visual-editor [contenteditable="true"] h2,
+.visual-editor [contenteditable="true"] h3,
+.visual-editor [contenteditable="true"] h4 {
+  color: #000000 !important;
+}
+
+/* Ensure paragraph and block elements have natural spacing, auto height, and text wrapping */
+.visual-word-sheet p,
+.visual-word-sheet div:not(.sandpack-wrapper),
+.visual-editor [contenteditable="true"] p,
+.visual-editor [contenteditable="true"] div {
+  display: block !important;
+  height: auto !important;
+  min-height: auto !important;
+  line-height: 1.65 !important;
+  margin-top: 0.35rem !important;
+  margin-bottom: 0.35rem !important;
+  clear: both !important;
+  white-space: pre-wrap !important;
+}
+
+.visual-word-sheet span,
+.visual-editor [contenteditable="true"] span {
+  display: inline !important;
+  height: auto !important;
+  line-height: inherit !important;
+}
+
+.visual-word-sheet pre,
+.visual-editor [contenteditable="true"] pre {
+  display: block !important;
+  white-space: pre-wrap !important;
+  word-break: break-all !important;
+  background-color: #F8FAFC !important;
+  color: #0F172A !important;
+  padding: 0.75rem !important;
+  border-radius: 0.5rem !important;
+  border: 1px solid #E2E8F0 !important;
+  margin: 0.5rem 0 !important;
+}
+
+/* Override pasted inline dark backgrounds */
+.visual-word-sheet [style*="background-color"],
+.visual-editor [contenteditable="true"] [style*="background-color"] {
+  background-color: transparent !important;
+}
+
+/* Yellow Bold on White Sheet (rich high-contrast golden yellow) */
+.visual-word-sheet strong,
+.visual-word-sheet b,
+.visual-word-sheet strong *,
+.visual-word-sheet b *,
+.visual-editor [contenteditable="true"] strong,
+.visual-editor [contenteditable="true"] b,
+.visual-editor [contenteditable="true"] strong *,
+.visual-editor [contenteditable="true"] b * {
+  color: #CA8A04 !important; /* Vibrant golden yellow with 4.5:1 contrast on white */
+  font-weight: 800 !important;
+  text-shadow: 0 0 1px rgba(202, 138, 4, 0.2);
+}
+
+/* Orange Citations on White Sheet */
+.visual-word-sheet .citation-highlight,
+.visual-word-sheet .citation-highlight *,
+.visual-editor [contenteditable="true"] .citation-highlight,
+.visual-editor [contenteditable="true"] .citation-highlight * {
+  color: #EA580C !important; /* High contrast orange on white */
+  text-decoration: underline dotted #EA580C 2px !important;
+  text-underline-offset: 4px;
+  font-weight: 700 !important;
+  background-color: rgba(234, 88, 12, 0.08) !important;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+/* Underline */
+.visual-word-sheet u,
+.visual-editor [contenteditable="true"] u {
+  text-decoration: underline;
+  text-decoration-color: #06B6D4;
+  text-underline-offset: 4px;
+  color: #000000 !important;
+}
+
+/* Indented Blocks on White Sheet */
+.visual-word-sheet .visual-indent,
+.visual-word-sheet blockquote,
+.visual-editor [contenteditable="true"] .visual-indent,
+.visual-editor [contenteditable="true"] blockquote {
+  border-left: 3px solid #06B6D4 !important;
+  margin-left: 20px !important;
+  padding-left: 14px !important;
+  background-color: rgba(6, 182, 212, 0.05) !important;
+  border-radius: 0 8px 8px 0;
+  margin-top: 8px;
+  margin-bottom: 8px;
+  color: #000000 !important;
+}
+
+/* Code Snippets on White Sheet */
+.visual-word-sheet code,
+.visual-editor [contenteditable="true"] code {
+  background-color: #F1F5F9 !important;
+  color: #0F172A !important;
+  border: 1px solid #CBD5E1 !important;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+/* Placeholder on Empty White Contenteditable */
+.visual-editor [contenteditable="true"]:empty:before {
+  content: attr(data-placeholder);
+  color: #94A3B8 !important;
+  pointer-events: none;
+  display: block;
+}
+
+.visual-editor [contenteditable="true"]:focus {
+  outline: none;
+}
+
+/* Shake Animation for Auth Errors */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.animate-shake {
+  animation: shake 0.38s ease-in-out;
+}
+
+/* Interactive SVG Line-Drawing Micro-Interaction for Lucide & Inline Stroke Icons */
+@keyframes lucide-sketch {
+  0% {
+    stroke-dashoffset: 90;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, a, .group, .icon-draw):hover svg.lucide:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon),
+  .icon-draw:hover svg:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon) {
+    stroke-dasharray: 90;
+    stroke-dashoffset: 0;
+    animation: lucide-sketch 0.6s ease-in-out both;
+  }
+
+  :is(button, a, .group, .icon-draw):hover svg.lucide:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon):nth-child(2),
+  .icon-draw:hover svg:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon):nth-child(2) {
+    animation-delay: 55ms;
+  }
+
+  :is(button, a, .group, .icon-draw):hover svg.lucide:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon):nth-child(3),
+  .icon-draw:hover svg:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon):nth-child(3) {
+    animation-delay: 110ms;
+  }
+
+  :is(button, a, .group, .icon-draw):hover svg.lucide:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon):nth-child(4),
+  .icon-draw:hover svg:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon):nth-child(4) {
+    animation-delay: 165ms;
+  }
+
+  :is(button, a, .group, .icon-draw):hover svg.lucide:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon):nth-child(5),
+  .icon-draw:hover svg:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon):nth-child(5) {
+    animation-delay: 220ms;
+  }
+
+  :is(button, a, .group, .icon-draw):hover svg.lucide:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon):nth-child(6),
+  .icon-draw:hover svg:not(.animate-spin) :is(path, circle, rect, line, polyline, polygon):nth-child(6) {
+    animation-delay: 275ms;
+  }
+}
+
+/* Global Multi-Colored Rotating Glowing Border Micro-Interaction */
+@property --glow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes glow-border-spin {
+  to {
+    --glow-angle: 360deg;
+  }
+}
+
+.glow-border {
+  position: relative;
+  isolation: isolate;
+}
+
+.glow-border::before,
+.glow-border::after {
+  content: "";
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.32s ease;
+  background: conic-gradient(
+    from var(--glow-angle),
+    #10b981,
+    #06b6d4,
+    #8b5cf6,
+    #f43f5e,
+    #f59e0b,
+    #10b981
+  );
+}
+
+/* Crisp multi-colored perimeter border */
+.glow-border::before {
+  inset: 0;
+  padding: 1.5px;
+  z-index: 2;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+/* Soft outer blurred glow matching the border colors */
+.glow-border::after {
+  inset: -3px;
+  z-index: -1;
+  filter: blur(12px);
+}
+
+.glow-border:hover::before,
+.glow-border:focus-visible::before {
+  opacity: 1;
+}
+
+.glow-border:hover::after,
+.glow-border:focus-visible::after {
+  opacity: 0.48;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .glow-border:hover::before,
+  .glow-border:hover::after,
+  .glow-border:focus-visible::before,
+  .glow-border:focus-visible::after {
+    animation: glow-border-spin 3.2s linear infinite;
+  }
+}
+
+
