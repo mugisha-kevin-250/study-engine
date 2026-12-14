@@ -1,43 +1,62 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
 import type { DecodedIdToken } from "firebase-admin/auth";
 
-function adminAuth() {
+function ensureAdminApp() {
   if (!getApps().length) {
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured");
     initializeApp({ credential: cert(JSON.parse(raw)) });
   }
-  return getAuth();
 }
+export function adminAuth() { ensureAdminApp(); return getAuth(); }
+export function adminDb() { ensureAdminApp(); return getFirestore(); }
 export type PracticalUser = DecodedIdToken & { role?: string; roles?: string[] };
-export async function requirePracticalUser(request: Request): Promise<PracticalUser> {
-  const header = request.headers.get("authorization") || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  if (!token) throw new Error("AUTH_REQUIRED");
-  return await adminAuth().verifyIdToken(token) as PracticalUser;
-}
+
 function cookieValue(request: Request, name: string) {
   const pair = (request.headers.get("cookie") || "").split(";").map(v => v.trim()).find(v => v.startsWith(name + "="));
   return pair ? decodeURIComponent(pair.slice(name.length + 1)) : "";
+}
+function signPayload(payload: object) {
+  const secret = process.env.PRACTICAL_SESSION_SECRET;
+  if (!secret || secret.length < 32) throw new Error("PRACTICAL_SESSION_SECRET must contain at least 32 characters");
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = createHmac("sha256", secret).update(encoded).digest("hex");
+  return encoded + "." + signature;
+}
+function readSignedCookie(request: Request, name: string): { uid: string; email?: string; role: string; exp: number } | null {
+  const value = cookieValue(request, name), [encoded, signature] = value.split(".");
+  const secret = process.env.PRACTICAL_SESSION_SECRET;
+  if (!encoded || !signature || !secret || secret.length < 32) return null;
+  const expected = createHmac("sha256", secret).update(encoded).digest("hex");
+  try {
+    if (!timingSafeEqual(Buffer.from(signature, "hex"), Buffer.from(expected, "hex"))) return null;
+    const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+    if (!payload.uid || !payload.exp || payload.exp < Date.now()) return null;
+    return payload;
+  } catch { return null; }
+}
+export async function requirePracticalUser(request: Request): Promise<PracticalUser> {
+  const header = request.headers.get("authorization") || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (token) return await adminAuth().verifyIdToken(token) as PracticalUser;
+  const session = readSignedCookie(request, "practical_student_session");
+  if (!session || session.role !== "student") throw new Error("AUTH_REQUIRED");
+  return { uid: session.uid, email: session.email || "", role: "student" } as PracticalUser;
 }
 export function isTeacher(user: PracticalUser, request?: Request) {
   const roles = [user.role, ...(user.roles || [])].filter(Boolean).map(value => String(value).toLowerCase());
   if (user.admin === true || roles.some(role => ["admin", "teacher", "instructor"].includes(role))) return true;
   if (!request) return false;
-  const secret = process.env.PRACTICAL_SESSION_SECRET;
-  if (!secret) return false;
-  const [uid, expiresRaw, signature] = cookieValue(request, "practical_teacher_session").split(".");
-  const expires = Number(expiresRaw);
-  if (!uid || uid !== user.uid || !Number.isFinite(expires) || expires < Date.now() || !signature) return false;
-  const expected = createHmac("sha256", secret).update(uid + "." + expiresRaw).digest("hex");
-  try { return timingSafeEqual(Buffer.from(signature, "hex"), Buffer.from(expected, "hex")); } catch { return false; }
+  const session = readSignedCookie(request, "practical_teacher_session");
+  return Boolean(session && session.uid === user.uid && session.role === "teacher");
 }
+const cookieOptions = "HttpOnly; Secure; SameSite=Strict; Path=/api/practical; Max-Age=1800";
 export function teacherCookie(uid: string) {
-  const secret = process.env.PRACTICAL_SESSION_SECRET;
-  if (!secret) throw new Error("PRACTICAL_SESSION_SECRET is not configured");
-  const expires = String(Date.now() + 30 * 60 * 1000);
-  const signature = createHmac("sha256", secret).update(uid + "." + expires).digest("hex");
-  return `practical_teacher_session=${uid}.${expires}.${signature}; HttpOnly; Secure; SameSite=Strict; Path=/api/practical; Max-Age=1800`;
+  return "practical_teacher_session=" + encodeURIComponent(signPayload({ uid, role: "teacher", exp: Date.now() + 30 * 60 * 1000 })) + "; " + cookieOptions;
+}
+export function studentCookie(uid: string, email: string) {
+  return "practical_student_session=" + encodeURIComponent(signPayload({ uid, email, role: "student", exp: Date.now() + 12 * 60 * 60 * 1000 })) + "; " + cookieOptions;
 }

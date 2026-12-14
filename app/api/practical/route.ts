@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
-import { isTeacher, requirePracticalUser, teacherCookie } from "@/lib/server/practical-auth";
+import { adminDb, isTeacher, requirePracticalUser, studentCookie, teacherCookie } from "@/lib/server/practical-auth";
 import { verifyTOTPCode } from "@/lib/totp";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 function fail(error: unknown) {
  const message=error instanceof Error?error.message:"Unexpected error";
- const status=message==="AUTH_REQUIRED"?401:message==="TEACHER_REQUIRED"?403:message.includes("not configured")?503:400;
+ const status=message==="AUTH_REQUIRED"?401:message==="TEACHER_REQUIRED"?403:message.includes("not configured")||message.includes("must contain")?503:400;
  return NextResponse.json({error:message},{status});
 }
 export async function GET(request:Request){
@@ -24,18 +24,25 @@ export async function GET(request:Request){
 }
 export async function POST(request:Request){
  try{
-  const user=await requirePracticalUser(request);
-  if(!(request.headers.get("content-type")||"").includes("multipart/form-data")){
+  const multipart=(request.headers.get("content-type")||"").includes("multipart/form-data");
+  if(!multipart){
    const body=await request.json();
-   if(body.action==="teacher-unlock"){
-    const expectedEmail=(process.env.PRACTICAL_TEACHER_EMAIL||"layjoe0001@gmail.com").toLowerCase();
-    if((user.email||"").toLowerCase()!==expectedEmail)throw new Error("TEACHER_REQUIRED");
-    const secret=process.env.ADMIN_TOTP_SECRET;
-    if(!secret)throw new Error("ADMIN_TOTP_SECRET is not configured");
-    if(!await verifyTOTPCode(String(body.code||""),secret))throw new Error("Invalid teacher authenticator code");
+   if(body.action==="student-unlock"){
+    const uid=String(body.uid||""),passwordHash=String(body.passwordHash||"");
+    if(!uid||!passwordHash)throw new Error("Your student session needs to be refreshed. Sign out and sign in again.");
+    const snapshot=await adminDb().collection("users").doc(uid).get(),profile=snapshot.data();
+    if(!snapshot.exists||!profile||profile.status!=="approved"||String(profile.passwordHash||"")!==passwordHash)throw new Error("Student session could not be verified. Please sign in again.");
     const response=NextResponse.json({unlocked:true});
-    response.headers.set("Set-Cookie",teacherCookie(user.uid));
+    response.headers.set("Set-Cookie",studentCookie(uid,String(profile.email||"")));
     return response;
+   }
+   const user=await requirePracticalUser(request);
+   if(body.action==="teacher-unlock"){
+    const email=(process.env.PRACTICAL_TEACHER_EMAIL||"layjoe0001@gmail.com").toLowerCase();
+    if((user.email||"").toLowerCase()!==email)throw new Error("TEACHER_REQUIRED");
+    const secret=process.env.ADMIN_TOTP_SECRET;if(!secret)throw new Error("ADMIN_TOTP_SECRET is not configured");
+    if(!await verifyTOTPCode(String(body.code||""),secret))throw new Error("Invalid teacher authenticator code");
+    const response=NextResponse.json({unlocked:true});response.headers.set("Set-Cookie",teacherCookie(user.uid));return response;
    }
    const db=await practicalDb();
    if(body.action==="create-task"){
@@ -77,7 +84,7 @@ export async function POST(request:Request){
     const task=await db.collection("practical_tasks").findOne({_id:session.taskId});if(!task)throw new Error("Task not found");
     const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("GEMINI_API_KEY is not configured");
     const model=new GoogleGenerativeAI(key).getGenerativeModel({model:process.env.GEMINI_MODEL||"gemini-2.5-flash"});
-    const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Use only the supplied evidence; do not invent actions or claim to have watched a video. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name. Teacher approval is required.\nTASK: ${task.title}\nTRADE: ${task.trade}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRUBRIC: ${JSON.stringify(task.rubric)}\nEVENTS: ${JSON.stringify(session.events||[])}\nSUBMISSION: ${session.submissionNote||""}\nFILE METADATA: ${JSON.stringify((session.uploads||[]).map((f:{filename:string;kind:string;size:number})=>({filename:f.filename,kind:f.kind,size:f.size})))}\nFile contents are not parsed by this first version; explicitly require teacher inspection of files and screen recording before final marks.`;
+    const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Use only supplied evidence; do not invent actions or claim to have watched a video. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name. Teacher approval is required.\nTASK: ${task.title}\nTRADE: ${task.trade}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRUBRIC: ${JSON.stringify(task.rubric)}\nEVENTS: ${JSON.stringify(session.events||[])}\nSUBMISSION: ${session.submissionNote||""}\nFILE METADATA: ${JSON.stringify((session.uploads||[]).map((f:{filename:string;kind:string;size:number})=>({filename:f.filename,kind:f.kind,size:f.size})))}\nFile contents are not parsed in this first version; explicitly require teacher inspection of files and screen recording before final marks.`;
     const generated=await model.generateContent(prompt),raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
     let assessment:unknown;try{assessment=JSON.parse(raw);}catch{assessment={raw,needsTeacherReview:true};}
     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{aiAssessment:assessment,aiAssessedAt:new Date(),aiAssessedBy:user.uid,status:"awaiting-teacher-review"}});
@@ -92,7 +99,7 @@ export async function POST(request:Request){
    }
    throw new Error("Unknown action");
   }
-  const db=await practicalDb(),form=await request.formData(),action=String(form.get("action")||""),sessionId=String(form.get("sessionId")||"");
+  const user=await requirePracticalUser(request),db=await practicalDb(),form=await request.formData(),action=String(form.get("action")||""),sessionId=String(form.get("sessionId")||"");
   if(!ObjectId.isValid(sessionId))throw new Error("Invalid session");
   const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(sessionId)});
   if(!session||(session.studentUid!==user.uid&&!isTeacher(user,request)))throw new Error("Session not found");
