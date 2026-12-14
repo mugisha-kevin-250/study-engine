@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenerativeAI } from "@google/generative-ai";\nimport { extractPracticalEvidence } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
 import { adminDb, isTeacher, requirePracticalUser, studentCookie, teacherCookie } from "@/lib/server/practical-auth";
 import { verifyTOTPCode } from "@/lib/totp";
@@ -51,7 +51,7 @@ export async function POST(request:Request){
     if(!title||!instructions||!rubric.length)throw new Error("Title, instructions and rubric are required");
     const task={title:title.slice(0,180),trade:String(body.trade||"Software Development"),level:String(body.level||"Level 4"),software:String(body.software||"Any"),instructions:instructions.slice(0,12000),dueAt:body.dueAt?new Date(body.dueAt):null,
      rubric:rubric.slice(0,20).map((r:{criterion?:string;points?:number})=>({criterion:String(r.criterion||"").slice(0,300),points:Math.max(0,Math.min(100,Number(r.points)||0))})).filter((r:{criterion:string;points:number})=>r.criterion&&r.points>0),
-     status:body.publish===false?"draft":"published",createdBy:user.uid,createdAt:new Date(),updatedAt:new Date()};
+     requiredDeliverables:Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).slice(0,300)).filter(Boolean).slice(0,20):[],\n     aiPolicy:String(body.aiPolicy||"No AI assistance permitted during this assessment.").slice(0,1000),\n     status:body.publish===false?"draft":"published",createdBy:user.uid,createdAt:new Date(),updatedAt:new Date()};
     if(!task.rubric.length)throw new Error("Rubric needs at least one valid criterion");
     const result=await db.collection("practical_tasks").insertOne(task);
     return NextResponse.json({task:{...task,_id:result.insertedId}},{status:201});
@@ -84,7 +84,7 @@ export async function POST(request:Request){
     const task=await db.collection("practical_tasks").findOne({_id:session.taskId});if(!task)throw new Error("Task not found");
     const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("GEMINI_API_KEY is not configured");
     const model=new GoogleGenerativeAI(key).getGenerativeModel({model:process.env.GEMINI_MODEL||"gemini-2.5-flash"});
-    const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Use only supplied evidence; do not invent actions or claim to have watched a video. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name. Teacher approval is required.\nTASK: ${task.title}\nTRADE: ${task.trade}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRUBRIC: ${JSON.stringify(task.rubric)}\nEVENTS: ${JSON.stringify(session.events||[])}\nSUBMISSION: ${session.submissionNote||""}\nFILE METADATA: ${JSON.stringify((session.uploads||[]).map((f:{filename:string;kind:string;size:number})=>({filename:f.filename,kind:f.kind,size:f.size})))}\nFile contents are not parsed in this first version; explicitly require teacher inspection of files and screen recording before final marks.`;
+    const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Use only supplied evidence; do not invent actions or claim to have watched a video. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name. Apply this teacher AI policy: ${task.aiPolicy||"No AI assistance permitted during this assessment."} Teacher approval is required.\nTASK: ${task.title}\nTRADE: ${task.trade}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRUBRIC: ${JSON.stringify(task.rubric)}\nEVENTS: ${JSON.stringify(session.events||[])}\nSUBMISSION: ${session.submissionNote||""}\nFILE METADATA: ${JSON.stringify((session.uploads||[]).map((f:{filename:string;kind:string;size:number})=>({filename:f.filename,kind:f.kind,size:f.size})))}\nFile contents are not parsed in this first version; explicitly require teacher inspection of files and screen recording before final marks.`;
     const generated=await model.generateContent(prompt),raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
     let assessment:unknown;try{assessment=JSON.parse(raw);}catch{assessment={raw,needsTeacherReview:true};}
     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{aiAssessment:assessment,aiAssessedAt:new Date(),aiAssessedBy:user.uid,status:"awaiting-teacher-review"}});

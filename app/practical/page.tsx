@@ -158,7 +158,7 @@ export default function PracticalAssessmentPage() {
 
   const uploadEvidence = async (file?: File) => {
     if (!file || !active) return;
-    if (file.size > 8 * 1024 * 1024) throw new Error("Maximum file size is 8 MB per upload.");
+    if (file.size > 20 * 1024 * 1024) throw new Error("Maximum evidence file size is 20 MB.");
     const form = new FormData();
     form.append("action", "evidence-file");
     form.append("sessionId", active.id);
@@ -177,7 +177,7 @@ export default function PracticalAssessmentPage() {
       }).filter(item => item.criterion && item.points > 0);
       await post({
         action: "create-task", title: form.get("title"), trade: form.get("trade"), level: form.get("level"),
-        software: form.get("software"), instructions: form.get("instructions"), dueAt: form.get("dueAt") || null, rubric,
+        software: form.get("software"), instructions: form.get("instructions"), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split("\\n").map(value => value.trim()).filter(Boolean),
       });
       setMessage("Practical task published.");
       await load();
@@ -325,7 +325,7 @@ export default function PracticalAssessmentPage() {
               <select name="level" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>Level 3</option><option>Level 4</option><option>Level 5</option></select>
               <input name="software" placeholder="VS Code, Notepad, Sage, QuickBooks..." className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
               <textarea name="instructions" required rows={5} placeholder="Task instructions and required saved output" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/>
-              <textarea name="rubric" required rows={4} defaultValue={"Correct result and accuracy|40\nRequired workflow and steps|25\nSaved files and organization|20\nProfessional practice and explanation|15"} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2" placeholder="Criterion|Points (one per line)"/>
+              <textarea name="deliverables" rows={3} placeholder="Required saved files / outputs (one per line)" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/><select name="aiPolicy" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>No AI assistance permitted</option><option>AI assistance permitted with citations</option><option>AI assistance permitted for explanations only</option></select><textarea name="rubric" required rows={4} defaultValue={"Correct result and accuracy|40\nRequired workflow and steps|25\nSaved files and organization|20\nProfessional practice and explanation|15"} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2" placeholder="Criterion|Points (one per line)"/>
               <input name="dueAt" type="datetime-local" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
               <button disabled={busy} className="rounded-lg bg-[#EAEAE6] px-4 py-3 text-sm font-semibold text-[#141416]">Publish task</button>
             </form>

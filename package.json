@@ -2,7 +2,12 @@
   "name": "syllabus-engine",
   "version": "0.1.0",
   "private": true,
-  "scripts": { "dev": "next dev --turbo", "build": "next build", "start": "next start", "lint": "next lint" },
+  "scripts": {
+    "dev": "next dev --turbo",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
   "dependencies": {
     "@codesandbox/sandpack-react": "^2.19.10",
     "@google/generative-ai": "^0.22.0",
@@ -19,7 +24,8 @@
     "react-markdown": "^9.0.3",
     "rehype-raw": "^7.0.0",
     "remark-gfm": "^4.0.0",
-    "tailwind-merge": "^3.0.1"
+    "tailwind-merge": "^3.0.1",
+    "exceljs": "^4.4.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
@@ -37,4 +43,4 @@
     "@firebase/util@1.15.3": true,
     "protobufjs@7.6.6": true
   }
-}
+}\n
