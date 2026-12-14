@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: "SkillTrack Rwanda | Digital TVET Learning & Assessment",
   description: "SkillTrack Rwanda is a digital TVET learning platform for interactive syllabi, assignments, examinations, practical assessments, and AI-assisted feedback.",
   applicationName: "SkillTrack Rwanda",
-  icons: { icon: "/icons/icon-192.png", shortcut: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+  icons: { icon: "/icons/skilltrack-mark.svg", shortcut: "/icons/skilltrack-mark.svg", apple: "/icons/skilltrack-mark.svg" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -23,7 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className="dark">
       <head>
         <meta name="theme-color" content="#141416" />
-        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+        <link rel="apple-touch-icon" href="/icons/skilltrack-mark.svg" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet" />
