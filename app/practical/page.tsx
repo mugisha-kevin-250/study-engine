@@ -1,36 +1,358 @@
 "use client";
-import { useCallback,useEffect,useRef,useState } from "react";
-import { getAuth } from "firebase/auth";\nimport { getStoredSession } from "@/lib/auth";
-import { Activity,AlertTriangle,BookOpen,CheckCircle2,FileUp,Monitor,Plus,ShieldCheck,Square,Video } from "lucide-react";
-type Task={_id:string;title:string;trade:string;level:string;software:string;instructions:string;rubric:{criterion:string;points:number}[]};
-type Session={_id:string;studentEmail?:string;taskTitle:string;status:string;startedAt:string;finalScore?:number;aiAssessment?:any;uploads?:{filename:string;kind:string;fileId:string}[]};
-async function authToken(){const user=getAuth().currentUser;if(!user)throw new Error("Sign in with your Study Engine account first.");return user.getIdToken();}
-async function post(body:unknown){const token=await authToken();const response=await fetch("/api/practical",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw new Error(data.error||"Request failed");return data;}
-export default function PracticalAssessmentPage(){
- const[tasks,setTasks]=useState<Task[]>([]),[sessions,setSessions]=useState<Session[]>([]),[teacher,setTeacher]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[active,setActive]=useState<{id:string;task:Task}|null>(null),[recording,setRecording]=useState(false),[assessment,setAssessment]=useState<any>(null),[teacherCode,setTeacherCode]=useState("");
- const recorder=useRef<MediaRecorder|null>(null),screenRef=useRef<MediaStream|null>(null),sessionRef=useRef<string|null>(null);
- const load=useCallback(async()=>{try{const headers=await requestHeaders(false);const[a,b]=await Promise.all([fetch("/api/practical",{headers}),fetch("/api/practical?view=sessions",{headers})]);if(a.ok)setTasks((await a.json()).tasks||[]);if(b.ok){setTeacher(true);setSessions((await b.json()).sessions||[]);}else setTeacher(false);}catch(e){setMessage(e instanceof Error?e.message:"Unable to load tasks");}},[]);
- useEffect(()=>{const stored=getStoredSession();if(stored?.uid&&stored.passwordHash){fetch("/api/practical",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"student-unlock",uid:stored.uid,passwordHash:stored.passwordHash})}).then(r=>{if(!r.ok)throw new Error("Student session verification failed");}).then(()=>load()).catch(()=>load());}else{void load();}},[load]);
- const event=useCallback(async(type:string,detail="")=>{if(sessionRef.current)try{await post({action:"event",sessionId:sessionRef.current,event:{type,detail}});}catch{}},[]);
- useEffect(()=>{if(!recording)return;const hidden=()=>{if(document.hidden)void event("tab-hidden","Assessment tab became hidden");},blur=()=>void event("window-blur","Browser window lost focus"),copy=()=>void event("copy-attempt","Copy event inside assessment page"),paste=()=>void event("paste-attempt","Paste event inside assessment page");document.addEventListener("visibilitychange",hidden);window.addEventListener("blur",blur);document.addEventListener("copy",copy);document.addEventListener("paste",paste);return()=>{document.removeEventListener("visibilitychange",hidden);window.removeEventListener("blur",blur);document.removeEventListener("copy",copy);document.removeEventListener("paste",paste);};},[recording,event]);
- const start=async(task:Task)=>{setBusy(true);setMessage("");try{if(!navigator.mediaDevices?.getDisplayMedia)throw new Error("Use the latest Chrome or Edge to share your screen.");const screen=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:12},audio:false});screenRef.current=screen;const started=await post({action:"start-session",taskId:task._id});sessionRef.current=started.sessionId;setActive({id:started.sessionId,task});await post({action:"event",sessionId:started.sessionId,event:{type:"recording-started",detail:"Student granted screen-share permission"}});const mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm";const media=new MediaRecorder(screen,{mimeType:mime});recorder.current=media;media.ondataavailable=async e=>{if(!e.data.size||!sessionRef.current)return;try{const form=new FormData();form.append("action","recording-chunk");form.append("sessionId",sessionRef.current);form.append("file",e.data,`capture-${Date.now()}.webm`);const r=await fetch("/api/practical",{method:"POST",headers:await requestHeaders(false),body:form});if(!r.ok)setMessage("Recording upload failed for a segment; check your internet connection.");}catch{setMessage("Recording upload interrupted. Keep this page open until reconnected.");}};media.start(10000);screen.getVideoTracks()[0].addEventListener("ended",()=>{void stop(true);});setRecording(true);setMessage("Screen recording is active with your permission. Keep sharing enabled until submission.");}catch(e){screenRef.current?.getTracks().forEach(t=>t.stop());setMessage(e instanceof Error?e.message:"Unable to start recording");}finally{setBusy(false);}};
- const stop=async(screenEnded=false)=>{const media=recorder.current;if(media&&media.state!=="inactive")await new Promise<void>(resolve=>{media.addEventListener("stop",()=>resolve(),{once:true});media.stop();});screenRef.current?.getTracks().forEach(t=>t.stop());setRecording(false);if(sessionRef.current)void event(screenEnded?"screen-share-ended":"recording-stopped",screenEnded?"Screen share ended":"Student stopped recording");};
- const submit=async()=>{if(!active)return;setBusy(true);try{await stop();await post({action:"submit",sessionId:active.id,note:"Student submitted the practical work for teacher review."});setActive(null);sessionRef.current=null;setMessage("Submission received. Your teacher can review your recording and evidence.");await load();}catch(e){setMessage(e instanceof Error?e.message:"Submission failed");}finally{setBusy(false);}};
- const upload=async(file?:File)=>{if(!file||!active)return;if(file.size>8*1024*1024)throw new Error("Maximum file size is 8 MB per upload.");const token=await authToken(),form=new FormData();form.append("action","evidence-file");form.append("sessionId",active.id);form.append("file",file);const r=await fetch("/api/practical",{method:"POST",headers:{Authorization:`Bearer ${token}`},body:form});if(!r.ok)throw new Error((await r.json()).error||"Upload failed");setMessage(`Uploaded evidence: ${file.name}`);};
- const createTask=async(form:FormData)=>{setBusy(true);try{const rubric=String(form.get("rubric")||"").split("\n").map(line=>{const[c,p]=line.split("|");return{criterion:c?.trim(),points:Number(p)};}).filter(x=>x.criterion&&x.points>0);await post({action:"create-task",title:form.get("title"),trade:form.get("trade"),level:form.get("level"),software:form.get("software"),instructions:form.get("instructions"),dueAt:form.get("dueAt")||null,rubric});setMessage("Practical task published.");await load();}catch(e){setMessage(e instanceof Error?e.message:"Task creation failed");}finally{setBusy(false);}};
- const unlockTeacher=async()=>{setBusy(true);try{await post({action:"teacher-unlock",code:teacherCode});setTeacherCode("");setMessage("Teacher verification successful.");await load();}catch(e){setMessage(e instanceof Error?e.message:"Teacher verification failed");}finally{setBusy(false);}};\n const grade=async(id:string)=>{setBusy(true);try{const r=await post({action:"grade",sessionId:id});setAssessment(r.assessment);setMessage("Gemini produced a provisional assessment. Teacher review is required.");await load();}catch(e){setMessage(e instanceof Error?e.message:"AI assessment failed");}finally{setBusy(false);}};
- const approve=async(s:Session)=>{const suggested=Number(s.aiAssessment?.totalScore),value=window.prompt("Teacher-approved mark (0–100):",String(Number.isFinite(suggested)?suggested:0));if(value===null)return;try{await post({action:"approve-mark",sessionId:s._id,score:Number(value),feedback:"Reviewed by teacher."});setMessage("Final mark saved.");await load();}catch(e){setMessage(e instanceof Error?e.message:"Could not save mark");}};
- const openRecording=async(id:string)=>{const win=window.open("about:blank","_blank");try{const r=await fetch(`/api/practical/recordings?sessionId=${id}`,{headers:await requestHeaders(false)});if(!r.ok)throw new Error("Could not load recording");const blob=await r.blob(),url=URL.createObjectURL(blob);if(win)win.location.href=url;else window.open(url,"_blank");}catch(e){win?.close();setMessage(e instanceof Error?e.message:"Recording unavailable");}};
- const downloadEvidence=async(sid:string,fid:string,name:string)=>{try{const r=await fetch(`/api/practical/evidence?sessionId=${sid}&fileId=${fid}`,{headers:await requestHeaders(false)});if(!r.ok)throw new Error("Could not download evidence");const url=URL.createObjectURL(await r.blob()),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}catch(e){setMessage(e instanceof Error?e.message:"Evidence unavailable");}};
- return <main className="min-h-screen bg-[#141416] text-[#EAEAE6] px-4 py-8 md:px-8"><div className="mx-auto max-w-6xl space-y-7">
- <header className="flex flex-wrap items-center justify-between gap-4"><div><a href="/" className="text-xs text-[#A5A5A0]">← Back to Study Engine</a><h1 className="mt-2 text-3xl font-bold">Practical Assessment Studio</h1><p className="mt-1 text-sm text-[#A5A5A0]">Rwanda TVET · Accounting · Software Development</p></div><span className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-2 text-xs text-emerald-200"><ShieldCheck size={15}/> Consent-based proctoring</span></header>
- {message&&<div className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm">{message}</div>}
- {active?<section className="space-y-4 rounded-2xl border border-red-400/30 bg-red-400/5 p-5"><div className="text-red-300">● LIVE PRACTICAL SESSION</div><h2 className="text-xl font-semibold">{active.task.title}</h2><p className="whitespace-pre-wrap text-sm text-[#C4C4BE]">{active.task.instructions}</p><p className="text-xs text-[#A5A5A0]">Your selected screen is being recorded. Complete the task in the required desktop application and save your work.</p><div className="flex flex-wrap gap-3"><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm"><FileUp size={16}/> Upload saved work<input type="file" className="hidden" onChange={e=>upload(e.target.files?.[0]).catch(err=>setMessage(err.message))}/></label><button disabled={busy} onClick={submit} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop & submit</button></div></section>:<div className="grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
- <section className="space-y-4"><h2 className="flex items-center gap-2 text-lg font-semibold"><BookOpen size={18}/> Published practical tasks</h2>{tasks.length?tasks.map(t=><article key={t._id} className="space-y-3 rounded-2xl border border-white/10 bg-white/[.035] p-5"><div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{t.title}</h3><span className="text-xs text-[#A5A5A0]">{t.trade} · {t.level}</span></div><p className="text-sm text-[#B8B8B2]">{t.software}</p><p className="whitespace-pre-wrap text-sm">{t.instructions}</p><p className="text-xs text-[#A5A5A0]">Rubric: {t.rubric.map(x=>`${x.criterion} (${x.points})`).join(" · ")}</p><button disabled={busy} onClick={()=>start(t)} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/> Start supervised task</button></article>):<div className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-[#A5A5A0]">No published practical tasks yet.</div>}</section>
- <aside className="space-y-4"><div className="space-y-3 rounded-2xl border border-white/10 p-5"><h2 className="flex items-center gap-2 font-semibold"><Video size={18}/> Recording guide</h2><p className="text-sm text-[#B8B8B2]">Chrome or Edge asks you to choose a screen or window and grant permission. Keep sharing active until submission.</p><ul className="space-y-2 text-xs text-[#A5A5A0]"><li>• Screen recording uploads in segments to Atlas.</li><li>• Focus changes and page copy/paste are logged.</li><li>• Upload Sage, QuickBooks, Excel or code project files.</li><li>• Gemini marks are provisional until teacher review.</li></ul></div><div className="flex gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4"><AlertTriangle size={18} className="shrink-0 text-amber-300"/><p className="text-xs text-[#C9C2AE]">A browser cannot reliably identify every desktop app or prove AI use. Alerts are review signals, never automatic proof or an automatic zero.</p></div></aside></div>}
- {!teacher&&getAuth().currentUser?.email?.toLowerCase()==="layjoe0001@gmail.com"&&<section className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5"><h2 className="font-semibold">Teacher verification</h2><p className="mt-1 text-xs text-[#A5A5A0]">Sign in through the existing Teacher Portal, then verify your Google Authenticator code to open practical assessment controls.</p><div className="mt-3 flex flex-wrap gap-2"><input value={teacherCode} onChange={e=>setTeacherCode(e.target.value.replace(/\\D/g,"").slice(0,6))} inputMode="numeric" maxLength={6} placeholder="6-digit authenticator code" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/><button type="button" disabled={busy||teacherCode.length!==6} onClick={unlockTeacher} className="rounded-lg bg-emerald-400 px-4 py-3 text-sm font-semibold text-black disabled:opacity-50">Unlock teacher tools</button></div></section>}\n {teacher&&<section className="space-y-4"><h2 className="flex items-center gap-2 text-lg font-semibold"><Activity size={18}/> Teacher workspace</h2><form action={createTask} className="grid gap-3 rounded-2xl border border-white/10 bg-white/[.035] p-5 md:grid-cols-2"><h3 className="flex items-center gap-2 font-semibold md:col-span-2"><Plus size={17}/> Create practical task</h3><input name="title" required placeholder="Task title" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/><select name="trade" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>Software Development</option><option>Accounting</option><option>Computer Systems</option><option>Networking</option></select><select name="level" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>Level 3</option><option>Level 4</option><option>Level 5</option></select><input name="software" placeholder="VS Code, Notepad, Sage, QuickBooks..." className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/><textarea name="instructions" required rows={5} placeholder="Task instructions and required saved output" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/><textarea name="rubric" required rows={4} defaultValue={"Correct result and accuracy|40\nRequired workflow and steps|25\nSaved files and organization|20\nProfessional practice and explanation|15"} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2" placeholder="Criterion|Points (one per line)"/><input name="dueAt" type="datetime-local" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/><button disabled={busy} className="rounded-lg bg-[#EAEAE6] px-4 py-3 text-sm font-semibold text-[#141416]">Publish task</button></form>
- <div className="space-y-3"><h3 className="font-semibold">Student sessions</h3>{sessions.length?sessions.map(s=><article key={s._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-4"><div><div className="font-medium">{s.taskTitle}</div><div className="text-xs text-[#A5A5A0]">{s.studentEmail||s._id} · {s.status} · {new Date(s.startedAt).toLocaleString()}</div>{s.finalScore!==undefined&&<div className="text-sm text-emerald-300">Final mark: {s.finalScore}/100</div>}{s.uploads?.filter(f=>f.kind==="evidence").map(f=><button key={f.fileId} onClick={()=>downloadEvidence(s._id,f.fileId,f.filename)} className="mr-3 text-xs underline">{f.filename}</button>)}</div><div className="flex flex-wrap gap-2"><button onClick={()=>openRecording(s._id)} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Watch recording</button><button onClick={()=>grade(s._id)} disabled={busy} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Gemini assess</button>{s.aiAssessment&&<button onClick={()=>approve(s)} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-black">Approve mark</button>}</div></article>):<p className="text-sm text-[#A5A5A0]">No student sessions yet.</p>}</div></section>}
- {assessment&&<section className="space-y-2 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5"><div className="flex items-center gap-2 font-semibold"><CheckCircle2 size={18}/> Gemini provisional assessment</div><pre className="whitespace-pre-wrap break-words text-xs text-[#C9D7CB]">{JSON.stringify(assessment,null,2)}</pre></section>}
- <footer className="border-t border-white/10 pt-4 text-xs text-[#777771]">Study Engine Practical Assessment · Screen recording requires consent. Teacher approval is required before marks become final.</footer>
- </div></main>;
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getAuth } from "firebase/auth";
+import { getStoredSession } from "@/lib/auth";
+import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
+
+type Task = { _id: string; title: string; trade: string; level: string; software: string; instructions: string; rubric: { criterion: string; points: number }[] };
+type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; uploads?: { filename: string; kind: string; fileId: string }[] };
+
+async function requestHeaders(json = true) {
+  const headers: Record<string, string> = {};
+  if (json) headers["Content-Type"] = "application/json";
+  try {
+    const user = getAuth().currentUser;
+    if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
+  } catch {}
+  return headers;
+}
+async function post(body: unknown) {
+  const response = await fetch("/api/practical", { method: "POST", headers: await requestHeaders(), body: JSON.stringify(body) });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+function isConfiguredTeacherAccount() {
+  try { return getAuth().currentUser?.email?.toLowerCase() === "layjoe0001@gmail.com"; } catch { return false; }
+}
+
+export default function PracticalAssessmentPage() {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [teacher, setTeacher] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [active, setActive] = useState<{ id: string; task: Task } | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [assessment, setAssessment] = useState<any>(null);
+  const [teacherCode, setTeacherCode] = useState("");
+  const recorder = useRef<MediaRecorder | null>(null);
+  const screenRef = useRef<MediaStream | null>(null);
+  const sessionRef = useRef<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const headers = await requestHeaders(false);
+      const [taskResponse, sessionResponse] = await Promise.all([
+        fetch("/api/practical", { headers }),
+        fetch("/api/practical?view=sessions", { headers }),
+      ]);
+      if (taskResponse.ok) setTasks((await taskResponse.json()).tasks || []);
+      if (sessionResponse.ok) {
+        setTeacher(true);
+        setSessions((await sessionResponse.json()).sessions || []);
+      } else setTeacher(false);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to load practical tasks");
+    }
+  }, []);
+
+  useEffect(() => {
+    const stored = getStoredSession();
+    if (stored?.uid && stored.passwordHash) {
+      fetch("/api/practical", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "student-unlock", uid: stored.uid, passwordHash: stored.passwordHash }),
+      }).then(response => {
+        if (!response.ok) throw new Error("Student session verification failed");
+      }).then(() => load()).catch(() => load());
+    } else void load();
+  }, [load]);
+
+  const sendEvent = useCallback(async (type: string, detail = "") => {
+    if (!sessionRef.current) return;
+    try { await post({ action: "event", sessionId: sessionRef.current, event: { type, detail } }); } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!recording) return;
+    const onVisibility = () => { if (document.hidden) void sendEvent("tab-hidden", "Assessment tab became hidden"); };
+    const onBlur = () => void sendEvent("window-blur", "Browser window lost focus");
+    const onCopy = () => void sendEvent("copy-attempt", "Copy event inside assessment page");
+    const onPaste = () => void sendEvent("paste-attempt", "Paste event inside assessment page");
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", onBlur);
+    document.addEventListener("copy", onCopy);
+    document.addEventListener("paste", onPaste);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", onBlur);
+      document.removeEventListener("copy", onCopy);
+      document.removeEventListener("paste", onPaste);
+    };
+  }, [recording, sendEvent]);
+
+  const start = async (task: Task) => {
+    setBusy(true);
+    setMessage("");
+    try {
+      if (!navigator.mediaDevices?.getDisplayMedia) throw new Error("Use the latest Chrome or Edge to share your screen.");
+      const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 12 }, audio: false });
+      screenRef.current = screen;
+      const started = await post({ action: "start-session", taskId: task._id });
+      sessionRef.current = started.sessionId;
+      setActive({ id: started.sessionId, task });
+      await post({ action: "event", sessionId: started.sessionId, event: { type: "recording-started", detail: "Student granted screen-share permission" } });
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+      const media = new MediaRecorder(screen, { mimeType });
+      recorder.current = media;
+      media.ondataavailable = async event => {
+        if (!event.data.size || !sessionRef.current) return;
+        try {
+          const form = new FormData();
+          form.append("action", "recording-chunk");
+          form.append("sessionId", sessionRef.current);
+          form.append("file", event.data, `capture-${Date.now()}.webm`);
+          const response = await fetch("/api/practical", { method: "POST", headers: await requestHeaders(false), body: form });
+          if (!response.ok) setMessage("A recording segment failed to upload. Check your internet connection.");
+        } catch { setMessage("Recording upload interrupted. Keep this page open until reconnected."); }
+      };
+      media.start(10000);
+      screen.getVideoTracks()[0].addEventListener("ended", () => { void stopRecording(true); });
+      setRecording(true);
+      setMessage("Screen recording is active with your permission. Keep sharing enabled until submission.");
+    } catch (error) {
+      screenRef.current?.getTracks().forEach(track => track.stop());
+      setMessage(error instanceof Error ? error.message : "Unable to start recording");
+    } finally { setBusy(false); }
+  };
+
+  const stopRecording = async (screenEnded = false) => {
+    const media = recorder.current;
+    if (media && media.state !== "inactive") {
+      await new Promise<void>(resolve => {
+        media.addEventListener("stop", () => resolve(), { once: true });
+        media.stop();
+      });
+    }
+    screenRef.current?.getTracks().forEach(track => track.stop());
+    setRecording(false);
+    if (sessionRef.current) void sendEvent(screenEnded ? "screen-share-ended" : "recording-stopped", screenEnded ? "Screen share ended" : "Student stopped recording");
+  };
+
+  const submit = async () => {
+    if (!active) return;
+    setBusy(true);
+    try {
+      await stopRecording();
+      await post({ action: "submit", sessionId: active.id, note: "Student submitted practical work for teacher review." });
+      setActive(null);
+      sessionRef.current = null;
+      setMessage("Submission received. Your teacher can review your recording and evidence.");
+      await load();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Submission failed"); }
+    finally { setBusy(false); }
+  };
+
+  const uploadEvidence = async (file?: File) => {
+    if (!file || !active) return;
+    if (file.size > 8 * 1024 * 1024) throw new Error("Maximum file size is 8 MB per upload.");
+    const form = new FormData();
+    form.append("action", "evidence-file");
+    form.append("sessionId", active.id);
+    form.append("file", file);
+    const response = await fetch("/api/practical", { method: "POST", headers: await requestHeaders(false), body: form });
+    if (!response.ok) throw new Error((await response.json()).error || "Evidence upload failed");
+    setMessage(`Uploaded evidence: ${file.name}`);
+  };
+
+  const createTask = async (form: FormData) => {
+    setBusy(true);
+    try {
+      const rubric = String(form.get("rubric") || "").split("\n").map(line => {
+        const [criterion, points] = line.split("|");
+        return { criterion: criterion?.trim(), points: Number(points) };
+      }).filter(item => item.criterion && item.points > 0);
+      await post({
+        action: "create-task", title: form.get("title"), trade: form.get("trade"), level: form.get("level"),
+        software: form.get("software"), instructions: form.get("instructions"), dueAt: form.get("dueAt") || null, rubric,
+      });
+      setMessage("Practical task published.");
+      await load();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Task creation failed"); }
+    finally { setBusy(false); }
+  };
+
+  const unlockTeacher = async () => {
+    setBusy(true);
+    try {
+      await post({ action: "teacher-unlock", code: teacherCode });
+      setTeacherCode("");
+      setMessage("Teacher verification successful.");
+      await load();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Teacher verification failed"); }
+    finally { setBusy(false); }
+  };
+
+  const grade = async (sessionId: string) => {
+    setBusy(true);
+    try {
+      const result = await post({ action: "grade", sessionId });
+      setAssessment(result.assessment);
+      setMessage("Gemini produced a provisional assessment. Teacher review is required.");
+      await load();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "AI assessment failed"); }
+    finally { setBusy(false); }
+  };
+
+  const approve = async (session: Session) => {
+    const suggested = Number(session.aiAssessment?.totalScore);
+    const value = window.prompt("Teacher-approved mark (0–100):", String(Number.isFinite(suggested) ? suggested : 0));
+    if (value === null) return;
+    try {
+      await post({ action: "approve-mark", sessionId: session._id, score: Number(value), feedback: "Reviewed by teacher." });
+      setMessage("Final mark saved.");
+      await load();
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save mark"); }
+  };
+
+  const openRecording = async (sessionId: string) => {
+    const tab = window.open("about:blank", "_blank");
+    try {
+      const response = await fetch(`/api/practical/recordings?sessionId=${sessionId}`, { headers: await requestHeaders(false) });
+      if (!response.ok) throw new Error("Could not load recording");
+      const url = URL.createObjectURL(await response.blob());
+      if (tab) tab.location.href = url; else window.open(url, "_blank");
+    } catch (error) {
+      tab?.close();
+      setMessage(error instanceof Error ? error.message : "Recording unavailable");
+    }
+  };
+
+  const downloadEvidence = async (sessionId: string, fileId: string, filename: string) => {
+    try {
+      const response = await fetch(`/api/practical/evidence?sessionId=${sessionId}&fileId=${fileId}`, { headers: await requestHeaders(false) });
+      if (!response.ok) throw new Error("Could not download evidence");
+      const url = URL.createObjectURL(await response.blob());
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Evidence unavailable"); }
+  };
+
+  return (
+    <main className="min-h-screen bg-[#141416] px-4 py-8 text-[#EAEAE6] md:px-8">
+      <div className="mx-auto max-w-6xl space-y-7">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <a href="/" className="text-xs text-[#A5A5A0]">← Back to Study Engine</a>
+            <h1 className="mt-2 text-3xl font-bold">Practical Assessment Studio</h1>
+            <p className="mt-1 text-sm text-[#A5A5A0]">Rwanda TVET · Accounting · Software Development</p>
+          </div>
+          <span className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-2 text-xs text-emerald-200"><ShieldCheck size={15}/> Consent-based proctoring</span>
+        </header>
+        {message && <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm">{message}</div>}
+
+        {active ? (
+          <section className="space-y-4 rounded-2xl border border-red-400/30 bg-red-400/5 p-5">
+            <div className="text-red-300">● LIVE PRACTICAL SESSION</div>
+            <h2 className="text-xl font-semibold">{active.task.title}</h2>
+            <p className="whitespace-pre-wrap text-sm text-[#C4C4BE]">{active.task.instructions}</p>
+            <p className="text-xs text-[#A5A5A0]">Your selected screen is being recorded. Complete the task in the required desktop application and save your work.</p>
+            <div className="flex flex-wrap gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm">
+                <FileUp size={16}/> Upload saved work
+                <input type="file" className="hidden" onChange={event => uploadEvidence(event.target.files?.[0]).catch(error => setMessage(error.message))}/>
+              </label>
+              <button disabled={busy} onClick={submit} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop & submit</button>
+            </div>
+          </section>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
+            <section className="space-y-4">
+              <h2 className="flex items-center gap-2 text-lg font-semibold"><BookOpen size={18}/> Published practical tasks</h2>
+              {tasks.length ? tasks.map(task => (
+                <article key={task._id} className="space-y-3 rounded-2xl border border-white/10 bg-white/[.035] p-5">
+                  <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{task.title}</h3><span className="text-xs text-[#A5A5A0]">{task.trade} · {task.level}</span></div>
+                  <p className="text-sm text-[#B8B8B2]">{task.software}</p>
+                  <p className="whitespace-pre-wrap text-sm">{task.instructions}</p>
+                  <p className="text-xs text-[#A5A5A0]">Rubric: {task.rubric.map(item => `${item.criterion} (${item.points})`).join(" · ")}</p>
+                  <button disabled={busy} onClick={() => start(task)} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/> Start supervised task</button>
+                </article>
+              )) : <div className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-[#A5A5A0]">No published practical tasks yet.</div>}
+            </section>
+            <aside className="space-y-4">
+              <div className="space-y-3 rounded-2xl border border-white/10 p-5">
+                <h2 className="flex items-center gap-2 font-semibold"><Video size={18}/> Recording guide</h2>
+                <p className="text-sm text-[#B8B8B2]">Chrome or Edge asks you to choose a screen or window and grant permission. Keep sharing active until submission.</p>
+                <ul className="space-y-2 text-xs text-[#A5A5A0]">
+                  <li>• Screen recording uploads in segments to Atlas.</li>
+                  <li>• Focus changes and page copy/paste are logged.</li>
+                  <li>• Upload Sage, QuickBooks, Excel or code project files.</li>
+                  <li>• Gemini marks are provisional until teacher review.</li>
+                </ul>
+              </div>
+              <div className="flex gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4">
+                <AlertTriangle size={18} className="shrink-0 text-amber-300"/>
+                <p className="text-xs text-[#C9C2AE]">A browser cannot reliably identify every desktop app or prove AI use. Alerts are review signals, never automatic proof or an automatic zero.</p>
+              </div>
+            </aside>
+          </div>
+        )}
+
+        {!teacher && isConfiguredTeacherAccount() && (
+          <section className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5">
+            <h2 className="font-semibold">Teacher verification</h2>
+            <p className="mt-1 text-xs text-[#A5A5A0]">Sign in through the existing Teacher Portal, then verify your Google Authenticator code to open practical assessment controls.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <input value={teacherCode} onChange={event => setTeacherCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" maxLength={6} placeholder="6-digit authenticator code" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
+              <button type="button" disabled={busy || teacherCode.length !== 6} onClick={unlockTeacher} className="rounded-lg bg-emerald-400 px-4 py-3 text-sm font-semibold text-black disabled:opacity-50">Unlock teacher tools</button>
+            </div>
+          </section>
+        )}
+
+        {teacher && (
+          <section className="space-y-4">
+            <h2 className="flex items-center gap-2 text-lg font-semibold"><Activity size={18}/> Teacher workspace</h2>
+            <form action={createTask} className="grid gap-3 rounded-2xl border border-white/10 bg-white/[.035] p-5 md:grid-cols-2">
+              <h3 className="flex items-center gap-2 font-semibold md:col-span-2"><Plus size={17}/> Create practical task</h3>
+              <input name="title" required placeholder="Task title" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
+              <select name="trade" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>Software Development</option><option>Accounting</option><option>Computer Systems</option><option>Networking</option></select>
+              <select name="level" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>Level 3</option><option>Level 4</option><option>Level 5</option></select>
+              <input name="software" placeholder="VS Code, Notepad, Sage, QuickBooks..." className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
+              <textarea name="instructions" required rows={5} placeholder="Task instructions and required saved output" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/>
+              <textarea name="rubric" required rows={4} defaultValue={"Correct result and accuracy|40\nRequired workflow and steps|25\nSaved files and organization|20\nProfessional practice and explanation|15"} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2" placeholder="Criterion|Points (one per line)"/>
+              <input name="dueAt" type="datetime-local" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
+              <button disabled={busy} className="rounded-lg bg-[#EAEAE6] px-4 py-3 text-sm font-semibold text-[#141416]">Publish task</button>
+            </form>
+            <div className="space-y-3">
+              <h3 className="font-semibold">Student sessions</h3>
+              {sessions.length ? sessions.map(session => (
+                <article key={session._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-4">
+                  <div>
+                    <div className="font-medium">{session.taskTitle}</div>
+                    <div className="text-xs text-[#A5A5A0]">{session.studentEmail || session._id} · {session.status} · {new Date(session.startedAt).toLocaleString()}</div>
+                    {session.finalScore !== undefined && <div className="text-sm text-emerald-300">Final mark: {session.finalScore}/100</div>}
+                    {session.uploads?.filter(file => file.kind === "evidence").map(file => <button key={file.fileId} onClick={() => downloadEvidence(session._id, file.fileId, file.filename)} className="mr-3 text-xs underline">{file.filename}</button>)}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button onClick={() => openRecording(session._id)} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Watch recording</button>
+                    <button onClick={() => grade(session._id)} disabled={busy} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Gemini assess</button>
+                    {session.aiAssessment && <button onClick={() => approve(session)} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-black">Approve mark</button>}
+                  </div>
+                </article>
+              )) : <p className="text-sm text-[#A5A5A0]">No student sessions yet.</p>}
+            </div>
+          </section>
+        )}
+
+        {assessment && <section className="space-y-2 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5"><div className="flex items-center gap-2 font-semibold"><CheckCircle2 size={18}/> Gemini provisional assessment</div><pre className="whitespace-pre-wrap break-words text-xs text-[#C9D7CB]">{JSON.stringify(assessment, null, 2)}</pre></section>}
+        <footer className="border-t border-white/10 pt-4 text-xs text-[#777771]">Study Engine Practical Assessment · Screen recording requires consent. Teacher approval is required before marks become final.</footer>
+      </div>
+    </main>
+  );
 }
