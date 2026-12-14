@@ -23,7 +23,6 @@ export default function DisciplinaryLockdown({
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
-  const [adminTotpCode, setAdminTotpCode] = useState("");
   const [adminError, setAdminError] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
 
@@ -140,7 +139,7 @@ export default function DisciplinaryLockdown({
 
     try {
       const { loginAdmin } = await import("@/lib/auth");
-      const res = await loginAdmin(adminEmail, adminPassword, adminTotpCode);
+      const res = await loginAdmin(adminEmail, adminPassword);
       if (res.success) {
         // If teacher is unlocking student in person, re-approve student
         const { updateStudentStatus } = await import("@/lib/db");
@@ -150,7 +149,7 @@ export default function DisciplinaryLockdown({
         }
         window.location.href = "/admin";
       } else {
-        setAdminError(res.message || "Invalid instructor credentials or 6-digit Authenticator code.");
+        setAdminError(res.message || "Invalid instructor email or password.");
       }
     } catch (err: any) {
       setAdminError(err.message || "Authentication failed.");
@@ -287,16 +286,6 @@ export default function DisciplinaryLockdown({
                 value={adminPassword}
                 onChange={(e) => setAdminPassword(e.target.value)}
                 className="w-full rounded-xl bg-[#1C1C1F] border border-[#2E2E34] px-3 py-2 text-xs text-white placeholder-[#71717A] focus:border-[#EAEAE6] focus:outline-none"
-              />
-
-              <input
-                type="text"
-                required
-                maxLength={6}
-                placeholder="6-Digit Google Authenticator Code"
-                value={adminTotpCode}
-                onChange={(e) => setAdminTotpCode(e.target.value.replace(/\D/g, ""))}
-                className="w-full font-mono text-center tracking-widest rounded-xl bg-[#1C1C1F] border border-[#2E2E34] px-3 py-2 text-xs text-white placeholder-[#71717A] focus:border-[#EAEAE6] focus:outline-none"
               />
 
               <button
