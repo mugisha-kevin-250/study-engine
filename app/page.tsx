@@ -372,9 +372,9 @@ export default function CatalogPage() {
                 href="/"
                 className="inline-flex items-center space-x-2.5 rounded-full bg-[#EAEAE6] text-[#141416] px-4 py-2 shadow-sm hover:bg-white transition-colors"
               >
-                <BookOpen className="h-4 w-4 text-[#141416]" />
+                <img src="/icons/skilltrack-mark.svg" alt="" className="h-6 w-6" />
                 <span className="text-xs sm:text-sm font-extrabold tracking-tight">
-                  Syllabus Engine
+                  SkillTrack Rwanda
                 </span>
               </Link>
 
