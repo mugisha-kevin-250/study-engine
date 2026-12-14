@@ -59,6 +59,7 @@ export async function POST(request:Request){
    if(body.action==="start-session"){
     const taskId=String(body.taskId||"");if(!ObjectId.isValid(taskId))throw new Error("Invalid task");
     const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(taskId),status:"published"});if(!task)throw new Error("Task not available");
+    if(task.dueAt && new Date(task.dueAt).getTime()<Date.now())throw new Error("This practical task deadline has passed.");
     const result=await db.collection("practical_sessions").insertOne({taskId:task._id,taskTitle:task.title,studentUid:user.uid,studentEmail:user.email||"",trade:task.trade,status:"recording",startedAt:new Date(),events:[],uploads:[],createdAt:new Date()});
     return NextResponse.json({sessionId:String(result.insertedId),task});
    }
@@ -82,6 +83,7 @@ export async function POST(request:Request){
     if(!ObjectId.isValid(String(body.sessionId)))throw new Error("Invalid session");
     const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(body.sessionId)});if(!session)throw new Error("Session not found");
     const task=await db.collection("practical_tasks").findOne({_id:session.taskId});if(!task)throw new Error("Task not found");
+    const evidence=await extractPracticalEvidence(session.uploads||[]);
     const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("GEMINI_API_KEY is not configured");
     const model=new GoogleGenerativeAI(key).getGenerativeModel({model:process.env.GEMINI_MODEL||"gemini-2.5-flash"});
     const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Use only supplied evidence; do not invent actions or claim to have watched a video. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name. Apply this teacher AI policy: ${task.aiPolicy||"No AI assistance permitted during this assessment."} Teacher approval is required.\nTASK: ${task.title}\nTRADE: ${task.trade}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRUBRIC: ${JSON.stringify(task.rubric)}\nEVENTS: ${JSON.stringify(session.events||[])}\nSUBMISSION: ${session.submissionNote||""}\nFILE METADATA: ${JSON.stringify((session.uploads||[]).map((f:{filename:string;kind:string;size:number})=>({filename:f.filename,kind:f.kind,size:f.size})))}\nFile contents are not parsed in this first version; explicitly require teacher inspection of files and screen recording before final marks.`;
@@ -104,8 +106,8 @@ export async function POST(request:Request){
   const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(sessionId)});
   if(!session||(session.studentUid!==user.uid&&!isTeacher(user,request)))throw new Error("Session not found");
   const file=form.get("file");if(!(file instanceof File))throw new Error("File is required");
-  if(file.size>8*1024*1024)throw new Error("Each upload must be 8 MB or smaller");
   const isRecording=action==="recording-chunk";if(!isRecording&&action!=="evidence-file")throw new Error("Invalid upload action");
+  if(file.size>(isRecording?8:20)*1024*1024)throw new Error(isRecording?"Recording segments must be 8 MB or smaller":"Evidence files must be 20 MB or smaller");
   const bucket=await recordingsBucket(),filename=isRecording?`session-${sessionId}-${Date.now()}.webm`:file.name.slice(0,180);
   const upload=bucket.openUploadStream(filename,{metadata:{sessionId,studentUid:user.uid,kind:isRecording?"recording":"evidence",contentType:file.type||(isRecording?"video/webm":"application/octet-stream")}});
   const bytes=Buffer.from(await file.arrayBuffer());
