@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: study-engine
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: feature/practical-assessment-render-atlas
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    autoDeploy: true

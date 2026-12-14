@@ -2,19 +2,16 @@
   "name": "syllabus-engine",
   "version": "0.1.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev --turbo",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
-  },
+  "scripts": { "dev": "next dev --turbo", "build": "next build", "start": "next start", "lint": "next lint" },
   "dependencies": {
     "@codesandbox/sandpack-react": "^2.19.10",
     "@google/generative-ai": "^0.22.0",
     "clsx": "^2.1.1",
     "firebase": "^13.2.0",
+    "firebase-admin": "^13.5.0",
     "framer-motion": "^12.0.6",
     "lucide-react": "^0.474.0",
+    "mongodb": "^6.12.0",
     "next": "^16.4.5",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.0.0",
