@@ -27,7 +27,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ tasks });
   } catch (error) { return fail(error); }
 }
-
 export async function POST(request: Request) {
   try {
     const user = await requirePracticalUser(request);
@@ -50,10 +49,11 @@ export async function POST(request: Request) {
         sessionId, studentUid: user.uid, kind: isRecording ? "recording" : "evidence",
         contentType: file.type || (isRecording ? "video/webm" : "application/octet-stream")
       }});
+      const bytes = Buffer.from(await file.arrayBuffer());
       await new Promise<void>((resolve, reject) => {
         upload.once("error", reject);
         upload.once("finish", resolve);
-        upload.end(Buffer.from(await file.arrayBuffer()));
+        upload.end(bytes);
       });
       const item = { fileId: upload.id, filename, size: file.size, contentType: file.type,
         kind: isRecording ? "recording" : "evidence", uploadedAt: new Date() };
@@ -61,12 +61,10 @@ export async function POST(request: Request) {
         { $push: { uploads: item } as never, $set: { updatedAt: new Date() } });
       return NextResponse.json({ uploaded: true, fileId: String(upload.id) });
     }
-
     const body = await request.json();
     if (body.action === "create-task") {
       if (!isTeacher(user)) throw new Error("TEACHER_REQUIRED");
-      const title = String(body.title || "").trim();
-      const instructions = String(body.instructions || "").trim();
+      const title = String(body.title || "").trim(), instructions = String(body.instructions || "").trim();
       const rubric = Array.isArray(body.rubric) ? body.rubric : [];
       if (!title || !instructions || !rubric.length) throw new Error("Title, instructions and at least one rubric criterion are required");
       const task = {
@@ -80,7 +78,7 @@ export async function POST(request: Request) {
         createdAt: new Date(), updatedAt: new Date(),
         policy: "Teacher-defined AI rules apply; activity alerts are evidence for review, not automatic proof."
       };
-      if (!task.rubric.length) throw new Error("Rubric needs at least one valid criterion");
+      if (!task.rubric.length) throw new Error("Rubric needs at least one valid rubric criterion");
       const result = await db.collection("practical_tasks").insertOne(task);
       return NextResponse.json({ task: { ...task, _id: result.insertedId } }, { status: 201 });
     }
@@ -99,8 +97,8 @@ export async function POST(request: Request) {
       if (!ObjectId.isValid(String(body.sessionId))) throw new Error("Invalid session");
       const session = await db.collection("practical_sessions").findOne({ _id: new ObjectId(body.sessionId) });
       if (!session || session.studentUid !== user.uid) throw new Error("Session not found");
-      const event = { type: String(body.event?.type || "activity").slice(0, 60),
-        at: new Date(), detail: String(body.event?.detail || "").slice(0, 240) };
+      const event = { type: String(body.event?.type || "activity").slice(0, 60), at: new Date(),
+        detail: String(body.event?.detail || "").slice(0, 240) };
       await db.collection("practical_sessions").updateOne({ _id: session._id },
         { $push: { events: { $each: [event], $slice: -1000 } } as never });
       return NextResponse.json({ saved: true });
@@ -123,7 +121,7 @@ export async function POST(request: Request) {
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey) throw new Error("GEMINI_API_KEY is not configured");
       const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: process.env.GEMINI_MODEL || "gemini-2.5-flash" });
-      const prompt = `You are an assistant assessor for a Rwanda TVET practical examination. Evaluate only the evidence supplied; do not invent actions or claim to have watched a video. The teacher must review and approve this provisional mark. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name.\nTASK: ${task.title}\nTRADE: ${task.trade}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRUBRIC: ${JSON.stringify(task.rubric)}\nSUBMISSION NOTE: ${session.submissionNote || ""}\nEVENT LOG: ${JSON.stringify(session.events || [])}\nUPLOADED FILE METADATA: ${JSON.stringify((session.uploads || []).map((f: {filename:string;kind:string;size:number}) => ({filename:f.filename,kind:f.kind,size:f.size})))}\nScore conservatively. If file contents have not been inspected, clearly state the teacher must inspect the uploaded files and screen recording before finalizing.`;
+      const prompt = `You are an assistant assessor for a Rwanda TVET practical examination. Evaluate only supplied evidence; do not invent actions or claim to have watched a video. Teacher must review and approve the provisional mark. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name.\nTASK: ${task.title}\nTRADE: ${task.trade}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRUBRIC: ${JSON.stringify(task.rubric)}\nSUBMISSION NOTE: ${session.submissionNote || ""}\nEVENT LOG: ${JSON.stringify(session.events || [])}\nUPLOADED FILE METADATA: ${JSON.stringify((session.uploads || []).map((f: {filename:string;kind:string;size:number}) => ({filename:f.filename,kind:f.kind,size:f.size})))}\nScore conservatively. File contents have not been parsed; explicitly require teacher inspection of uploaded files and screen recording before finalizing.`;
       const generated = await model.generateContent(prompt);
       const raw = generated.response.text().replace(/^```json\s*/i, "").replace(/\s*```$/, "");
       let assessment: unknown;
