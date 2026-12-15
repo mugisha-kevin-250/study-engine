@@ -66,6 +66,7 @@ import {
 } from "lucide-react";
 import CalendarManager from "@/components/admin/CalendarManager";
 import Link from "next/link";
+import { getAuth } from "firebase/auth";
 
 export default function AdminDashboardPage() {
   const router = useRouter();
@@ -87,6 +88,8 @@ export default function AdminDashboardPage() {
     return 0;
   });
   const [loading, setLoading] = useState(false);
+  const [geminiReady, setGeminiReady] = useState<boolean | null>(null);
+  const [geminiModel, setGeminiModel] = useState("Gemini service");
 
   const [studentSession, setStudentSession] = useState<UserProfile | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -144,6 +147,16 @@ export default function AdminDashboardPage() {
           return;
         }
         if (isMounted) setAdminUser(currentAdmin);
+        try {
+          const token = await getAuth().currentUser?.getIdToken();
+          if (token) {
+            const statusResponse = await fetch("/api/practical/teacher-workspace", { headers: { Authorization: `Bearer ${token}` } });
+            if (statusResponse.ok) {
+              const status = await statusResponse.json();
+              if (isMounted) { setGeminiReady(Boolean(status.gemini?.configured)); setGeminiModel(status.gemini?.model || "Google Gemini"); }
+            }
+          }
+        } catch { if (isMounted) setGeminiReady(false); }
 
         // Fetch syllabi, trades, and pending approvals count in one-time queries
         const [syllabiRes, tradesRes, profilesRes] = await Promise.allSettled([
@@ -302,7 +315,7 @@ export default function AdminDashboardPage() {
         items: [
           {
             id: "syllabi",
-            label: "Course Syllabi",
+            label: "Curriculum & Syllabi",
             icon: BookOpen,
             badgeText: String(syllabi.length),
             badgeTone: "cyan"
