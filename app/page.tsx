@@ -374,14 +374,14 @@ export default function CatalogPage() {
               >
                 <BookOpen className="h-4 w-4 text-[#141416]" />
                 <span className="text-xs sm:text-sm font-extrabold tracking-tight">
-                  Syllabus Engine
+                  Study Engine
                 </span>
               </Link>
 
               {currentUser ? (
                 <nav className="flex items-center flex-wrap gap-1.5 sm:gap-2">
                   {[
-                    { id: "courses", label: "Course Syllabi", icon: BookOpen },
+                    { id: "courses", label: "Curriculum", icon: BookOpen },
                     { id: "assignments", label: "Assignments", icon: Award },
                     { id: "groups", label: "Study Groups", icon: Users },
                     { id: "exams", label: "Exams & Quizzes", icon: FileQuestion },
