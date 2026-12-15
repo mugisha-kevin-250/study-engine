@@ -1,9 +1,9 @@
 import { UserProfile, StudentLevel } from "@/types/auth";
 import { getAllUserProfiles, registerUserProfile, logActivity } from "./db";
 import { auth, db, isFirebaseConfigured } from "./firebase";
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "firebase/auth";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { doc, setDoc, onSnapshot } from "firebase/firestore";
-import { verifyTOTPCode } from "./totp";
+
 
 const CURRENT_USER_KEY = "syllabus_platform_current_user_v1";
 const ADMIN_SESSION_KEY = "syllabus_platform_admin_session_v1";
@@ -311,94 +311,57 @@ export function saveAdminSession(admin: UserProfile | null) {
 
 export async function loginAdmin(
   email: string,
-  password: string,
-  totpCode?: string
-): Promise<{ success: boolean; admin?: UserProfile; requires2FA?: boolean; message?: string }> {
+  password: string
+): Promise<{ success: boolean; admin?: UserProfile; message?: string }> {
   const cleanEmail = email.trim().toLowerCase();
-
-  // Strict email check: only the designated teacher email is permitted
-  if (cleanEmail !== "layjoe0001@gmail.com") {
-    return { success: false, message: "Unauthorized: This email does not have Teacher Admin privileges." };
+  if (cleanEmail !== "mugishaaimekevin@gmail.com") {
+    return { success: false, message: "This email is not authorized for the administrator portal." };
   }
-
-  if (!auth) {
-    return { success: false, message: "Authentication service unavailable." };
-  }
-
-  // 1. Authenticate credentials with Firebase Authentication
-  let authenticatedUid = "";
-  let displayName = "Josef Marie";
+  if (!auth) return { success: false, message: "Authentication service unavailable. Check Firebase Authentication configuration." };
+  if (!password) return { success: false, message: "Enter your password." };
 
   try {
-    const userCred = await signInWithEmailAndPassword(auth, cleanEmail, password);
-    authenticatedUid = userCred.user.uid;
-    displayName = userCred.user.displayName || "Josef Marie";
-  } catch (err: any) {
-    // If account doesn't exist in Firebase Auth yet, try creating it with this password
-    if (err.code === "auth/user-not-found" || err.message?.includes("user-not-found")) {
-      try {
-        const newCred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-        authenticatedUid = newCred.user.uid;
-        displayName = "Josef Marie";
-      } catch (createErr: any) {
-        return { success: false, message: "Failed to initialize teacher admin: " + (createErr.message || "") };
-      }
-    } else {
-      console.warn("Firebase Auth sign in failed:", err.code || err.message);
-      return { 
-        success: false, 
-        message: "Invalid Teacher Admin email or password. Access denied." 
-      };
+    const credential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    const adminProfile: UserProfile = {
+      uid: credential.user.uid,
+      fullName: credential.user.displayName || "Mugisha Aime Kevin",
+      email: cleanEmail,
+      username: "mugishaimekevin",
+      tradeId: "all",
+      level: "Level 5",
+      role: "teacher",
+      status: "approved",
+      createdAt: new Date().toISOString(),
+      sessionIssuedAt: Date.now(),
+      sessionExpiresAt: Date.now() + 8 * 60 * 60 * 1000,
+    };
+    saveAdminSession(adminProfile);
+    saveStoredSession(null);
+    try {
+      await logActivity({
+        userId: adminProfile.uid,
+        userName: adminProfile.fullName,
+        userEmail: adminProfile.email,
+        userLevel: adminProfile.level,
+        action: "ADMIN_LOGIN",
+        details: "Administrator signed in with Firebase email/password authentication.",
+      });
+    } catch (activityError) {
+      console.warn("Admin login activity could not be recorded:", activityError);
     }
-  }
-
-  // 2. If password is verified, check 2FA code
-  if (!totpCode) {
-    return { 
-      success: false, 
-      requires2FA: true, 
-      message: "Password verified. Please enter your 6-digit Authenticator code to complete login." 
+    return { success: true, admin: adminProfile };
+  } catch (error: any) {
+    console.warn("Firebase admin sign-in failed:", error?.code || error?.message);
+    const messages: Record<string, string> = {
+      "auth/invalid-credential": "Incorrect email or password.",
+      "auth/wrong-password": "Incorrect email or password.",
+      "auth/user-not-found": "Administrator account was not found. Create it in Firebase Authentication first.",
+      "auth/too-many-requests": "Too many attempts. Wait a while and try again.",
+      "auth/network-request-failed": "Network error. Check your internet connection.",
+      "auth/invalid-api-key": "Firebase Authentication configuration is invalid.",
     };
+    return { success: false, message: messages[error?.code] || "Unable to sign in. Check your email, password and Firebase Authentication settings." };
   }
-
-  // 3. Verify the 6-digit TOTP code
-  const isCodeValid = await verifyTOTPCode(totpCode);
-  if (!isCodeValid) {
-    return { 
-      success: false, 
-      requires2FA: true, 
-      message: "Invalid or expired 6-digit code. Please check your Google Authenticator app and try again." 
-    };
-  }
-
-  // 4. Issue Admin Session with 30-minute expiry
-  const adminProfile: UserProfile = {
-    uid: authenticatedUid,
-    fullName: "Josef Marie",
-    email: cleanEmail,
-    username: "layjoe",
-    tradeId: "all",
-    level: "Level 5",
-    role: "teacher",
-    status: "approved",
-    createdAt: new Date().toISOString(),
-    sessionIssuedAt: Date.now(),
-    sessionExpiresAt: Date.now() + 30 * 60 * 1000, // 30 minutes
-  };
-
-  saveAdminSession(adminProfile);
-  saveStoredSession(null); // Clear student session to prevent crossover
-
-  await logActivity({
-    userId: adminProfile.uid,
-    userName: "Josef Marie",
-    userEmail: adminProfile.email,
-    userLevel: adminProfile.level,
-    action: "ADMIN_LOGIN",
-    details: "Josef Marie logged into management portal (2FA Authenticator Verified)",
-  });
-
-  return { success: true, admin: adminProfile };
 }
 
 export async function logoutAdmin() {
