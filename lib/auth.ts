@@ -308,38 +308,105 @@ export function saveAdminSession(admin: UserProfile | null) {
   }
 }
 
-export async function loginAdmin(email: string, password: string): Promise<{ success: boolean; admin?: UserProfile; message?: string }> {
+export async function loginAdmin(
+  email: string,
+  password: string
+): Promise<{ success: boolean; admin?: UserProfile; message?: string; needsEmailVerification?: boolean }> {
   const cleanEmail = email.trim().toLowerCase();
-  if (cleanEmail !== "layjoe0001@gmail.com") return { success: false, message: "Unauthorized: This email does not have Teacher Admin privileges." };
-  if (!auth) return { success: false, message: "Authentication service unavailable." };
-  let authenticatedUid = "";
-  try {
-    const userCred = await signInWithEmailAndPassword(auth, cleanEmail, password);
-    authenticatedUid = userCred.user.uid;
-  } catch (err: any) {
-    if (err.code === "auth/user-not-found" || err.message?.includes("user-not-found")) {
-      try {
-        const newCred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-        authenticatedUid = newCred.user.uid;
-      } catch (createErr: any) {
-        return { success: false, message: "Failed to initialize teacher admin: " + (createErr.message || "") };
-      }
-    } else {
-      console.warn("Firebase Auth sign in failed:", err.code || err.message);
-      return { success: false, message: "Invalid Teacher Admin email or password. Access denied." };
-    }
+
+  // Only the named owner mailbox can hold the platform administrator role.
+  if (cleanEmail !== "mugishaimekevin@gmail.com") {
+    return { success: false, message: "This email is not authorized for the SkillTrack administrator account." };
   }
-  const now = Date.now();
-  const adminProfile: UserProfile = {
-    uid: authenticatedUid, fullName: "Josef Marie", email: cleanEmail, username: "layjoe",
-    tradeId: "all", level: "Level 5", role: "teacher", status: "approved",
-    createdAt: new Date().toISOString(), sessionIssuedAt: now, sessionExpiresAt: now + 8 * 60 * 60 * 1000,
-  };
-  saveAdminSession(adminProfile);
-  saveStoredSession(null);
-  await logActivity({ userId: adminProfile.uid, userName: adminProfile.fullName, userEmail: adminProfile.email,
-    userLevel: adminProfile.level, action: "ADMIN_LOGIN", details: "Teacher administrator signed in with email and password." });
-  return { success: true, admin: adminProfile };
+  if (!auth) {
+    return { success: false, message: "Firebase Authentication is not configured. Check the public Firebase app configuration in Render." };
+  }
+  if (password.length < 6) {
+    return { success: false, message: "Password must contain at least 6 characters." };
+  }
+
+  let user: import("firebase/auth").User;
+  try {
+    // Attempt one-time creation first. Firebase's email-already-in-use response
+    // safely distinguishes an existing account even when email enumeration protection is enabled.
+    try {
+      const created = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+      user = created.user;
+      const { updateProfile, sendEmailVerification } = await import("firebase/auth");
+      await updateProfile(user, { displayName: "Mugisha Aime Kevin" });
+      await sendEmailVerification(user);
+      await signOut(auth);
+      return {
+        success: false,
+        needsEmailVerification: true,
+        message: "Your administrator account has been created. Open the verification email sent to mugishaimekevin@gmail.com, verify the address, then return here and sign in with the same password.",
+      };
+    } catch (createError: any) {
+      if (createError?.code !== "auth/email-already-in-use") {
+        if (createError?.code === "auth/weak-password") {
+          return { success: false, message: "Choose a stronger password with at least 6 characters." };
+        }
+        if (createError?.code === "auth/invalid-email") {
+          return { success: false, message: "The administrator email address is invalid." };
+        }
+        throw createError;
+      }
+    }
+
+    // Existing Firebase account: verify the password before granting admin access.
+    const credential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    user = credential.user;
+
+    if (!user.emailVerified) {
+      const { sendEmailVerification } = await import("firebase/auth");
+      await sendEmailVerification(user);
+      await signOut(auth);
+      return {
+        success: false,
+        needsEmailVerification: true,
+        message: "Please verify your email first. We have sent a verification link to mugishaimekevin@gmail.com. After verifying, return and sign in again.",
+      };
+    }
+
+    const now = Date.now();
+    const adminProfile: UserProfile = {
+      uid: user.uid,
+      fullName: "Mugisha Aime Kevin",
+      email: cleanEmail,
+      username: "mugishaimekevin",
+      tradeId: "all",
+      level: "Level 5",
+      role: "teacher",
+      status: "approved",
+      createdAt: new Date().toISOString(),
+      sessionIssuedAt: now,
+      sessionExpiresAt: now + 8 * 60 * 60 * 1000,
+    };
+
+    saveAdminSession(adminProfile);
+    saveStoredSession(null);
+    await logActivity({
+      userId: adminProfile.uid,
+      userName: adminProfile.fullName,
+      userEmail: adminProfile.email,
+      userLevel: adminProfile.level,
+      action: "ADMIN_LOGIN",
+      details: "SkillTrack administrator signed in with verified email and password.",
+    });
+    return { success: true, admin: adminProfile };
+  } catch (error: any) {
+    console.warn("SkillTrack administrator authentication failed:", error?.code || error?.message);
+    if (error?.code === "auth/invalid-credential" || error?.code === "auth/wrong-password" || error?.code === "auth/user-not-found") {
+      return { success: false, message: "Incorrect administrator email or password." };
+    }
+    if (error?.code === "auth/too-many-requests") {
+      return { success: false, message: "Firebase temporarily blocked sign-in attempts. Please wait and try again." };
+    }
+    if (error?.code === "auth/network-request-failed") {
+      return { success: false, message: "Network error. Check your connection and try again." };
+    }
+    return { success: false, message: "Could not complete administrator setup. Check Firebase Authentication settings and authorized domains, then try again." };
+  }
 }
 export async function logoutAdmin() {
   if (auth) {
