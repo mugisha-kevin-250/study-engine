@@ -12,7 +12,9 @@ type Session = { _id: string; taskTitle: string; studentEmail?: string; status: 
 async function authHeaders(json = true) {
   const headers: Record<string, string> = {};
   if (json) headers["Content-Type"] = "application/json";
-  const user = getAuth().currentUser;
+  const auth = getAuth();
+  await auth.authStateReady();
+  const user = auth.currentUser;
   if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
   return headers;
 }
