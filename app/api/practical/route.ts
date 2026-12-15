@@ -14,6 +14,11 @@ function fail(error: unknown) {
 export async function GET(request:Request){
  try{
   const user=await requirePracticalUser(request),db=await practicalDb();
+  if(new URL(request.url).searchParams.get("view")==="teacher-tasks"){
+   if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
+   const tasks=await db.collection("practical_tasks").find({}).sort({createdAt:-1}).limit(100).toArray();
+   return NextResponse.json({tasks});
+  }
   if(new URL(request.url).searchParams.get("view")==="sessions"){
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
    const sessions=await db.collection("practical_sessions").find({}).sort({startedAt:-1}).limit(100).toArray();
@@ -51,11 +56,21 @@ export async function POST(request:Request){
     const task={title:title.slice(0,180),trade:String(body.trade||"Software Development"),level:String(body.level||"Level 4"),software:String(body.software||"Any"),instructions:instructions.slice(0,12000),dueAt:body.dueAt?new Date(body.dueAt):null,
      rubric:rubric.slice(0,20).map((r:{criterion?:string;points?:number})=>({criterion:String(r.criterion||"").slice(0,300),points:Math.max(0,Math.min(100,Number(r.points)||0))})).filter((r:{criterion:string;points:number})=>r.criterion&&r.points>0),
      requiredDeliverables:Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).slice(0,300)).filter(Boolean).slice(0,20):[],
+     rules:Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).slice(0,500)).filter(Boolean).slice(0,30):[],
      aiPolicy:String(body.aiPolicy||"No AI assistance permitted during this assessment.").slice(0,1000),
      status:body.publish===false?"draft":"published",createdBy:user.uid,createdAt:new Date(),updatedAt:new Date()};
     if(!task.rubric.length)throw new Error("Rubric needs at least one valid criterion");
     const result=await db.collection("practical_tasks").insertOne(task);
     return NextResponse.json({task:{...task,_id:result.insertedId}},{status:201});
+   }
+   if(body.action==="publish-task"){
+    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
+    if(!ObjectId.isValid(String(body.taskId)))throw new Error("Invalid task");
+    const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(body.taskId)});
+    if(!task)throw new Error("Task not found");
+    if(!task.teacherDemo||!task.aiMarkingGuide)throw new Error("Upload a teacher demonstration and generate the AI marking guide before publishing.");
+    await db.collection("practical_tasks").updateOne({_id:task._id},{$set:{status:"published",aiMarkingGuideApprovedBy:user.uid,aiMarkingGuideApprovedAt:new Date(),updatedAt:new Date()}});
+    return NextResponse.json({published:true});
    }
    if(body.action==="start-session"){
     const taskId=String(body.taskId||"");if(!ObjectId.isValid(taskId))throw new Error("Invalid task");
