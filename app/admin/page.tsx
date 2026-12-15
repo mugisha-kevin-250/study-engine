@@ -263,7 +263,7 @@ export default function AdminDashboardPage() {
               <span>Teacher Access Restricted</span>
             </div>
             <h2 className="text-xl font-extrabold text-white tracking-tight">
-              Teacher Admin Portal
+              Study Engine Admin Portal
             </h2>
             <p className="mt-2 text-xs text-[#A1A1AA] leading-relaxed">
               {studentSession
@@ -610,6 +610,10 @@ export default function AdminDashboardPage() {
         {/* Main Content */}
         <main className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 py-5 sm:py-7">
           <div className="mx-auto max-w-7xl">
+            <Link href="/admin/practical" className="mb-5 flex flex-col gap-3 rounded-2xl border border-violet-300/20 bg-violet-400/10 p-4 transition hover:border-violet-300/40 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3"><span className="rounded-xl bg-violet-400/15 p-3 text-violet-200"><Sparkles className="h-5 w-5" /></span><div><p className="font-bold text-white">Gemini AI · Practical assessment engine</p><p className="text-xs text-[#A1A1AA]">{geminiReady === null ? "Checking server configuration…" : geminiReady ? `Connected configuration · ${geminiModel}` : "API key not detected or status unavailable — open workspace to configure."}</p></div></div>
+              <span className="inline-flex items-center gap-2 text-xs font-bold text-violet-100">Open examination workspace <ArrowLeft className="h-3.5 w-3.5 rotate-180" /></span>
+            </Link>
 
             {/* TAB 1: SYLLABI MANAGEMENT (OFF-WHITE EDITORIAL SHEET MATCHING Design.jpeg) */}
             {activeTab === 'syllabi' && (
@@ -620,7 +624,7 @@ export default function AdminDashboardPage() {
                       Curriculum Management
                     </span>
                     <h2 className="text-xl sm:text-2xl font-extrabold text-[#141416] tracking-tight">
-                      Course Syllabi Management
+                      Study Engine · Curriculum Management
                     </h2>
                     <p className="mt-1 text-xs text-[#52525B]">
                       Manage published Software Development syllabi or parse new course documents with Gemini AI.
