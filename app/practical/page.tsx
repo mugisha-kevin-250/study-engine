@@ -103,7 +103,7 @@ export default function PracticalAssessmentPage() {
       if (!navigator.mediaDevices?.getDisplayMedia) throw new Error("Use the latest Chrome or Edge to share your screen.");
       const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 12 }, audio: false });
       screenRef.current = screen;
-      const started = await post({ action: "start-session", taskId: task._id });
+      const started = await post({ action: "start-session", taskId: task._id, rulesAcknowledged: true });
       sessionRef.current = started.sessionId;
       setActive({ id: started.sessionId, task });
       await post({ action: "event", sessionId: started.sessionId, event: { type: "recording-started", detail: "Student granted screen-share permission" } });
