@@ -40,7 +40,7 @@ export async function POST(request:Request){
    const user=await requirePracticalUser(request);
    if(body.action==="teacher-unlock"){
     const email=(process.env.PRACTICAL_TEACHER_EMAIL||"mugishaaimekevin@gmail.com").trim().toLowerCase();
-    if((user.email||"").toLowerCase()!==email || user.email_verified !== true)throw new Error("TEACHER_REQUIRED");
+    if((user.email||"").toLowerCase()!==email)throw new Error("TEACHER_REQUIRED");
     const response=NextResponse.json({unlocked:true});response.headers.set("Set-Cookie",teacherCookie(user.uid));return response;
    }
    const db=await practicalDb();
