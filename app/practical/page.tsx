@@ -5,7 +5,7 @@ import { getAuth } from "firebase/auth";
 import { getStoredSession } from "@/lib/auth";
 import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
 
-type Task = { _id: string; title: string; trade: string; level: string; software: string; instructions: string; rubric: { criterion: string; points: number }[] };
+type Task = { _id: string; title: string; trade: string; level: string; software: string; instructions: string; rules?: string[]; rubric: { criterion: string; points: number }[] };
 type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; uploads?: { filename: string; kind: string; fileId: string }[] };
 
 async function requestHeaders(json = true) {
@@ -34,6 +34,8 @@ export default function PracticalAssessmentPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [active, setActive] = useState<{ id: string; task: Task } | null>(null);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [rulesAccepted, setRulesAccepted] = useState(false);
   const [recording, setRecording] = useState(false);
   const [assessment, setAssessment] = useState<any>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -284,6 +286,7 @@ export default function PracticalAssessmentPage() {
         </header>
         {message && <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm">{message}</div>}
 
+        {recording && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[90] border-[7px] border-blue-500 shadow-[inset_0_0_0_2px_rgba(147,197,253,.8)]" />}
         {active ? (
           <section className="space-y-4 rounded-2xl border border-red-400/30 bg-red-400/5 p-5">
             <div className="text-red-300">● LIVE PRACTICAL SESSION</div>
@@ -298,6 +301,14 @@ export default function PracticalAssessmentPage() {
               <button disabled={busy} onClick={submit} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop & submit</button>
             </div>
           </section>
+        ) : selectedTask ? (
+          <section className="space-y-5 rounded-2xl border border-blue-400/30 bg-blue-400/5 p-5 sm:p-7">
+            <div><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Read before starting</p><h2 className="mt-2 text-2xl font-bold">{selectedTask.title}</h2><p className="mt-1 text-sm text-[#B8B8B2]">{selectedTask.trade} · {selectedTask.level} · {selectedTask.software}</p></div>
+            <div className="rounded-xl border border-white/10 bg-black/20 p-4"><h3 className="font-semibold">Teacher instructions</h3><p className="mt-2 whitespace-pre-wrap text-sm text-[#C8C8C2]">{selectedTask.instructions}</p></div>
+            <div className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-4"><h3 className="font-semibold text-amber-100">Examination rules</h3><ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#D5D0C0]">{(selectedTask.rules?.length ? selectedTask.rules : ["Keep screen sharing active throughout the assessment.","Submit all required work before finishing.","Monitoring records only the screen you explicitly choose to share."]).map((rule,i)=><li key={i}>{rule}</li>)}</ul></div>
+            <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={rulesAccepted} onChange={e=>setRulesAccepted(e.target.checked)} className="mt-1 h-4 w-4 accent-blue-500"/><span>I have read and agree to follow the teacher’s examination rules and understand that my shared screen and submitted evidence will be recorded for assessment.</span></label>
+            <div className="flex flex-wrap gap-3"><button onClick={()=>{setSelectedTask(null);setRulesAccepted(false);}} className="rounded-lg border border-white/15 px-4 py-3 text-sm">Back to tasks</button><button disabled={!rulesAccepted||busy} onClick={()=>{const task=selectedTask;setSelectedTask(null);setRulesAccepted(false);void start(task);}} className="rounded-lg bg-blue-400 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-40">Accept rules & start monitored exam</button></div>
+          </section>
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
             <section className="space-y-4">
@@ -308,7 +319,7 @@ export default function PracticalAssessmentPage() {
                   <p className="text-sm text-[#B8B8B2]">{task.software}</p>
                   <p className="whitespace-pre-wrap text-sm">{task.instructions}</p>
                   <p className="text-xs text-[#A5A5A0]">Rubric: {task.rubric.map(item => `${item.criterion} (${item.points})`).join(" · ")}</p>
-                  <button disabled={busy} onClick={() => start(task)} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/> Start supervised task</button>
+                  <button disabled={busy} onClick={() => { setSelectedTask(task); setRulesAccepted(false); }} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/> Start supervised task</button>
                 </article>
               )) : <div className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-[#A5A5A0]">No published practical tasks yet.</div>}
             </section>
