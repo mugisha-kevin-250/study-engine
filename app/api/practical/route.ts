@@ -3,7 +3,6 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import { extractPracticalEvidence, extractPracticalScreenshots } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
 import { adminDb, isTeacher, requirePracticalUser, studentCookie, teacherCookie } from "@/lib/server/practical-auth";
-import { verifyTOTPCode } from "@/lib/totp";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 function fail(error: unknown) {
@@ -39,10 +38,9 @@ export async function POST(request:Request){
    }
    const user=await requirePracticalUser(request);
    if(body.action==="teacher-unlock"){
-    const email=(process.env.PRACTICAL_TEACHER_EMAIL||"layjoe0001@gmail.com").toLowerCase();
+    const email=(process.env.PRACTICAL_TEACHER_EMAIL||process.env.INITIAL_ADMIN_EMAIL||"mugishaimekevin@gmail.com").toLowerCase();
     if((user.email||"").toLowerCase()!==email)throw new Error("TEACHER_REQUIRED");
-    const secret=process.env.ADMIN_TOTP_SECRET;if(!secret)throw new Error("ADMIN_TOTP_SECRET is not configured");
-    if(!await verifyTOTPCode(String(body.code||""),secret))throw new Error("Invalid teacher authenticator code");
+    if(user.email_verified!==true)throw new Error("Please verify your administrator email before opening the teacher assessment tools.");
     const response=NextResponse.json({unlocked:true});response.headers.set("Set-Cookie",teacherCookie(user.uid));return response;
    }
    const db=await practicalDb();
