@@ -68,8 +68,8 @@ export async function POST(request:Request){
     if(!ObjectId.isValid(String(body.taskId)))throw new Error("Invalid task");
     const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(body.taskId)});
     if(!task)throw new Error("Task not found");
-    if(!task.teacherDemo||!task.aiMarkingGuide)throw new Error("Upload a teacher demonstration and generate the AI marking guide before publishing.");
-    await db.collection("practical_tasks").updateOne({_id:task._id},{$set:{status:"published",aiMarkingGuideApprovedBy:user.uid,aiMarkingGuideApprovedAt:new Date(),updatedAt:new Date()}});
+    if(!task.teacherDemo||!task.aiMarkingGuide||task.aiMarkingGuideStatus!=="awaiting-teacher-approval")throw new Error("A successful Gemini marking-guide analysis is required before publishing. Review the uploaded demonstration and retry if analysis failed.");
+    await db.collection("practical_tasks").updateOne({_id:task._id},{$set:{status:"published",aiMarkingGuideStatus:"approved",aiMarkingGuideApprovedBy:user.uid,aiMarkingGuideApprovedAt:new Date(),updatedAt:new Date()}});
     return NextResponse.json({published:true});
    }
    if(body.action==="start-session"){
