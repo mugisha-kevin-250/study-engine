@@ -150,6 +150,8 @@ export default function AdminDashboardPage() {
         try {
           const token = await getAuth().currentUser?.getIdToken();
           if (token) {
+            const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+            await fetch("/api/practical", { method: "POST", headers, body: JSON.stringify({ action: "teacher-unlock" }) });
             const statusResponse = await fetch("/api/practical/teacher-workspace", { headers: { Authorization: `Bearer ${token}` } });
             if (statusResponse.ok) {
               const status = await statusResponse.json();
