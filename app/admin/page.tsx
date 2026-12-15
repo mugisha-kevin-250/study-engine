@@ -148,7 +148,9 @@ export default function AdminDashboardPage() {
         }
         if (isMounted) setAdminUser(currentAdmin);
         try {
-          const token = await getAuth().currentUser?.getIdToken();
+          const auth = getAuth();
+          await auth.authStateReady();
+          const token = await auth.currentUser?.getIdToken();
           if (token) {
             const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
             await fetch("/api/practical", { method: "POST", headers, body: JSON.stringify({ action: "teacher-unlock" }) });
@@ -156,7 +158,7 @@ export default function AdminDashboardPage() {
             if (statusResponse.ok) {
               const status = await statusResponse.json();
               if (isMounted) { setGeminiReady(Boolean(status.gemini?.configured)); setGeminiModel(status.gemini?.model || "Google Gemini"); }
-            }
+            } else if (isMounted) setGeminiReady(false);
           }
         } catch { if (isMounted) setGeminiReady(false); }
 
