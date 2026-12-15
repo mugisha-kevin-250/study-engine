@@ -24,7 +24,7 @@ async function post(body: unknown) {
   return data;
 }
 function isConfiguredTeacherAccount() {
-  try { return getAuth().currentUser?.email?.toLowerCase() === "layjoe0001@gmail.com"; } catch { return false; }
+  try { return getAuth().currentUser?.email?.toLowerCase() === "mugishaaimekevin@gmail.com"; } catch { return false; }
 }
 
 export default function PracticalAssessmentPage() {
@@ -36,7 +36,6 @@ export default function PracticalAssessmentPage() {
   const [active, setActive] = useState<{ id: string; task: Task } | null>(null);
   const [recording, setRecording] = useState(false);
   const [assessment, setAssessment] = useState<any>(null);
-  const [teacherCode, setTeacherCode] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
   const snapshotTimer = useRef<number | null>(null);
   const screenRef = useRef<MediaStream | null>(null);
@@ -217,8 +216,7 @@ export default function PracticalAssessmentPage() {
   const unlockTeacher = async () => {
     setBusy(true);
     try {
-      await post({ action: "teacher-unlock", code: teacherCode });
-      setTeacherCode("");
+      await post({ action: "teacher-unlock" });
       setMessage("Teacher verification successful.");
       await load();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Teacher verification failed"); }
@@ -335,12 +333,9 @@ export default function PracticalAssessmentPage() {
 
         {!teacher && isConfiguredTeacherAccount() && (
           <section className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5">
-            <h2 className="font-semibold">Teacher verification</h2>
-            <p className="mt-1 text-xs text-[#A5A5A0]">Sign in through the existing Teacher Portal, then verify your Google Authenticator code to open practical assessment controls.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <input value={teacherCode} onChange={event => setTeacherCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" maxLength={6} placeholder="6-digit authenticator code" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
-              <button type="button" disabled={busy || teacherCode.length !== 6} onClick={unlockTeacher} className="rounded-lg bg-emerald-400 px-4 py-3 text-sm font-semibold text-black disabled:opacity-50">Unlock teacher tools</button>
-            </div>
+            <h2 className="font-semibold">Teacher access</h2>
+            <p className="mt-1 text-xs text-[#A5A5A0]">Your signed-in administrator account is verified. Unlock the practical assessment workspace.</p>
+            <button type="button" disabled={busy} onClick={unlockTeacher} className="mt-3 rounded-lg bg-emerald-400 px-4 py-3 text-sm font-semibold text-black disabled:opacity-50">{busy ? "Verifying..." : "Open teacher tools"}</button>
           </section>
         )}
 
