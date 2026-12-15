@@ -12,8 +12,8 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Digital Syllabus Platform - Modern Mobile-First Course Viewer & AI Builder",
-  description: "An interactive digital syllabus platform for software engineering and design students, powered by Next.js, Gemini AI, and Sandpack.",
+  title: "Study Engine | Rwanda Skills Track",
+  description: "Study Engine is a digital learning, curriculum, theoretical examination and practical assessment platform for Rwanda Skills Track, powered by Gemini AI.",
   icons: { icon: "/icons/icon-192.png", shortcut: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
 };
 
