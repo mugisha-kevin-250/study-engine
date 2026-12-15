@@ -42,6 +42,7 @@ export default function PracticalWorkspacePage() {
   const [guide, setGuide] = useState<any>(null);
 
   const refresh = useCallback(async () => {
+    await send({ action: "teacher-unlock" });
     const headers = await authHeaders(false);
     const statusRes = await fetch("/api/practical/teacher-workspace", { headers });
     const status = await statusRes.json();
