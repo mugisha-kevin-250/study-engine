@@ -7,9 +7,9 @@ async function mongoClient() {
   if (!globalForMongo.practicalMongo) {
     const client = new MongoClient(uri, {
       maxPoolSize: 10,
-      minPoolSize: 0,
-      serverSelectionTimeoutMS: 15000,
-      connectTimeoutMS: 15000,
+      minPoolSize: 1,
+      serverSelectionTimeoutMS: 8000,
+      connectTimeoutMS: 8000,
       socketTimeoutMS: 30000,
       retryWrites: true,
     });
