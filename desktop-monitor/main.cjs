@@ -1,9 +1,11 @@
-const { app, BrowserWindow, ipcMain, desktopCapturer, session, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, desktopCapturer, session, shell, Menu } = require("electron");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 
 const API_BASE = "https://study-engine-w4fq.onrender.com";
+const WEBSITE_URL = "https://study-engine-w4fq.onrender.com/";
 let mainWindow;
+let monitorWindow;
 let selectedScreenId = "";
 let sessionCookie = "";
 
@@ -27,14 +29,63 @@ async function apiRequest(route, options = {}) {
 }
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 1050, height: 760, minWidth: 760, minHeight: 620,
-    title: "Study Engine PC Monitor", backgroundColor: "#10151f",
+    width: 1440, height: 920, minWidth: 900, minHeight: 650,
+    title: "Study Engine", backgroundColor: "#141416",
+    autoHideMenuBar: false,
+    webPreferences: {
+      contextIsolation: true, nodeIntegration: false, sandbox: true
+    }
+  });
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith("https://study-engine-w4fq.onrender.com/")) {
+      return { action: "allow" };
+    }
+    if (url.startsWith("https://")) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  mainWindow.webContents.on("will-navigate", (event, url) => {
+    if (!url.startsWith("https://study-engine-w4fq.onrender.com/")) {
+      event.preventDefault();
+      if (url.startsWith("https://")) shell.openExternal(url);
+    }
+  });
+  mainWindow.loadURL(WEBSITE_URL);
+  mainWindow.on("closed", () => { mainWindow = null; });
+}
+
+function createMonitorWindow() {
+  if (monitorWindow && !monitorWindow.isDestroyed()) {
+    monitorWindow.show();
+    monitorWindow.focus();
+    return;
+  }
+  monitorWindow = new BrowserWindow({
+    width: 1050, height: 820, minWidth: 760, minHeight: 620,
+    title: "Study Engine · Practical Assessment Monitor", backgroundColor: "#10151f",
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true, nodeIntegration: false, sandbox: true
     }
   });
-  mainWindow.loadFile(path.join(__dirname, "renderer", "index.html"));
+  monitorWindow.loadFile(path.join(__dirname, "renderer", "index.html"));
+  monitorWindow.on("closed", () => { monitorWindow = null; });
+}
+
+function installApplicationMenu() {
+  const template = [
+    { label: "Study Engine", submenu: [
+      { label: "Open Study Engine Home", click: () => mainWindow?.loadURL(WEBSITE_URL) },
+      { label: "Practical Assessment Monitor", accelerator: "Ctrl+Shift+M", click: createMonitorWindow },
+      { type: "separator" },
+      { role: "quit" }
+    ]},
+    { label: "View", submenu: [
+      { role: "reload" }, { role: "forceReload" }, { role: "toggleDevTools" },
+      { type: "separator" }, { role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" },
+      { type: "separator" }, { role: "togglefullscreen" }
+    ]}
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 app.whenReady().then(() => {
   session.defaultSession.setDisplayMediaRequestHandler(async (_request, callback) => {
@@ -44,8 +95,10 @@ app.whenReady().then(() => {
       callback(source ? { video: source } : {});
     } catch { callback({}); }
   });
+  app.setName("Study Engine");
+  installApplicationMenu();
   createWindow();
-  app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+  app.on("activate", () => { if (!mainWindow || mainWindow.isDestroyed()) createWindow(); });
 });
 app.on("window-all-closed", () => {
   sessionCookie = "";
