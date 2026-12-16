@@ -401,107 +401,30 @@ export async function logoutStudent(user?: UserProfile | null, isAutoTimeout: bo
 // ----------------------------------------------------
 // STUDENT AUTHENTICATION
 // ----------------------------------------------------
-export async function loginUser(
-  identifier: string,
-  password: string
-): Promise<{ success: boolean; user?: UserProfile; message?: string }> {
-  const users = await getAllUserProfiles();
-  const trimmed = identifier.trim().toLowerCase();
-
-  const found = users.find(
-    (u) =>
-      u.email.toLowerCase() === trimmed || u.username.toLowerCase() === trimmed
-  );
-
-  if (!found) {
-    return { success: false, message: "No account found matching that Email or Username." };
+export async function loginUser(identifier: string, password: string): Promise<{ success: boolean; user?: UserProfile; message?: string }> {
+  try {
+    const response = await fetch("/api/students", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", identifier, password }), cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || "Login failed. Please try again." };
+    const user = result.user as UserProfile;
+    saveStoredSession(user);
+    return { success: true, user };
+  } catch (error) {
+    console.error("[AUTH] MongoDB student login failed:", error);
+    return { success: false, message: "Unable to reach the server. Check your internet connection and try again." };
   }
-
-  if (found.passwordHash && found.passwordHash !== password) {
-    return { success: false, message: "Incorrect password. Please try again." };
-  }
-
-  if (found.status === "pending_approval") {
-    return {
-      success: false,
-      message: "Your registration is pending approval by your teacher. Please check back soon.",
-    };
-  }
-
-  if (found.status === "rejected") {
-    return {
-      success: false,
-      message: found.suspensionReason || "Account Suspended: Exceeded 10 side-window / focus violations. Re-approval by your instructor is required.",
-    };
-  }
-
-  saveStoredSession(found);
-
-  await logActivity({
-    userId: found.uid,
-    userName: found.fullName,
-    userEmail: found.email,
-    userLevel: found.level,
-    action: "STUDENT_LOGIN",
-    details: `Student logged in under ${found.level}`,
-  });
-
-  return { success: true, user: found };
 }
 
-export async function registerStudent(data: {
-  fullName: string;
-  email?: string;
-  username: string;
-  tradeId: string;
-  level: StudentLevel;
-  password: string;
-}): Promise<{ success: boolean; user?: UserProfile; message?: string }> {
-  const users = await getAllUserProfiles();
-
-  const cleanEmail = (data.email || "").trim();
-
-  if (cleanEmail) {
-    const emailExists = users.some(
-      (u) => u.email && u.email.toLowerCase() === cleanEmail.toLowerCase()
-    );
-    if (emailExists) {
-      return { success: false, message: "An account with this email already exists." };
-    }
+export async function registerStudent(data: { fullName: string; email?: string; username: string; tradeId: string; level: StudentLevel; password: string }): Promise<{ success: boolean; user?: UserProfile; message?: string }> {
+  try {
+    const response = await fetch("/api/students", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "register", ...data }), cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || "Registration failed. Please try again." };
+    return { success: true, user: result.user as UserProfile };
+  } catch (error) {
+    console.error("[AUTH] MongoDB student registration failed:", error);
+    return { success: false, message: "Unable to reach the server. Please try again." };
   }
-
-  const usernameExists = users.some(
-    (u) => u.username.toLowerCase() === data.username.trim().toLowerCase()
-  );
-  if (usernameExists) {
-    return { success: false, message: "Username is already taken. Please choose another." };
-  }
-
-  const newProfile: UserProfile = {
-    uid: `user-${Date.now()}`,
-    fullName: data.fullName,
-    email: cleanEmail,
-    username: data.username.trim(),
-    tradeId: data.tradeId,
-    level: data.level,
-    role: "student",
-    status: "pending_approval",
-    passwordHash: data.password,
-    createdAt: new Date().toISOString(),
-  };
-
-  await registerUserProfile(newProfile);
-
-  await logActivity({
-    userId: newProfile.uid,
-    userName: newProfile.fullName,
-    userEmail: newProfile.email || `${newProfile.username} (No Email)`,
-    userLevel: newProfile.level,
-    action: "STUDENT_REGISTER",
-    details: `Registered account requested level ${newProfile.level} (Pending Approval)`,
-  });
-
-  return { success: true, user: newProfile };
 }
 
 export async function updateUserEmail(
