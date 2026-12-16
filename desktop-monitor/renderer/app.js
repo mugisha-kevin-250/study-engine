@@ -58,12 +58,21 @@ async function upload(action, blob, filename) {
   return window.studyMonitor.upload({ action, sessionId, filename, contentType: blob.type || "application/octet-stream", bytes });
 }
 function queueUpload(action, blob, filename) {
-  pendingUploads = pendingUploads.then(() => upload(action, blob, filename)).then(() => {
-    if (action === "recording-chunk") { segmentCount++; $("segmentCount").textContent = String(segmentCount); }
-    $("uploadNotice").textContent = "Evidence is uploading securely. Keep the app open until submission is confirmed.";
-  }).catch(error => {
-    $("uploadNotice").textContent = "Upload paused: " + error.message + ". Retrying while the app remains open.";
-    return new Promise(resolve => setTimeout(resolve, 3000)).then(() => upload(action, blob, filename));
+  pendingUploads = pendingUploads.catch(() => {}).then(async () => {
+    let waitMs = 1500;
+    while (sessionId) {
+      try {
+        await upload(action, blob, filename);
+        if (action === "recording-chunk") { segmentCount++; $("segmentCount").textContent = String(segmentCount); }
+        $("uploadNotice").textContent = "Evidence is uploading securely. Keep the app open until submission is confirmed.";
+        return;
+      } catch (error) {
+        $("uploadNotice").textContent = "Upload interrupted: " + error.message + ". Retrying automatically; keep the app open and connected.";
+        await new Promise(resolve => setTimeout(resolve, waitMs));
+        waitMs = Math.min(waitMs * 2, 15000);
+      }
+    }
+    throw new Error("The exam session ended before this evidence segment uploaded.");
   });
   return pendingUploads;
 }
