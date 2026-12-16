@@ -462,27 +462,19 @@ export async function updateUserEmail(
 // ----------------------------------------------------
 // USERNAME AVAILABILITY & VALIDATION
 // ----------------------------------------------------
-export async function checkUsernameAvailability(
-  username: string
-): Promise<{ available: boolean; message?: string }> {
+export async function checkUsernameAvailability(username: string): Promise<{ available: boolean; message?: string }> {
   const trimmed = username.trim().toLowerCase();
-  if (!trimmed) {
-    return { available: false, message: "Username cannot be empty." };
+  if (!trimmed) return { available: false, message: "Username cannot be empty." };
+  if (trimmed.length < 3) return { available: false, message: "Username must be at least 3 characters." };
+  if (!/^[a-zA-Z0-9._-]+$/.test(trimmed)) return { available: false, message: "Only letters, numbers, dashes, underscores, and dots allowed." };
+  try {
+    const response = await fetch("/api/students", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "username-check", username: trimmed }), cache: "no-store" });
+    const result = await response.json();
+    if (!response.ok) return { available: false, message: result.error || "Could not check username." };
+    return { available: Boolean(result.available), message: result.message };
+  } catch {
+    return { available: false, message: "Unable to check username. Please try again." };
   }
-  if (trimmed.length < 3) {
-    return { available: false, message: "Username must be at least 3 characters." };
-  }
-  if (!/^[a-zA-Z0-9._-]+$/.test(trimmed)) {
-    return { available: false, message: "Only letters, numbers, dashes, underscores, and dots allowed." };
-  }
-
-  const users = await getAllUserProfiles();
-  const exists = users.some(u => u.username && u.username.toLowerCase() === trimmed);
-  if (exists) {
-    return { available: false, message: "Username is already taken." };
-  }
-
-  return { available: true, message: "Username is available!" };
 }
 
 // ----------------------------------------------------
