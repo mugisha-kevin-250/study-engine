@@ -48,6 +48,10 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
 }
 export function isTeacher(user: PracticalUser, request?: Request) {
   const roles = [user.role, ...(user.roles || [])].filter(Boolean).map(value => String(value).toLowerCase());
+  // The existing SkillTrack administrator signs in through Firebase email/password.
+  // Firebase tokens do not necessarily carry a custom "teacher" role claim.
+  const email = String(user.email || "").trim().toLowerCase();
+  if (email === "mugishaaimekevin@gmail.com") return true;
   if (user.admin === true || roles.some(role => ["admin", "teacher", "instructor"].includes(role))) return true;
   if (!request) return false;
   const session = readSignedCookie(request, "practical_teacher_session");
