@@ -23,8 +23,14 @@ async function authHeaders(json = true) {
 }
 async function send(body: unknown) {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 30000);
-  try {
+  let timeoutId: number | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = window.setTimeout(() => {
+      controller.abort();
+      reject(new Error("The request timed out after 30 seconds. Check the MongoDB Atlas connection and sign-in status; your form data has been kept."));
+    }, 30000);
+  });
+  const request = (async () => {
     const headers = await authHeaders();
     const response = await fetch("/api/practical", {
       method: "POST",
@@ -39,13 +45,16 @@ async function send(body: unknown) {
     catch { throw new Error(responseText.slice(0, 240) || `Server returned an invalid response (HTTP ${response.status}).`); }
     if (!response.ok) throw new Error(data.error || `Request failed (HTTP ${response.status}).`);
     return data;
+  })();
+  try {
+    return await Promise.race([request, timeout]);
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
-      throw new Error("The save request timed out after 30 seconds. Check the MongoDB Atlas connection and try again; your form data has been kept.");
+      throw new Error("The request was interrupted. Check your connection and try again; your form data has been kept.");
     }
     throw error;
   } finally {
-    window.clearTimeout(timeout);
+    if (timeoutId !== undefined) window.clearTimeout(timeoutId);
   }
 }
 
