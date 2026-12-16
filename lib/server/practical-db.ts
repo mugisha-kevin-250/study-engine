@@ -5,7 +5,22 @@ async function mongoClient() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is not configured");
   if (!globalForMongo.practicalMongo) {
-    globalForMongo.practicalMongo = new MongoClient(uri, { maxPoolSize: 10, serverSelectionTimeoutMS: 10000 }).connect();
+    const client = new MongoClient(uri, {
+      maxPoolSize: 10,
+      minPoolSize: 0,
+      serverSelectionTimeoutMS: 15000,
+      connectTimeoutMS: 15000,
+      socketTimeoutMS: 30000,
+      retryWrites: true,
+    });
+    const connection = client.connect();
+    // Do not cache a rejected connection promise forever. Render instances can
+    // recover after a transient Atlas/TLS/network failure without a redeploy.
+    globalForMongo.practicalMongo = connection.catch(async (error) => {
+      globalForMongo.practicalMongo = undefined;
+      await client.close().catch(() => undefined);
+      throw error;
+    });
   }
   return globalForMongo.practicalMongo;
 }
