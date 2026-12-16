@@ -1351,16 +1351,16 @@ export function subscribeToUserProfile(
 
 const TRADES_INIT_KEY = "syllabus_platform_trades_init_v1";
 const STARTER_TVET_TRADES: Trade[] = [
-  { id: "starter-accounting", name: "Accounting", description: "Bookkeeping, Sage, QuickBooks, taxation and financial reporting." },
-  { id: "starter-software-development", name: "Software Development", description: "Programming, web development, databases and software testing." },
-  { id: "starter-computer-systems", name: "Computer Systems and Architecture", description: "Computer hardware, operating systems, maintenance and troubleshooting." },
-  { id: "starter-networking", name: "Networking and Internet Technology", description: "LAN/WAN setup, routing, switching, network security and support." },
-  { id: "starter-electronics", name: "Electronics and Telecommunications", description: "Electronic circuits, installation, diagnostics and telecommunications." },
-  { id: "starter-building", name: "Building Construction", description: "Construction materials, drawing, site practice and building methods." },
-  { id: "starter-hospitality", name: "Tourism and Hospitality", description: "Front office, food and beverage service, housekeeping and tourism operations." },
-  { id: "starter-automotive", name: "Automobile Technology", description: "Vehicle servicing, engine systems, diagnostics and repair." },
-  { id: "starter-agriculture", name: "Agriculture and Animal Production", description: "Crop production, livestock, farm management and agribusiness." },
-  { id: "starter-fashion", name: "Fashion Design and Garment Technology", description: "Pattern drafting, garment construction, textiles and finishing." },
+  { id: "starter-accounting", name: "Accounting", description: "Bookkeeping, Sage, QuickBooks, taxation and financial reporting.", createdAt: "2026-12-16T00:00:00.000Z" },
+  { id: "starter-software-development", name: "Software Development", description: "Programming, web development, databases and software testing.", createdAt: "2026-12-16T00:00:00.000Z" },
+  { id: "starter-computer-systems", name: "Computer Systems and Architecture", description: "Computer hardware, operating systems, maintenance and troubleshooting.", createdAt: "2026-12-16T00:00:00.000Z" },
+  { id: "starter-networking", name: "Networking and Internet Technology", description: "LAN/WAN setup, routing, switching, network security and support.", createdAt: "2026-12-16T00:00:00.000Z" },
+  { id: "starter-electronics", name: "Electronics and Telecommunications", description: "Electronic circuits, installation, diagnostics and telecommunications.", createdAt: "2026-12-16T00:00:00.000Z" },
+  { id: "starter-building", name: "Building Construction", description: "Construction materials, drawing, site practice and building methods.", createdAt: "2026-12-16T00:00:00.000Z" },
+  { id: "starter-hospitality", name: "Tourism and Hospitality", description: "Front office, food and beverage service, housekeeping and tourism operations.", createdAt: "2026-12-16T00:00:00.000Z" },
+  { id: "starter-automotive", name: "Automobile Technology", description: "Vehicle servicing, engine systems, diagnostics and repair.", createdAt: "2026-12-16T00:00:00.000Z" },
+  { id: "starter-agriculture", name: "Agriculture and Animal Production", description: "Crop production, livestock, farm management and agribusiness.", createdAt: "2026-12-16T00:00:00.000Z" },
+  { id: "starter-fashion", name: "Fashion Design and Garment Technology", description: "Pattern drafting, garment construction, textiles and finishing.", createdAt: "2026-12-16T00:00:00.000Z" },
 ];
 
 export function getLocalTrades(): Trade[] {
