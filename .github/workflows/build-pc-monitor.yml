@@ -1,4 +1,4 @@
-name: Build Study Engine PC Monitor
+name: Build Study Engine Desktop
 
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: pc-monitor-${{ github.ref }}
+  group: study-engine-desktop-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -54,7 +54,7 @@ jobs:
       - name: Upload platform installers
         uses: actions/upload-artifact@v4
         with:
-          name: pc-monitor-${{ matrix.platform }}
+          name: study-engine-desktop-${{ matrix.platform }}
           path: desktop-monitor/dist/*
           if-no-files-found: error
           retention-days: 14
@@ -66,15 +66,15 @@ jobs:
       - name: Download all platform installers
         uses: actions/download-artifact@v4
         with:
-          pattern: pc-monitor-*
+          pattern: study-engine-desktop-*
           path: release-assets
           merge-multiple: true
       - name: Publish installers
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: pc-monitor-${{ github.run_number }}
+          tag_name: study-engine-desktop-${{ github.run_number }}
           target_commitish: feature/practical-assessment-render-atlas
-          name: Study Engine PC Monitor ${{ github.run_number }}
+          name: Study Engine Desktop ${{ github.run_number }}
           files: release-assets/*
           make_latest: true
           generate_release_notes: true
