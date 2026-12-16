@@ -70,9 +70,9 @@ export default function PracticalWorkspacePage() {
   const resetForm = () => {
     setTitle(""); setTrade("Accounting"); setLevel("Level 4"); setSoftware("Sage 50");
     setInstructions(""); setVideo(null); setEditingId(null); setGuide(null);
-    setRulesText("Do not use unauthorized help or communication.\\nKeep the examination screen visible and screen sharing active.\\nSave your work and submit all required files before the deadline.");
-    setDeliverables("Final Sage company file\\nTrial balance export\\nProfit and loss report");
-    setRubricText("Create company and configure settings|15\\nEnter transactions accurately|35\\nProduce required financial reports|30\\nSave and submit complete evidence|20");
+    setRulesText("Do not use unauthorized help or communication.\nKeep the examination screen visible and screen sharing active.\nSave your work and submit all required files before the deadline.");
+    setDeliverables("Final Sage company file\nTrial balance export\nProfit and loss report");
+    setRubricText("Create company and configure settings|15\nEnter transactions accurately|35\nProduce required financial reports|30\nSave and submit complete evidence|20");
   };
 
   const addTrade = async () => {
@@ -94,9 +94,9 @@ export default function PracticalWorkspacePage() {
     setEditingId(exam._id); setTitle(exam.title); setTrade(exam.trade || "Accounting");
     setLevel(exam.level || "Level 4"); setSoftware(exam.software || "Any");
     setInstructions((exam as any).instructions || "");
-    setRulesText((exam.rules || []).join("\\n"));
-    setDeliverables(((exam as any).requiredDeliverables || []).join("\\n"));
-    setRubricText((exam.rubric || []).map(row => `${row.criterion}|${row.points}`).join("\\n"));
+    setRulesText((exam.rules || []).join("\n"));
+    setDeliverables(((exam as any).requiredDeliverables || []).join("\n"));
+    setRubricText((exam.rubric || []).map(row => `${row.criterion}|${row.points}`).join("\n"));
     setVideo(null); setGuide(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -104,15 +104,15 @@ export default function PracticalWorkspacePage() {
   const saveExam = async () => {
     setBusy(true); setMessage(""); setGuide(null);
     try {
-      const rubric = rubricText.split("\\n").map(line => {
+      const rubric = rubricText.split("\n").map(line => {
         const [criterion, points] = line.split("|");
         return { criterion: criterion?.trim(), points: Number(points) };
       }).filter(row => row.criterion && Number.isFinite(row.points) && row.points > 0);
       if (!rubric.length) throw new Error("Add at least one valid marking criterion.");
       const payload = {
         title, trade, level, software, instructions,
-        rules: rulesText.split("\\n").map(x => x.trim()).filter(Boolean),
-        requiredDeliverables: deliverables.split("\\n").map(x => x.trim()).filter(Boolean),
+        rules: rulesText.split("\n").map(x => x.trim()).filter(Boolean),
+        requiredDeliverables: deliverables.split("\n").map(x => x.trim()).filter(Boolean),
         rubric, publish: false,
       };
       const result = editingId
