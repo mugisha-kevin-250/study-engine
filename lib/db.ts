@@ -858,6 +858,30 @@ export async function generateTeacherStudentResetCode(uid: string): Promise<stri
   return String(result.code);
 }
 
+/** MongoDB-backed focus enforcement; server verifies the signed student session. */
+export async function suspendStudentForUnfocusedTimeout(userId: string): Promise<void> {
+  const response = await fetch("/api/students", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "suspend-self", uid: userId, reason: "Account suspended after the active-learning focus timeout." }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "Could not suspend student session.");
+}
+
+export async function recordStudentUnfocusedIncident(userId: string): Promise<{ suspended: boolean; unfocusedCount?: number }> {
+  const response = await fetch("/api/students", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "record-unfocused", uid: userId }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "Could not record focus incident.");
+  return { suspended: Boolean(result.suspended), unfocusedCount: result.unfocusedCount };
+}
+
 export async function resetStudentUnfocusedCount(userId: string): Promise<void> {
   const response = await fetch("/api/students", {
     method: "PATCH",
@@ -885,89 +909,53 @@ export function subscribeToUserProfile(
   userId: string,
   callback: (user: UserProfile | null) => void
 ): () => void {
-  if (!userId) {
-    return () => {};
-  }
-
-  let unsubFirestore: (() => void) | null = null;
-
-  if (isFirebaseConfigured && db) {
+  if (!userId || typeof window === "undefined") return () => {};
+  let stopped = false;
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let lastSignature = "";
+  const refresh = async () => {
     try {
-      unsubFirestore = onSnapshot(
-        doc(db, "users", userId),
-        (snap) => {
-          if (snap.exists()) {
-            const data = snap.data() as UserProfile;
-            const updatedProfile: UserProfile = {
-              ...data,
-              uid: data.uid || snap.id,
-            };
-
-            // Keep local storage synchronized in real-time across devices
-            if (typeof window !== "undefined") {
-              try {
-                const current = getLocalCurrentUser();
-                if (current && current.uid === userId) {
-                  const merged = { ...current, ...updatedProfile };
-                  localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(merged));
-                }
-
-                const saved = localStorage.getItem(USERS_KEY);
-                if (saved) {
-                  const users: UserProfile[] = JSON.parse(saved);
-                  const idx = users.findIndex((u) => u.uid === userId);
-                  if (idx >= 0) {
-                    users[idx] = { ...users[idx], ...updatedProfile };
-                    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-                  }
-                }
-              } catch (e) {}
-            }
-
-            callback(updatedProfile);
-          } else {
-            callback(null);
-          }
-        },
-        (err) => {
-          console.warn("Firestore subscribeToUserProfile error:", err);
-        }
-      );
-    } catch (e) {
-      console.warn("Failed to attach subscribeToUserProfile onSnapshot:", e);
-    }
-  }
-
-  // Also listen to local custom events for instant same-tab or cross-tab updates
-  const handleLocalUpdate = (e: any) => {
-    if (e.detail && e.detail.uid === userId) {
-      const user = getLocalCurrentUser();
-      if (user && user.uid === userId) {
-        callback(user);
+      const response = await fetch(`/api/students?uid=${encodeURIComponent(userId)}`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+      const payload = await response.json();
+      const profile = (payload.user || null) as UserProfile | null;
+      const signature = JSON.stringify(profile);
+      if (signature === lastSignature) return;
+      lastSignature = signature;
+      if (profile) {
+        try {
+          const current = getLocalCurrentUser();
+          if (current?.uid === userId) localStorage.setItem(CURRENT_USER_KEY, JSON.stringify({ ...current, ...profile }));
+          const raw = localStorage.getItem(USERS_KEY);
+          const users: UserProfile[] = raw ? JSON.parse(raw) : [];
+          const index = users.findIndex(item => item.uid === userId);
+          if (index >= 0) users[index] = { ...users[index], ...profile };
+          else users.push(profile);
+          localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        } catch {}
       }
+      if (!stopped) callback(profile);
+    } catch (error) {
+      console.warn("MongoDB profile refresh failed:", error);
     }
   };
-
-  const handleStorageChange = (e: StorageEvent) => {
-    if (e.key === CURRENT_USER_KEY || e.key === USERS_KEY) {
-      const user = getLocalCurrentUser();
-      if (user && user.uid === userId) {
-        callback(user);
-      }
-    }
+  void refresh();
+  timer = setInterval(() => { if (!document.hidden) void refresh(); }, 3000);
+  const onFocus = () => { void refresh(); };
+  const onLocalUpdate = (event: Event) => {
+    const detail = (event as CustomEvent).detail;
+    if (detail?.uid === userId) void refresh();
   };
-
-  if (typeof window !== "undefined") {
-    window.addEventListener("syllabus_user_profile_updated", handleLocalUpdate);
-    window.addEventListener("storage", handleStorageChange);
-  }
-
+  window.addEventListener("focus", onFocus);
+  window.addEventListener("syllabus_user_profile_updated", onLocalUpdate);
   return () => {
-    if (unsubFirestore) unsubFirestore();
-    if (typeof window !== "undefined") {
-      window.removeEventListener("syllabus_user_profile_updated", handleLocalUpdate);
-      window.removeEventListener("storage", handleStorageChange);
-    }
+    stopped = true;
+    if (timer) clearInterval(timer);
+    window.removeEventListener("focus", onFocus);
+    window.removeEventListener("syllabus_user_profile_updated", onLocalUpdate);
   };
 }
 
