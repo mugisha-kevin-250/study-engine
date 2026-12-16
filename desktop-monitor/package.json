@@ -1,18 +1,48 @@
 {
   "name": "study-engine-pc-monitor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Consent-based Windows companion for Study Engine practical assessments",
+  "description": "Cross-platform consent-based desktop companion for Study Engine practical assessments",
   "main": "main.cjs",
-  "scripts": { "start": "electron .", "dist": "electron-builder --win nsis" },
-  "devDependencies": { "electron": "^39.0.0", "electron-builder": "^26.0.12" },
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis",
+    "dist:mac": "electron-builder --mac dmg",
+    "dist:linux": "electron-builder --linux AppImage deb"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
   "build": {
     "appId": "rw.skilltrack.studyengine.monitor",
     "productName": "Study Engine PC Monitor",
     "asar": true,
     "directories": { "output": "dist" },
     "files": ["main.cjs", "preload.cjs", "renderer/**/*", "package.json"],
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "StudyEnginePCMonitorSetup.exe" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true, "shortcutName": "Study Engine PC Monitor" }
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "artifactName": "StudyEnginePCMonitor-Windows-Setup.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Study Engine PC Monitor"
+    },
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }],
+      "artifactName": "StudyEnginePCMonitor-macOS-${arch}.dmg"
+    },
+    "linux": {
+      "category": "Education",
+      "target": [
+        { "target": "AppImage", "arch": ["x64"] },
+        { "target": "deb", "arch": ["x64"] }
+      ],
+      "artifactName": "StudyEnginePCMonitor-Linux-${arch}.${ext}"
+    }
   }
 }
