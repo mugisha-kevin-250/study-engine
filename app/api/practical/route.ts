@@ -8,8 +8,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 function fail(error: unknown) {
  const message=error instanceof Error?error.message:"Unexpected error";
- const status=message==="AUTH_REQUIRED"?401:message==="TEACHER_REQUIRED"?403:message.includes("not configured")||message.includes("must contain")?503:400;
- return NextResponse.json({error:message},{status});
+ const errorName=error instanceof Error?error.name:"UnknownError";
+ console.error("[practical-api] request failed", { name:errorName, message });
+ const databaseFailure=/Mongo|TLS|SSL|ECONN|ETIMEDOUT|server selection|topology|connection/i.test(message);
+ const status=message==="AUTH_REQUIRED"?401:message==="TEACHER_REQUIRED"?403:databaseFailure||message.includes("not configured")||message.includes("must contain")?503:400;
+ const safeMessage=databaseFailure?"The practical database could not be reached. Check the Render MONGODB_URI, Atlas database user/password, and Atlas Network Access allow-list. Technical detail: "+message:message;
+ return NextResponse.json({error:safeMessage},{status});
 }
 export async function GET(request:Request){
  try{
