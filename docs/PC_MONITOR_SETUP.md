@@ -1,33 +1,44 @@
-# Study Engine PC Monitor (Windows)
+# Study Engine PC Monitor (Cross-platform · Advanced)
 
-## What it does
-The Windows companion provides a consent-based whole-desktop recording workflow for practical assessments. It signs students in using the same Study Engine username/password, lists published practical tasks, records the display selected by the student, uploads 10-second WebM segments and 15-second JPEG snapshots, and logs the foreground application name/window title every eight seconds.
+## Supported platforms
+- Windows 10/11 x64: NSIS installer.
+- macOS Intel and Apple silicon: DMG packages.
+- Linux x64: AppImage and Debian package.
 
-The app does not capture keystrokes, passwords, clipboard contents, webcam, microphone or files the student has not chosen to upload. It does not lock the computer or prevent application switching. Application names and focus events are review signals only.
+## Monitoring mode
+Advanced mode is still consent-based. Students sign in with the existing approved Study Engine account, select a published task, read the notice, explicitly consent, and choose the entire display before recording starts.
+
+During an active session the companion:
+- Records the selected full display as 10-second WebM segments.
+- Uploads periodic JPEG screen snapshots every 10 seconds.
+- Checks the foreground application process every 5 seconds where supported (Windows via foreground process APIs, macOS via System Events/osascript, Linux via X11 xprop/ps).
+- Logs application changes, recording start/stop and interruption events.
+- Allows students to attach their own assessment deliverables.
+
+Application detection is best-effort. macOS may require Accessibility/Automation permission. Linux detection works best on X11; Wayland desktop environments may restrict foreground-window inspection. Unknown means unavailable, not misconduct. The app does not collect keystrokes, passwords, clipboard contents, window text, webcam, microphone or background file contents. It does not lock the computer or prevent app switching. All alerts are review signals only.
 
 ## Student workflow
-1. Download and install StudyEnginePCMonitorSetup.exe from the Practical Assessments page.
-2. Sign in with the same approved Study Engine student username/password.
-3. Select a published practical task and read the consent notice.
-4. Tick the consent checkbox.
-5. Select the entire desktop display (not a single application window).
-6. Start monitoring and complete the task in Sage, QuickBooks, Excel, VS Code or other required software.
-7. Upload requested deliverables, then Stop recording & submit.
+1. Open the Practical Assessments page.
+2. Download the installer for Windows, macOS or Linux.
+3. Install/open the companion and sign in with the same approved Study Engine username/password.
+4. Select a published practical task, read the notice and explicitly consent.
+5. Select the entire desktop display and start monitoring.
+6. Complete the task in Sage, QuickBooks, Excel, VS Code or other required software.
+7. Upload deliverables and stop monitoring to submit.
 
-The browser-based recording flow remains available at /practical if the student cannot install the desktop companion.
+Browser-based recording remains available at /practical if the desktop app cannot be installed or the operating system does not support app detection.
 
-## Backend
-The companion uses the existing Render service at https://study-engine-w4fq.onrender.com and reuses:
-- POST /api/practical/desktop for student sign-in and a short-lived HttpOnly session cookie.
+## Existing backend and storage
+The companion uses the existing Render service https://study-engine-w4fq.onrender.com and reuses:
+- POST /api/practical/desktop for approved student sign-in and its short-lived HttpOnly session cookie.
 - GET /api/practical for published practical tasks.
-- POST /api/practical for starting a session, activity events, evidence files, recording chunks, screenshots and submission.
+- POST /api/practical for session start, activity events, evidence files, recording segments, snapshots and submission.
 - MongoDB Atlas study_engine database and existing GridFS bucket practical_recordings.
 
-The desktop login verifies the existing MongoDB Atlas users record and requires an approved student account. It supports the current scrypt password hashes (and legacy plain-text records during migration), creates no second student account, and does not store a password locally.
+The desktop login verifies the existing MongoDB Atlas users record. It creates no second student account and does not save the password locally. Session metadata records monitor source and OS platform for teacher review.
 
 ## Build and release
-GitHub Actions builds the Windows x64 NSIS installer on Windows runners and publishes it as a GitHub Release asset. The public download URL used by the website is:
-https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitorSetup.exe
+GitHub Actions builds Windows, macOS and Linux installers on native runners, then publishes all artifacts together as one GitHub Release. No new Render service, database or secret is required.
 
-## Render configuration
-No new Render service or database is required. The existing practical API needs its existing FIREBASE_SERVICE_ACCOUNT_JSON, PRACTICAL_SESSION_SECRET, MONGODB_URI and MONGODB_DATABASE=study_engine configuration. Keep the same MongoDB Atlas project and database. The desktop login uses the same MongoDB Atlas users collection as student registration and approval. No new Firebase or Render secret is required for the companion login.
+## macOS and Linux notes
+macOS downloads are not code-signed/notarized in this release workflow; users may need to approve the app in Privacy & Security. On Linux, AppImage may need executable permission (chmod +x) and X11 is recommended for foreground-app detection.
