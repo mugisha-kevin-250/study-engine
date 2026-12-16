@@ -53,10 +53,10 @@ export function isTeacher(user: PracticalUser, request?: Request) {
   const session = readSignedCookie(request, "practical_teacher_session");
   return Boolean(session && session.uid === user.uid && session.role === "teacher");
 }
-const cookieOptions = "HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=43200";
+const cookieOptions = "HttpOnly; Secure; SameSite=Strict; Path=/api";
 export function teacherCookie(uid: string) {
-  return "practical_teacher_session=" + encodeURIComponent(signPayload({ uid, role: "teacher", exp: Date.now() + 30 * 60 * 1000 })) + "; " + cookieOptions;
+  return "practical_teacher_session=" + encodeURIComponent(signPayload({ uid, role: "teacher", exp: Date.now() + 30 * 60 * 1000 })) + "; " + cookieOptions + "; Max-Age=1800";
 }
 export function studentCookie(uid: string, email: string) {
-  return "practical_student_session=" + encodeURIComponent(signPayload({ uid, email, role: "student", exp: Date.now() + 12 * 60 * 60 * 1000 })) + "; " + cookieOptions;
+  return "practical_student_session=" + encodeURIComponent(signPayload({ uid, email, role: "student", exp: Date.now() + 12 * 60 * 60 * 1000 })) + "; " + cookieOptions + "; Max-Age=43200";
 }
