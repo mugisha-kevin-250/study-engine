@@ -335,8 +335,8 @@ export default function PracticalAssessmentPage() {
                 </ul>
               </div>
               <div className="space-y-3 rounded-2xl border border-blue-400/20 bg-blue-400/5 p-5">
-                <div className="flex items-center gap-2 font-semibold"><Monitor size={18}/> Cross-platform Study Engine PC Monitor</div>
-                <p className="text-sm text-[#B8B8B2]">For Sage, QuickBooks, Excel and VS Code practical exams, install the desktop companion to record the entire selected display and monitor foreground application changes during the exam.</p>
+                <div className="flex items-center gap-2 font-semibold"><Monitor size={18}/> Download Study Engine PC Monitor setup</div>
+                <p className="text-sm text-[#B8B8B2]">Download and install the setup on the computer used for the practical exam. The learner opens Study Engine PC Monitor and signs in with their own approved Study Engine student account before starting the assessment.</p>
                 <ul className="space-y-1 text-xs text-[#A5A5A0]">
                   <li>• Windows 10/11 (64-bit), macOS (Intel and Apple silicon), and Linux (64-bit)</li>
                   <li>• Advanced mode: 10-second recording segments, 10-second screen snapshots and 5-second foreground-app checks where supported</li>
@@ -345,13 +345,13 @@ export default function PracticalAssessmentPage() {
                   <li>• Browser recording remains available if installation is not possible</li>
                 </ul>
                 <div className="flex flex-wrap gap-2">
-                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-Windows-Setup.exe" className="inline-flex items-center gap-2 rounded-lg bg-blue-300 px-3 py-2 text-sm font-semibold text-slate-950" target="_blank" rel="noreferrer">Windows installer</a>
-                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-macOS-arm64.dmg" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">macOS Apple silicon</a>
-                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-macOS-x64.dmg" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">macOS Intel</a>
-                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-Linux-x64.AppImage" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">Linux AppImage</a>
-                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-Linux-x64.deb" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">Linux DEB</a>
+                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-Windows-Setup.exe" className="inline-flex items-center gap-2 rounded-lg bg-blue-300 px-3 py-2 text-sm font-semibold text-slate-950" target="_blank" rel="noreferrer">Download setup (Windows)</a>
+                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-macOS-arm64.dmg" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">Download setup (macOS Apple silicon)</a>
+                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-macOS-x64.dmg" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">Download setup (macOS Intel)</a>
+                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-Linux-x64.AppImage" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">Download setup (Linux AppImage)</a>
+                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-Linux-x64.deb" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">Download setup (Linux DEB)</a>
                 </div>
-                <p className="text-[11px] text-[#A5A5A0]">Installers appear after all platform builds finish. macOS packages are unsigned and may require the user to approve opening the downloaded app in System Settings.</p>
+                <p className="text-[11px] text-[#A5A5A0]">After downloading, run the setup and open Study Engine PC Monitor. Sign in using the learner’s normal Study Engine login details. The installer is provided by the project’s latest published release; macOS packages are unsigned and may require approval in System Settings.</p>
               </div>
               <div className="flex gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4">
                 <AlertTriangle size={18} className="shrink-0 text-amber-300"/>
