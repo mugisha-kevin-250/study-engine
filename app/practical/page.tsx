@@ -334,6 +334,18 @@ export default function PracticalAssessmentPage() {
                   <li>• Gemini marks are provisional until teacher review.</li>
                 </ul>
               </div>
+              <div className="space-y-3 rounded-2xl border border-blue-400/20 bg-blue-400/5 p-5">
+                <div className="flex items-center gap-2 font-semibold"><Monitor size={18}/> Windows PC Monitor</div>
+                <p className="text-sm text-[#B8B8B2]">For Sage, QuickBooks, Excel and VS Code practical exams, install the Windows companion to record the entire desktop and log the foreground application while the exam is active.</p>
+                <ul className="space-y-1 text-xs text-[#A5A5A0]">
+                  <li>• Windows 10 and Windows 11 (64-bit)</li>
+                  <li>• Student signs in with the same approved Study Engine account</li>
+                  <li>• Recording starts only after consent and screen selection</li>
+                  <li>• Browser recording remains available if installation is not possible</li>
+                </ul>
+                <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitorSetup.exe" className="inline-flex items-center gap-2 rounded-lg bg-blue-300 px-4 py-3 text-sm font-semibold text-slate-950" target="_blank" rel="noreferrer">Download Windows installer</a>
+                <p className="text-[11px] text-[#A5A5A0]">If the installer is not yet available, wait for the PC Monitor build in GitHub Actions to finish, then refresh this page.</p>
+              </div>
               <div className="flex gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4">
                 <AlertTriangle size={18} className="shrink-0 text-amber-300"/>
                 <p className="text-xs text-[#C9C2AE]">A browser cannot reliably identify every desktop app or prove AI use. Alerts are review signals, never automatic proof or an automatic zero.</p>
