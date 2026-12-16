@@ -80,7 +80,7 @@ $("startMonitoring").addEventListener("click", async () => {
     const preview = document.createElement("video"); preview.muted = true; preview.srcObject = stream; await preview.play();
     const snapshot = () => {
       if (!preview.videoWidth || !sessionId) return;
-      const canvas = document.createElement("canvas"); canvas.width = preview.videoWidth; canvas.height = preview.videoHeight;
+      const canvas = document.createElement("canvas"); const scale = Math.min(1,1920 / preview.videoWidth); canvas.width = Math.round(preview.videoWidth * scale); canvas.height = Math.round(preview.videoHeight * scale);
       const context = canvas.getContext("2d"); if (!context) return;
       context.drawImage(preview,0,0,canvas.width,canvas.height);
       canvas.toBlob(blob => { if (blob) void queueUpload("screen-snapshot",blob,"desktop-snapshot.jpg"); },"image/jpeg",0.55);
@@ -93,10 +93,10 @@ $("startMonitoring").addEventListener("click", async () => {
     appTimer = setInterval(async () => {
       try {
         const active = await window.studyMonitor.activeApp(); $("activeApplication").textContent = active.name || "Unknown";
-        const signature = [active.process,active.title].join("|");
+        const signature = String(active.process || active.name || "unknown");
         if (signature && signature !== lastApp) {
           lastApp = signature;
-          await api(API,"POST",{action:"event",sessionId,event:{type:"active-application",detail:"Foreground application: "+active.name+"; window: "+(active.title||"not available")}});
+          await api(API,"POST",{action:"event",sessionId,event:{type:"active-application",detail:"Foreground application process: "+active.name}});
         }
       } catch {}
     },8000);
