@@ -148,8 +148,7 @@ ipcMain.handle("monitor:active-app", async () => {
     if (process.platform === "win32") {
       const signature = '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);';
       const script = [
-        "$sig = '" + signature + "'"
-        "Add-Type -MemberDefinition $sig -Name Native -Namespace StudyEngine",
+        "$sig = '" + signature + "'",
         "Add-Type -MemberDefinition $sig -Name Native -Namespace StudyEngine",
         "$hwnd = [StudyEngine.Native]::GetForegroundWindow()",
         "[uint32]$processId = 0",
