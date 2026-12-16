@@ -142,6 +142,20 @@ export default function CatalogPage() {
     window.addEventListener("syllabus_presence_updated", handlePresenceUpdate);
     window.addEventListener("focus", handlePresenceUpdate);
 
+    // Keep the visible catalogue synchronized while the page remains open.
+    const liveCatalogRefresh = window.setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const [freshSyllabi, freshTrades] = await Promise.all([getAllSyllabi(), getAllTrades()]);
+        setSyllabi(freshSyllabi);
+        const nextTradeMap: Record<string, string> = {};
+        freshTrades.forEach((trade) => { nextTradeMap[trade.id] = trade.name; });
+        setTradesMap(nextTradeMap);
+      } catch (error) {
+        console.warn("[live-catalog] refresh failed:", error);
+      }
+    }, 15000);
+
     let unsubProfile: (() => void) | null = null;
     const session = getStoredSession();
     if (session?.uid) {
@@ -171,6 +185,7 @@ export default function CatalogPage() {
     return () => {
       window.removeEventListener("syllabus_presence_updated", handlePresenceUpdate);
       window.removeEventListener("focus", handlePresenceUpdate);
+      window.clearInterval(liveCatalogRefresh);
       if (unsubProfile) unsubProfile();
     };
   }, []);
