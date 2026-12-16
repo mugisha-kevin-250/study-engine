@@ -89,15 +89,13 @@ ipcMain.handle("monitor:upload", async (_event, payload) => {
 ipcMain.handle("monitor:active-app", async () => {
   if (process.platform !== "win32") return { name: "Unknown", process: "unknown" };
   const script = [
-    "$sig = '[DllImport(\"user32.dll\")] public static extern IntPtr GetForegroundWindow(); [DllImport(\"user32.dll\", CharSet=CharSet.Auto)] public static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count); [DllImport(\"user32.dll\")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);'",
+    "$sig = '[DllImport(\"user32.dll\")] public static extern IntPtr GetForegroundWindow(); [DllImport(\"user32.dll\")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);'",
     "Add-Type -MemberDefinition $sig -Name Native -Namespace StudyEngine",
     "$hwnd = [StudyEngine.Native]::GetForegroundWindow()",
-    "$title = New-Object System.Text.StringBuilder 512",
-    "[void][StudyEngine.Native]::GetWindowText($hwnd, $title, $title.Capacity)",
-    "[uint32]$pid = 0",
-    "[void][StudyEngine.Native]::GetWindowThreadProcessId($hwnd, [ref]$pid)",
-    "$proc = Get-Process -Id $pid -ErrorAction SilentlyContinue",
-    "[pscustomobject]@{ name = $proc.ProcessName; process = $proc.ProcessName; title = $title.ToString() } | ConvertTo-Json -Compress"
+    "[uint32]$processId = 0",
+    "[void][StudyEngine.Native]::GetWindowThreadProcessId($hwnd, [ref]$processId)",
+    "$proc = Get-Process -Id $processId -ErrorAction SilentlyContinue",
+    "[pscustomobject]@{ name = $proc.ProcessName; process = $proc.ProcessName } | ConvertTo-Json -Compress"
   ].join("; ");
   return new Promise(resolve => {
     execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
