@@ -19,7 +19,7 @@ async function loadTasks() {
     const meta = document.createElement("small"); meta.textContent = [task.trade,task.level,task.software].filter(Boolean).join(" · ");
     const instructions = document.createElement("p"); instructions.textContent = task.instructions;
     const button = document.createElement("button"); button.className = "primary"; button.textContent = "Review rules & start";
-    button.addEventListener("click", () => { chosenTask = task; $("examTitle").textContent = task.title; $("examInstructions").textContent = task.instructions; $("consentCheck").checked = false; $("continueScreens").disabled = true; show("consentPanel"); message(""); });
+    button.addEventListener("click", () => { chosenTask = task; $("examTitle").textContent = task.title; $("examInstructions").textContent = task.instructions; const rules = Array.isArray(task.rules) && task.rules.length ? task.rules : ["Keep screen sharing active throughout the assessment.","Submit all required work before finishing.","Monitoring records only the screen you explicitly choose to share."]; $("rulesList").replaceChildren(); rules.forEach(rule => { const item = document.createElement("li"); item.textContent = rule; $("rulesList").append(item); }); $("consentCheck").checked = false; $("continueScreens").disabled = true; show("consentPanel"); message(""); });
     card.append(title,meta,instructions,button); $("taskList").append(card);
   });
 }
