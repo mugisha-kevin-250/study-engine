@@ -6,12 +6,16 @@ async function mongoClient() {
   if (!uri) throw new Error("MONGODB_URI is not configured");
   if (!globalForMongo.practicalMongo) {
     const client = new MongoClient(uri, {
-      maxPoolSize: 10,
-      minPoolSize: 1,
-      serverSelectionTimeoutMS: 8000,
-      connectTimeoutMS: 8000,
-      socketTimeoutMS: 30000,
+      maxPoolSize: 15,
+      minPoolSize: 0,
+      maxConnecting: 2,
+      serverSelectionTimeoutMS: 10000,
+      connectTimeoutMS: 10000,
+      socketTimeoutMS: 45000,
+      waitQueueTimeoutMS: 10000,
+      retryReads: true,
       retryWrites: true,
+      appName: "SkillTrack-Rwanda-Practical",
     });
     const connection = client.connect();
     // Do not cache a rejected connection promise forever. Render instances can
