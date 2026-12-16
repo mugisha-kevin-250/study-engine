@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, desktopCapturer, session, shell, Menu } = require("electron");
+const { app, BrowserWindow, ipcMain, desktopCapturer, session, shell, Menu, dialog } = require("electron");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 
@@ -88,12 +88,42 @@ function installApplicationMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 app.whenReady().then(() => {
-  session.defaultSession.setDisplayMediaRequestHandler(async (_request, callback) => {
+  session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
     try {
-      const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: 0, height: 0 } });
-      const source = sources.find(item => item.id === selectedScreenId);
-      callback(source ? { video: source } : {});
-    } catch { callback({}); }
+      const sources = await desktopCapturer.getSources({
+        types: ["screen"],
+        thumbnailSize: { width: 0, height: 0 }
+      });
+      if (!sources.length) return callback(null);
+
+      // The native monitor companion has its own explicit display-selection
+      // screen. Keep using that exact selection for its recording workflow.
+      if (request.frame?.url?.startsWith("file://")) {
+        const selected = sources.find(item => item.id === selectedScreenId);
+        return callback(selected ? { video: selected } : null);
+      }
+
+      // The live website runs inside this Electron app too. Do not silently
+      // deny its getDisplayMedia() request: show a native, explicit screen
+      // picker so browser-based practical exams can record the chosen display.
+      const buttons = [...sources.map(source => source.name), "Cancel"];
+      const choice = await dialog.showMessageBox(mainWindow, {
+        type: "question",
+        title: "Study Engine · Choose screen to share",
+        message: "Choose the entire screen for this practical examination.",
+        detail: "Screen recording starts only after you choose a display. Select Cancel to return without recording.",
+        buttons,
+        cancelId: buttons.length - 1,
+        defaultId: 0,
+        noLink: true
+      });
+      if (choice.response < sources.length) {
+        return callback({ video: sources[choice.response] });
+      }
+      return callback(null);
+    } catch {
+      callback(null);
+    }
   });
   app.setName("Study Engine");
   installApplicationMenu();
