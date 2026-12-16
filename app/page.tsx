@@ -871,7 +871,10 @@ export default function CatalogPage() {
                           onMouseEnter={() => {
                             if (currentUser) {
                               try {
-                                router.prefetch(`/syllabus/view?id=${syl.id}`);
+                                const target = `/syllabus/view?id=${syl.id}`;
+                               router.prefetch(target);
+                               // Warm the full curriculum cache before the student clicks.
+                               void getSyllabusById(syl.id).catch(() => {});
                               } catch (e) {}
                             }
                           }}
