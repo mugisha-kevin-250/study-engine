@@ -29,6 +29,12 @@ jobs:
       - name: Install desktop dependencies
         working-directory: desktop-monitor
         run: npm install
+      - name: Validate desktop JavaScript
+        working-directory: desktop-monitor
+        run: |
+          node --check main.cjs
+          node --check preload.cjs
+          node --check renderer/app.js
       - name: Build Windows installer
         working-directory: desktop-monitor
         run: npm run dist
