@@ -9,7 +9,7 @@ import { DeveloperTip } from "@/types/tip";
 import { StudentSuggestion, SuggestionStatus } from "@/types/suggestion";
 import { BroadcastBulletin } from "@/types/bulletin";
 import { CodingChallenge, ChallengeSubmission } from "@/types/challenge";
-import { db, isFirebaseConfigured } from "./firebase";
+import { auth, db, isFirebaseConfigured } from "./firebase";
 import { 
   collection, 
   doc, 
@@ -760,109 +760,40 @@ export function getLocalUserProfiles(): UserProfile[] {
   }
 }
 
-export function subscribeToAllUserProfiles(
-  callback: (users: UserProfile[]) => void
-): () => void {
-  // 1. Immediately emit local cached profiles (0ms)
-  const localList = getLocalUserProfiles();
-  if (localList.length > 0) {
-    callback(localList);
-  }
+async function getStudentApiHeaders(): Promise<Record<string, string>> {
+  const token = auth?.currentUser ? await auth.currentUser.getIdToken() : "";
+  return token ? { Authorization: "Bearer " + token } : {};
+}
 
-  let unsubFirestore: (() => void) | null = null;
-  if (isFirebaseConfigured && db) {
+export function subscribeToAllUserProfiles(callback: (users: UserProfile[]) => void): () => void {
+  let active = true;
+  const load = async () => {
     try {
-      unsubFirestore = onSnapshot(
-        collection(db, "users"),
-        (snap) => {
-          const items: UserProfile[] = [];
-          snap.forEach((docSnap) => {
-            items.push({ uid: docSnap.id, ...docSnap.data() } as UserProfile);
-          });
-          const filtered = items.filter(u => !isUserExcluded(u));
-          if (filtered.length > 0 && typeof window !== "undefined") {
-            try {
-              localStorage.setItem(USERS_KEY, JSON.stringify(filtered));
-            } catch (e) {}
-          }
-          callback(filtered);
-        },
-        (err) => {
-          console.warn("Firestore subscribeToAllUserProfiles error:", err);
-        }
-      );
-    } catch (e) {
-      console.warn("Failed to attach subscribeToAllUserProfiles onSnapshot:", e);
+      const response = await fetch("/api/students", { headers: await getStudentApiHeaders(), cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to load student profiles.");
+      const users = ((result.users || []) as UserProfile[]).filter(u => !isUserExcluded(u));
+      if (!active) return;
+      callback(users);
+      if (typeof window !== "undefined") { try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch {} }
+    } catch (error) {
+      console.error("[STUDENTS] MongoDB profile refresh failed:", error);
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("syllabus_students_load_error", { detail: { message: error instanceof Error ? error.message : "Unable to load students." } }));
     }
-  }
-
-  return () => {
-    if (unsubFirestore) unsubFirestore();
   };
+  void load();
+  const timer = setInterval(() => { void load(); }, 10000);
+  return () => { active = false; clearInterval(timer); };
 }
 
 export async function getAllUserProfiles(): Promise<UserProfile[]> {
   purgeStaleMockDataOnce();
-  const local = getLocalUserProfiles();
-
-  if (isFirebaseConfigured && db) {
-    try {
-      const fetchPromise = getDocs(collection(db, "users"));
-      // Fast race: if we already have local profiles, allow 1500ms max. IndexedDB returns in <20ms.
-      // If empty, allow 12000ms.
-      const timeoutMs = local.length > 0 ? 1500 : 12000;
-      const timeoutPromise = new Promise<null>((resolve) => 
-        setTimeout(() => resolve(null), timeoutMs)
-      );
-      const snapshot = await Promise.race([fetchPromise, timeoutPromise]);
-      if (snapshot && 'forEach' in snapshot) {
-        const firestoreDb = db;
-        const items: UserProfile[] = [];
-        const staleMockUserIds: string[] = [];
-        snapshot.forEach((docSnap) => {
-          const userObj = { uid: docSnap.id, ...docSnap.data() } as UserProfile;
-          if (isUserExcluded(userObj)) {
-            staleMockUserIds.push(docSnap.id);
-          } else {
-            items.push(userObj);
-          }
-        });
-        if (staleMockUserIds.length > 0) {
-          Promise.allSettled(
-            staleMockUserIds.map((docId) => deleteDoc(doc(firestoreDb, "users", docId)))
-          ).catch(() => {});
-        }
-        if (items.length > 0) {
-          if (typeof window !== "undefined") {
-            try {
-              localStorage.setItem(USERS_KEY, JSON.stringify(items));
-            } catch (e) {}
-          }
-          return items;
-        }
-      } else if (local.length > 0) {
-        // Fire-and-forget background sync if initial timeout was hit
-        fetchPromise.then((snap) => {
-          if (snap && 'forEach' in snap) {
-            const items: UserProfile[] = [];
-            snap.forEach((docSnap) => {
-              items.push({ uid: docSnap.id, ...docSnap.data() } as UserProfile);
-            });
-            const filtered = items.filter(u => !isUserExcluded(u));
-            if (filtered.length > 0 && typeof window !== "undefined") {
-              try {
-                localStorage.setItem(USERS_KEY, JSON.stringify(filtered));
-              } catch (e) {}
-            }
-          }
-        }).catch(() => {});
-      }
-    } catch (err) {
-      console.warn("Firestore fetch users error:", err);
-    }
-  }
-
-  return local;
+  const response = await fetch("/api/students", { headers: await getStudentApiHeaders(), cache: "no-store" });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Unable to load student profiles from MongoDB.");
+  const users = ((result.users || []) as UserProfile[]).filter(u => !isUserExcluded(u));
+  if (typeof window !== "undefined") { try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch {} }
+  return users;
 }
 
 export async function saveUserProfile(profile: UserProfile): Promise<void> {
@@ -892,324 +823,28 @@ export async function saveUserProfile(profile: UserProfile): Promise<void> {
 }
 
 export async function updateUserStatus(uid: string, status: AccountStatus): Promise<void> {
-  const updatePayload: any = { status };
-  if (status === 'approved') {
-    updatePayload.unfocusedCount = 0;
-    updatePayload.suspensionReason = "";
-  }
-
-  if (isFirebaseConfigured && db) {
+  const response = await fetch("/api/students", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...(await getStudentApiHeaders()) },
+    body: JSON.stringify({ uid, status }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Could not update student status in MongoDB.");
+  if (typeof window !== "undefined") {
     try {
-      await setDoc(doc(db, "users", uid), updatePayload, { merge: true });
-      if (status === 'approved') {
-        await setDoc(doc(db, "presence", uid), { unfocusedCount: 0 }, { merge: true });
-      }
-    } catch (err) {
-      console.warn("Firestore update status error:", err);
-    }
-  }
-
-  if (typeof window === "undefined") return;
-  try {
-    const saved = localStorage.getItem(USERS_KEY);
-    if (saved) {
-      const users: UserProfile[] = JSON.parse(saved);
-      const idx = users.findIndex((u) => u.uid === uid);
+      const saved = localStorage.getItem(USERS_KEY);
+      const users: UserProfile[] = saved ? JSON.parse(saved) : [];
+      const idx = users.findIndex(u => u.uid === uid);
       if (idx >= 0) {
         users[idx].status = status;
-        if (status === 'approved') {
-          users[idx].unfocusedCount = 0;
-          users[idx].suspensionReason = "";
-        }
+        if (status === "approved") { users[idx].unfocusedCount = 0; users[idx].suspensionReason = ""; }
         localStorage.setItem(USERS_KEY, JSON.stringify(users));
       }
-    }
-
-    const current = getLocalCurrentUser();
-    if (current && current.uid === uid) {
-      current.status = status;
-      if (status === 'approved') {
-        current.unfocusedCount = 0;
-        current.suspensionReason = "";
-      }
-      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(current));
-    }
-    window.dispatchEvent(new CustomEvent("syllabus_presence_updated"));
-    window.dispatchEvent(new CustomEvent("syllabus_user_profile_updated", { detail: { uid, status, unfocusedCount: status === 'approved' ? 0 : undefined } }));
-  } catch (e) {
-    console.error("Error updating user status locally:", e);
+      window.dispatchEvent(new CustomEvent("syllabus_user_profile_updated", { detail: { uid, status } }));
+    } catch {}
   }
 }
 
-export async function clearStudentPasswordReset(uid: string): Promise<void> {
-  const all = await getAllUserProfiles();
-  const target = all.find(u => u.uid === uid);
-  if (target) {
-    target.resetRequested = false;
-    target.recoveryCode = undefined;
-    target.recoveryCodeExpiresAt = undefined;
-    target.resetRequestedAt = undefined;
-    await saveUserProfile(target);
-  }
-}
-
-export async function generateTeacherStudentResetCode(uid: string): Promise<string> {
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const all = await getAllUserProfiles();
-  const target = all.find(u => u.uid === uid);
-  if (target) {
-    target.recoveryCode = code;
-    target.recoveryCodeExpiresAt = Date.now() + 60 * 60 * 1000; // 1 hour
-    target.resetRequested = true;
-    target.resetRequestedAt = new Date().toISOString();
-    await saveUserProfile(target);
-  }
-  return code;
-}
-
-/**
- * Records a student side-window / unfocused incident (strike).
- * If strikes reach 10, the student's account is automatically set to 'rejected' (suspended),
- * requiring the teacher to re-approve them in the admin portal before they can study again.
- */
-export async function recordStudentUnfocusedIncident(userId: string): Promise<{ unfocusedCount: number; suspended: boolean }> {
-  // 0. If instructor has disabled restrictions (e.g. for group work), do NOT record strikes
-  const restrictions = await getSystemRestrictions();
-  if (restrictions.restrictionsDisabled) {
-    return { unfocusedCount: 0, suspended: false };
-  }
-
-  let count = 0;
-  let user: UserProfile | null = null;
-
-  // 1. Fetch latest authoritative user doc from Firestore if available
-  if (isFirebaseConfigured && db) {
-    try {
-      const snap = await getDoc(doc(db, "users", userId));
-      if (snap.exists()) {
-        const data = snap.data() as UserProfile;
-        user = { ...data, uid: data.uid || snap.id };
-        count = typeof data.unfocusedCount === 'number' ? data.unfocusedCount : 0;
-
-        // If the account is already suspended/rejected, lock at 10 and do NOT keep incrementing to 11, 12, 14...
-        if (data.status === 'rejected') {
-          return { unfocusedCount: Math.min(count || 10, 10), suspended: true };
-        }
-        // If the account is pending approval, do NOT increment strikes
-        if (data.status === 'pending_approval') {
-          return { unfocusedCount: 0, suspended: false };
-        }
-      }
-    } catch (e) {}
-  }
-
-  // 2. Check local storage if Firestore wasn't queried or user wasn't found
-  if (!user && typeof window !== "undefined") {
-    try {
-      const saved = localStorage.getItem(USERS_KEY);
-      if (saved) {
-        const users: UserProfile[] = JSON.parse(saved);
-        user = users.find(u => u.uid === userId) || null;
-        if (user) {
-          count = user.unfocusedCount || 0;
-          if (user.status === 'rejected') {
-            return { unfocusedCount: Math.min(count || 10, 10), suspended: true };
-          }
-          if (user.status === 'pending_approval') {
-            return { unfocusedCount: 0, suspended: false };
-          }
-        }
-      }
-    } catch (e) {}
-  }
-
-  // Also check if current local session is already suspended or pending approval
-  if (typeof window !== "undefined") {
-    const current = getLocalCurrentUser();
-    if (current && current.uid === userId) {
-      if (current.status === 'rejected') {
-        return { unfocusedCount: Math.min(current.unfocusedCount || 10, 10), suspended: true };
-      }
-      if (current.status === 'pending_approval') {
-        return { unfocusedCount: 0, suspended: false };
-      }
-    }
-  }
-
-  const newCount = count + 1;
-  const suspended = newCount >= 10;
-  const suspensionReason = suspended ? "Account suspended: Exceeded 10 side-window / focus violations." : "";
-
-  // 3. Persist to Firestore
-  if (isFirebaseConfigured && db) {
-    try {
-      const updateData: any = { unfocusedCount: newCount };
-      if (suspended) {
-        updateData.status = 'rejected';
-        updateData.suspensionReason = suspensionReason;
-      }
-      await updateDoc(doc(db, "users", userId), updateData);
-      // Mirror strike count to presence doc so admin sees it in real time
-      await setDoc(doc(db, "presence", userId), { unfocusedCount: newCount }, { merge: true });
-    } catch (e) {
-      console.warn("Firestore recordStudentUnfocusedIncident error:", e);
-    }
-  }
-
-  // 4. Persist to localStorage
-  if (typeof window !== "undefined") {
-    try {
-      const saved = localStorage.getItem(USERS_KEY);
-      if (saved) {
-        const users: UserProfile[] = JSON.parse(saved);
-        const idx = users.findIndex(u => u.uid === userId);
-        if (idx >= 0) {
-          users[idx].unfocusedCount = newCount;
-          if (suspended) {
-            users[idx].status = 'rejected';
-            users[idx].suspensionReason = suspensionReason;
-          }
-          localStorage.setItem(USERS_KEY, JSON.stringify(users));
-        }
-      }
-
-      // If current session is this student, update session and fire suspension event
-      const current = getLocalCurrentUser();
-      if (current && current.uid === userId) {
-        current.unfocusedCount = newCount;
-        if (suspended) {
-          current.status = 'rejected';
-          current.suspensionReason = suspensionReason;
-        }
-        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(current));
-        if (suspended) {
-          window.dispatchEvent(new CustomEvent("syllabus_student_suspended", { 
-            detail: { userId, count: newCount, reason: suspensionReason } 
-          }));
-        }
-      }
-
-      window.dispatchEvent(new CustomEvent("syllabus_presence_updated"));
-      window.dispatchEvent(new CustomEvent("syllabus_user_profile_updated", { detail: { uid: userId, unfocusedCount: newCount, status: suspended ? 'rejected' : undefined } }));
-    } catch (e) {
-      console.error("Localstorage recordStudentUnfocusedIncident error:", e);
-    }
-  }
-
-  // 5. Log security incident for suspension or major strike milestones (3, 5, 8, 10)
-  if (user && (suspended || newCount === 3 || newCount === 5 || newCount === 8)) {
-    logActivity({
-      userId: user.uid,
-      userName: user.fullName,
-      userEmail: user.email || `${user.username} (No Email)`,
-      userLevel: user.level,
-      action: "STUDENT_SUSPENDED_FOCUS",
-      details: suspended
-        ? `Account auto-suspended: Student ${user.fullName} reached ${newCount}/10 side-window/unfocused violations. Requires teacher approval.`
-        : `Security focus warning: Student ${user.fullName} reached focus strike ${newCount}/10 (side-window/tab switch detected).`,
-    }).catch(() => {});
-  }
-
-  return { unfocusedCount: newCount, suspended };
-}
-
-/**
- * Automatically suspends and locks down a student who remained continuously in a side window
- * or unfocused application for >= 3 minutes (180 seconds).
- */
-export async function suspendStudentForUnfocusedTimeout(userId: string): Promise<boolean> {
-  // 0. If instructor has disabled restrictions (e.g. for group work), do NOT suspend
-  const restrictions = await getSystemRestrictions();
-  if (restrictions.restrictionsDisabled) {
-    return false;
-  }
-
-  const suspensionReason = "Account suspended: Exceeded 3 minutes continuously in a side window / unfocused application without learning focus.";
-  let user: UserProfile | null = null;
-
-  // 1. Fetch user doc to get details for audit log
-  if (isFirebaseConfigured && db) {
-    try {
-      const snap = await getDoc(doc(db, "users", userId));
-      if (snap.exists()) {
-        user = snap.data() as UserProfile;
-      }
-    } catch (e) {}
-  }
-
-  if (!user && typeof window !== "undefined") {
-    user = getLocalCurrentUser();
-  }
-
-  // 2. Persist to Firestore
-  if (isFirebaseConfigured && db) {
-    try {
-      await updateDoc(doc(db, "users", userId), {
-        status: "rejected",
-        suspensionReason,
-      });
-      await setDoc(doc(db, "presence", userId), { 
-        state: "tab_unfocused",
-        unfocusedDurationSeconds: 180 
-      }, { merge: true });
-    } catch (e) {
-      console.warn("Firestore suspendStudentForUnfocusedTimeout error:", e);
-    }
-  }
-
-  // 3. Persist to localStorage and notify active UI
-  if (typeof window !== "undefined") {
-    try {
-      const saved = localStorage.getItem(USERS_KEY);
-      if (saved) {
-        const users: UserProfile[] = JSON.parse(saved);
-        const idx = users.findIndex((u) => u.uid === userId);
-        if (idx >= 0) {
-          users[idx].status = "rejected";
-          users[idx].suspensionReason = suspensionReason;
-          localStorage.setItem(USERS_KEY, JSON.stringify(users));
-        }
-      }
-
-      const current = getLocalCurrentUser();
-      if (current && current.uid === userId) {
-        current.status = "rejected";
-        current.suspensionReason = suspensionReason;
-        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(current));
-        window.dispatchEvent(new CustomEvent("syllabus_student_suspended", { 
-          detail: { userId, count: current.unfocusedCount || 10, reason: suspensionReason } 
-        }));
-      }
-
-      window.dispatchEvent(new CustomEvent("syllabus_presence_updated"));
-      window.dispatchEvent(new CustomEvent("syllabus_user_profile_updated", { 
-        detail: { uid: userId, status: "rejected" } 
-      }));
-    } catch (e) {
-      console.error("Localstorage suspendStudentForUnfocusedTimeout error:", e);
-    }
-  }
-
-  // 4. Log to teacher security audit log
-  if (user) {
-    logActivity({
-      userId: user.uid,
-      userName: user.fullName,
-      userEmail: user.email || `${user.username} (No Email)`,
-      userLevel: user.level,
-      action: "STUDENT_SUSPENDED_FOCUS",
-      details: `Disciplinary lockdown: Student ${user.fullName} remained in a side window for over 3 minutes continuously without focus.`,
-    }).catch(() => {});
-  }
-
-  return true;
-}
-
-/**
- * Resets a student's unfocused strikes back to 0 and transitions account to pending_approval.
- * This changes the student's disciplinary lockdown screen to pending approval in real-time,
- * allowing the instructor to approve them to resume studying where they left off.
- */
 export async function resetStudentUnfocusedCount(userId: string): Promise<void> {
   const updateData = {
     unfocusedCount: 0,
