@@ -1350,6 +1350,18 @@ export function subscribeToUserProfile(
 }
 
 const TRADES_INIT_KEY = "syllabus_platform_trades_init_v1";
+const STARTER_TVET_TRADES: Trade[] = [
+  { id: "starter-accounting", name: "Accounting", description: "Bookkeeping, Sage, QuickBooks, taxation and financial reporting." },
+  { id: "starter-software-development", name: "Software Development", description: "Programming, web development, databases and software testing." },
+  { id: "starter-computer-systems", name: "Computer Systems and Architecture", description: "Computer hardware, operating systems, maintenance and troubleshooting." },
+  { id: "starter-networking", name: "Networking and Internet Technology", description: "LAN/WAN setup, routing, switching, network security and support." },
+  { id: "starter-electronics", name: "Electronics and Telecommunications", description: "Electronic circuits, installation, diagnostics and telecommunications." },
+  { id: "starter-building", name: "Building Construction", description: "Construction materials, drawing, site practice and building methods." },
+  { id: "starter-hospitality", name: "Tourism and Hospitality", description: "Front office, food and beverage service, housekeeping and tourism operations." },
+  { id: "starter-automotive", name: "Automobile Technology", description: "Vehicle servicing, engine systems, diagnostics and repair." },
+  { id: "starter-agriculture", name: "Agriculture and Animal Production", description: "Crop production, livestock, farm management and agribusiness." },
+  { id: "starter-fashion", name: "Fashion Design and Garment Technology", description: "Pattern drafting, garment construction, textiles and finishing." },
+];
 
 export function getLocalTrades(): Trade[] {
   if (typeof window === "undefined") return [];
@@ -1370,7 +1382,19 @@ export function getLocalTrades(): Trade[] {
 }
 
 export async function getAllTrades(): Promise<Trade[]> {
-  const localList = getLocalTrades();
+  let localList = getLocalTrades();
+  const initialized = typeof window !== "undefined" && localStorage.getItem(TRADES_INIT_KEY) === "true";
+
+  // First-use seed: give a new school workspace a useful set of TVET trades.
+  // Respect an explicit later empty state so deleted trades do not reappear.
+  if (!initialized && localList.length === 0) {
+    localList = [...STARTER_TVET_TRADES];
+    if (typeof window !== "undefined") {
+      localStorage.setItem(TRADES_KEY, JSON.stringify(localList));
+      localStorage.setItem(TRADES_INIT_KEY, "true");
+      window.dispatchEvent(new CustomEvent("syllabus_trades_updated"));
+    }
+  }
 
   if (isFirebaseConfigured && db) {
     try {
@@ -1406,6 +1430,12 @@ export async function getAllTrades(): Promise<Trade[]> {
         const merged = new Map<string, Trade>();
         for (const item of localList) merged.set(item.id, item);
         for (const item of remoteItems) merged.set(item.id, item);
+        // If Firestore has not been populated yet, seed the starter set once.
+        if (remoteItems.length === 0 && !initialized && localList.length) {
+          await Promise.allSettled(localList.map((item) =>
+            setDoc(doc(firestoreDb, "trades", item.id), sanitizeForFirestore(item))
+          ));
+        }
         const items = Array.from(merged.values());
 
         if (typeof window !== "undefined") {
@@ -1437,7 +1467,6 @@ export async function saveTrade(trade: Trade): Promise<Trade> {
 
   let list: Trade[] = [];
   if (typeof window !== "undefined") {
-    localStorage.setItem(TRADES_INIT_KEY, "true");
     const saved = localStorage.getItem(TRADES_KEY);
     if (saved) {
       try { list = JSON.parse(saved); } catch (e) {}
@@ -1451,6 +1480,7 @@ export async function saveTrade(trade: Trade): Promise<Trade> {
   }
   if (typeof window !== "undefined") {
     localStorage.setItem(TRADES_KEY, JSON.stringify(list));
+    localStorage.setItem(TRADES_INIT_KEY, "true");
     window.dispatchEvent(new CustomEvent("syllabus_trades_updated"));
   }
   return trade;
