@@ -23,11 +23,11 @@ The companion uses the existing Render service at https://study-engine-w4fq.onre
 - POST /api/practical for starting a session, activity events, evidence files, recording chunks, screenshots and submission.
 - MongoDB Atlas study_engine database and existing GridFS bucket practical_recordings.
 
-The desktop login verifies the existing Firestore users profile and requires an approved student account. It does not create a second student account or store a password locally.
+The desktop login verifies the existing MongoDB Atlas users record and requires an approved student account. It supports the current scrypt password hashes (and legacy plain-text records during migration), creates no second student account, and does not store a password locally.
 
 ## Build and release
 GitHub Actions builds the Windows x64 NSIS installer on Windows runners and publishes it as a GitHub Release asset. The public download URL used by the website is:
 https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitorSetup.exe
 
 ## Render configuration
-No new Render service or database is required. The existing practical API needs its existing FIREBASE_SERVICE_ACCOUNT_JSON, PRACTICAL_SESSION_SECRET, MONGODB_URI and MONGODB_DATABASE=study_engine configuration. Keep the same MongoDB Atlas project and database. The desktop login uses the same Firebase Admin service account already used by practical student session verification.
+No new Render service or database is required. The existing practical API needs its existing FIREBASE_SERVICE_ACCOUNT_JSON, PRACTICAL_SESSION_SECRET, MONGODB_URI and MONGODB_DATABASE=study_engine configuration. Keep the same MongoDB Atlas project and database. The desktop login uses the same MongoDB Atlas users collection as student registration and approval. No new Firebase or Render secret is required for the companion login.
