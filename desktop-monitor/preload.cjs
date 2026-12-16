@@ -1,5 +1,6 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("studyMonitor", {
+  platform: process.platform,
   login: credentials => ipcRenderer.invoke("monitor:login", credentials),
   api: request => ipcRenderer.invoke("monitor:api", request),
   screens: () => ipcRenderer.invoke("monitor:screens"),
