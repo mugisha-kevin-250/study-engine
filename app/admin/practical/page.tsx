@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getAuth } from "firebase/auth";
+import { getAllTrades, saveTrade } from "@/lib/db";
+import { Edit3, Trash2, X, Briefcase } from "lucide-react";
 import { ArrowLeft, BookOpen, CheckCircle2, CircleAlert, FileVideo, Loader2, Plus, ShieldCheck, Sparkles, UploadCloud, Video } from "lucide-react";
 
 type RubricRow = { criterion: string; points: number };
 type Exam = { _id: string; title: string; trade: string; level: string; software: string; status: string; rules?: string[]; rubric?: RubricRow[]; teacherDemo?: { filename: string }; aiMarkingGuide?: any; aiMarkingGuideStatus?: string };
 type Session = { _id: string; taskTitle: string; studentEmail?: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any };
+type TradeOption = { id: string; name: string; description?: string };
 
 async function authHeaders(json = true) {
   const headers: Record<string, string> = {};
@@ -28,6 +31,10 @@ async function send(body: unknown) {
 export default function PracticalWorkspacePage() {
   const [title, setTitle] = useState("");
   const [trade, setTrade] = useState("Accounting");
+  const [trades, setTrades] = useState<TradeOption[]>([]);
+  const [newTradeName, setNewTradeName] = useState("");
+  const [addingTrade, setAddingTrade] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [level, setLevel] = useState("Level 4");
   const [software, setSoftware] = useState("Sage 50");
   const [instructions, setInstructions] = useState("");
@@ -58,32 +65,91 @@ export default function PracticalWorkspacePage() {
     if (sessionsRes.ok) setSessions((await sessionsRes.json()).sessions || []);
   }, []);
 
-  useEffect(() => { refresh().catch(e => setMessage(e.message)); }, [refresh]);
+  useEffect(() => { refresh().catch(e => setMessage(e.message)); getAllTrades().then(list => setTrades(list as TradeOption[])).catch(() => setTrades([])); }, [refresh]);
 
-  const create = async () => {
+  const resetForm = () => {
+    setTitle(""); setTrade("Accounting"); setLevel("Level 4"); setSoftware("Sage 50");
+    setInstructions(""); setVideo(null); setEditingId(null); setGuide(null);
+    setRulesText("Do not use unauthorized help or communication.\\nKeep the examination screen visible and screen sharing active.\\nSave your work and submit all required files before the deadline.");
+    setDeliverables("Final Sage company file\\nTrial balance export\\nProfit and loss report");
+    setRubricText("Create company and configure settings|15\\nEnter transactions accurately|35\\nProduce required financial reports|30\\nSave and submit complete evidence|20");
+  };
+
+  const addTrade = async () => {
+    const name = newTradeName.trim();
+    if (!name) return;
+    setAddingTrade(true); setMessage("");
+    try {
+      const created: TradeOption = { id: `trade-${Date.now()}`, name, description: "" };
+      await saveTrade({ ...created, createdAt: new Date().toISOString() } as any);
+      const list = await getAllTrades();
+      setTrades(list as TradeOption[]);
+      setTrade(name); setNewTradeName("");
+      setMessage(`Trade "${name}" added and selected.`);
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to add trade"); }
+    finally { setAddingTrade(false); }
+  };
+
+  const editExam = (exam: Exam) => {
+    setEditingId(exam._id); setTitle(exam.title); setTrade(exam.trade || "Accounting");
+    setLevel(exam.level || "Level 4"); setSoftware(exam.software || "Any");
+    setInstructions((exam as any).instructions || "");
+    setRulesText((exam.rules || []).join("\\n"));
+    setDeliverables(((exam as any).requiredDeliverables || []).join("\\n"));
+    setRubricText((exam.rubric || []).map(row => `${row.criterion}|${row.points}`).join("\\n"));
+    setVideo(null); setGuide(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const saveExam = async () => {
     setBusy(true); setMessage(""); setGuide(null);
     try {
-      const rubric = rubricText.split("\n").map(line => {
+      const rubric = rubricText.split("\\n").map(line => {
         const [criterion, points] = line.split("|");
         return { criterion: criterion?.trim(), points: Number(points) };
       }).filter(row => row.criterion && Number.isFinite(row.points) && row.points > 0);
-      const result = await send({
-        action: "create-task", title, trade, level, software, instructions,
-        rules: rulesText.split("\n").map(x => x.trim()).filter(Boolean),
-        requiredDeliverables: deliverables.split("\n").map(x => x.trim()).filter(Boolean),
+      if (!rubric.length) throw new Error("Add at least one valid marking criterion.");
+      const payload = {
+        title, trade, level, software, instructions,
+        rules: rulesText.split("\\n").map(x => x.trim()).filter(Boolean),
+        requiredDeliverables: deliverables.split("\\n").map(x => x.trim()).filter(Boolean),
         rubric, publish: false,
-      });
-      if (video) {
-        const form = new FormData(); form.append("taskId", result.task._id); form.append("file", video);
+      };
+      const result = editingId
+        ? await send({ action: "update-task", taskId: editingId, ...payload })
+        : await send({ action: "create-task", ...payload });
+      const taskId = editingId || result.task?._id;
+      let uploadMessage = "";
+      if (video && taskId) {
+        const form = new FormData(); form.append("taskId", taskId); form.append("file", video);
         const response = await fetch("/api/practical/teacher-workspace", { method: "POST", headers: await authHeaders(false), body: form });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Demonstration upload failed");
+        if (!response.ok) throw new Error(data.error || "Examination saved, but demonstration upload failed. Edit the draft and retry.");
         setGuide(data.guide);
-        setMessage(data.guideStatus === "awaiting-teacher-approval" ? "Examination saved. Gemini analysed the teacher demonstration; review and approve the guide before publishing." : "Examination saved and video stored. Check Gemini configuration or retry the analysis.");
-      } else setMessage("Draft saved. Upload a teacher demonstration before publishing the marking guide.");
-      setTitle(""); setInstructions(""); setVideo(null);
+        uploadMessage = data.guideStatus === "awaiting-teacher-approval"
+          ? " Gemini analysed the demonstration. Review the marking guide before publishing."
+          : " Video saved, but Gemini analysis needs attention; check the guide status.";
+      } else if (result.requiresNewGuide) {
+        uploadMessage = " The changes were saved as a draft. Upload a new teacher demonstration to regenerate the marking guide.";
+      } else if (!editingId) {
+        uploadMessage = " Draft saved. You can upload the teacher demonstration later.";
+      }
+      setMessage((editingId ? "Examination updated." : "Examination draft saved.") + uploadMessage);
+      resetForm();
       await refresh();
     } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to save examination"); }
+    finally { setBusy(false); }
+  };
+
+  const deleteExam = async (exam: Exam) => {
+    if (!window.confirm(`Delete "${exam.title}"? Exams with student attempts are protected so their assessment records are not lost.`)) return;
+    setBusy(true); setMessage("");
+    try {
+      await send({ action: "delete-task", taskId: exam._id });
+      setExams(current => current.filter(item => item._id !== exam._id));
+      setMessage("Examination deleted.");
+      if (editingId === exam._id) resetForm();
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to delete examination"); }
     finally { setBusy(false); }
   };
 
@@ -124,24 +190,24 @@ export default function PracticalWorkspacePage() {
       </section>
       {message && <div className="rounded-xl border border-amber-300/20 bg-amber-300/10 p-3 text-sm text-amber-100">{message}</div>}
       <section className="rounded-3xl border border-white/10 bg-[#1a1e27] p-5 sm:p-7">
-        <div className="mb-5 flex items-center gap-3"><div className="rounded-xl bg-cyan-400/10 p-3 text-cyan-200"><Plus/></div><div><h2 className="text-xl font-bold">Create practical examination</h2><p className="text-sm text-slate-400">Record your own demonstration, then let Gemini draft a criterion-by-criterion marking guide.</p></div></div>
+        <div className="mb-5 flex items-center gap-3"><div className="rounded-xl bg-cyan-400/10 p-3 text-cyan-200"><Plus/></div><div><h2 className="text-xl font-bold">{editingId ? "Edit practical examination" : "Create practical examination"}</h2><p className="text-sm text-slate-400">Save a draft first, then upload a demonstration whenever it is ready. Gemini drafts the marking guide.</p></div></div>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm">Examination title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Prepare monthly accounts in Sage" className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/></label>
-          <label className="text-sm">Trade<input value={trade} onChange={e=>setTrade(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/></label>
+          <div className="space-y-2"><label className="text-sm">Trade<select value={trade} onChange={e=>setTrade(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"><option value="">Select a trade</option>{Array.from(new Set([...trades.map(t=>t.name),trade].filter(Boolean))).map(name=><option key={name} value={name}>{name}</option>)}</select></label><div className="flex gap-2"><input value={newTradeName} onChange={e=>setNewTradeName(e.target.value)} placeholder="Add a new trade" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 p-2 text-sm"/><button type="button" disabled={addingTrade||!newTradeName.trim()} onClick={addTrade} className="inline-flex items-center gap-1 rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-semibold text-cyan-100 disabled:opacity-40"><Briefcase size={14}/>{addingTrade?"Adding…":"Add trade"}</button></div></div>
           <label className="text-sm">TVET level<select value={level} onChange={e=>setLevel(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3">{["Level 1","Level 2","Level 3","Level 4","Level 5"].map(x=><option key={x}>{x}</option>)}</select></label>
           <label className="text-sm">Software / equipment<input value={software} onChange={e=>setSoftware(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/></label>
           <label className="text-sm md:col-span-2">Student task instructions<textarea value={instructions} onChange={e=>setInstructions(e.target.value)} rows={4} placeholder="Describe the practical task and expected workflow…" className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/></label>
           <label className="text-sm md:col-span-2">Examination rules (one per line)<textarea value={rulesText} onChange={e=>setRulesText(e.target.value)} rows={4} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/></label>
           <label className="text-sm md:col-span-2">Required deliverables (one per line)<textarea value={deliverables} onChange={e=>setDeliverables(e.target.value)} rows={3} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/></label>
           <label className="text-sm md:col-span-2">Marking rubric — one criterion|points per line<textarea value={rubricText} onChange={e=>setRubricText(e.target.value)} rows={4} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3 font-mono text-xs"/><span className="mt-1 block text-xs text-slate-400">Example: Produce trial balance|20. Total points should equal 100.</span></label>
-          <label className="md:col-span-2 flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-violet-300/40 bg-violet-300/5 p-6 text-center"><FileVideo className="mb-2 text-violet-200" size={28}/><b className="text-sm">Teacher demonstration screen recording</b><span className="mt-1 text-xs text-slate-400">Upload a video showing the correct workflow in Sage or another application (maximum 20 MB for inline Gemini analysis).</span><input type="file" accept="video/*" className="mt-3 block max-w-full text-xs" onChange={e=>setVideo(e.target.files?.[0]||null)}/>{video && <span className="mt-2 text-xs text-emerald-300">{video.name}</span>}</label>
+          <label className="md:col-span-2 flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-violet-300/40 bg-violet-300/5 p-6 text-center"><FileVideo className="mb-2 text-violet-200" size={28}/><b className="text-sm">Teacher demonstration screen recording</b><span className="mt-1 text-xs text-slate-400">Optional when saving a draft. Upload now or edit the examination later (maximum 20 MB for inline Gemini analysis).</span><input type="file" accept="video/*" className="mt-3 block max-w-full text-xs" onChange={e=>setVideo(e.target.files?.[0]||null)}/>{video && <span className="mt-2 text-xs text-emerald-300">{video.name}</span>}</label>
         </div>
-        <button disabled={busy || !title.trim() || !instructions.trim() || !video} onClick={create} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-40"><UploadCloud size={17}/>{busy ? "Saving and analysing…" : "Save draft + analyse demonstration"}</button>
+        <div className="mt-5 flex flex-wrap gap-2"><button disabled={busy || !title.trim() || !trade.trim() || !instructions.trim()} onClick={saveExam} className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-40"><UploadCloud size={17}/>{busy ? "Saving…" : editingId ? "Save changes" : "Save examination draft"}</button>{editingId && <button type="button" disabled={busy} onClick={resetForm} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm"><X size={16}/>Cancel edit</button>}</div>
       </section>
       {guide && <section className="rounded-3xl border border-violet-300/20 bg-violet-300/5 p-5"><h2 className="flex items-center gap-2 font-bold text-violet-100"><Sparkles/> Gemini draft marking guide</h2><p className="mt-2 text-xs text-amber-200">Teacher approval required. AI marks are recommendations, not final grades.</p><pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-black/30 p-4 text-xs text-slate-200">{JSON.stringify(guide,null,2)}</pre></section>}
       <section className="rounded-3xl border border-white/10 bg-[#1a1e27] p-5 sm:p-7">
         <h2 className="mb-4 flex items-center gap-2 text-xl font-bold"><BookOpen/> Examinations and marking guides</h2>
-        <div className="grid gap-3 md:grid-cols-2">{exams.map(exam=><article key={exam._id} className="rounded-2xl border border-white/10 bg-black/15 p-4"><div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{exam.title}</h3><p className="mt-1 text-xs text-slate-400">{exam.trade} · {exam.level} · {exam.software}</p></div><span className="rounded-full bg-white/10 px-2 py-1 text-[10px] uppercase">{exam.status}</span></div><p className="mt-3 text-xs text-slate-300">Teacher demo: {exam.teacherDemo?.filename || "Not uploaded"} · AI guide: {exam.aiMarkingGuideStatus || "Not generated"}</p>{exam.teacherDemo && <video controls preload="metadata" className="mt-3 max-h-64 w-full rounded-xl bg-black" src={`/api/practical/teacher-demo?taskId=${exam._id}`} />}{exam.aiMarkingGuide && <details className="mt-3 text-xs"><summary className="cursor-pointer text-violet-200">View AI marking guide</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap">{JSON.stringify(exam.aiMarkingGuide,null,2)}</pre></details>}<button disabled={busy || !exam.teacherDemo || !exam.aiMarkingGuide || exam.aiMarkingGuideStatus !== "awaiting-teacher-approval"} onClick={()=>publish(exam)} className="mt-3 rounded-lg bg-emerald-300 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">Approve guide & publish</button></article>)}</div>
+        <div className="grid gap-3 md:grid-cols-2">{exams.map(exam=><article key={exam._id} className="rounded-2xl border border-white/10 bg-black/15 p-4"><div className="flex items-start justify-between gap-2"><div><h3 className="font-semibold">{exam.title}</h3><p className="mt-1 text-xs text-slate-400">{exam.trade} · {exam.level} · {exam.software}</p></div><span className="rounded-full bg-white/10 px-2 py-1 text-[10px] uppercase">{exam.status}</span></div><p className="mt-3 text-xs text-slate-300">Teacher demo: {exam.teacherDemo?.filename || "Not uploaded"} · AI guide: {exam.aiMarkingGuideStatus || "Not generated"}</p>{exam.teacherDemo && <video controls preload="metadata" className="mt-3 max-h-64 w-full rounded-xl bg-black" src={`/api/practical/teacher-demo?taskId=${exam._id}`} />}{exam.aiMarkingGuide && <details className="mt-3 text-xs"><summary className="cursor-pointer text-violet-200">View AI marking guide</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap">{JSON.stringify(exam.aiMarkingGuide,null,2)}</pre></details>}<div className="mt-3 flex flex-wrap gap-2"><button disabled={busy} onClick={()=>editExam(exam)} className="inline-flex items-center gap-1 rounded-lg border border-cyan-300/30 px-3 py-2 text-xs text-cyan-100 disabled:opacity-40"><Edit3 size={13}/>Edit</button><button disabled={busy} onClick={()=>deleteExam(exam)} className="inline-flex items-center gap-1 rounded-lg border border-rose-300/30 px-3 py-2 text-xs text-rose-200 disabled:opacity-40"><Trash2 size={13}/>Delete</button><button disabled={busy || !exam.teacherDemo || !exam.aiMarkingGuide || exam.aiMarkingGuideStatus !== "awaiting-teacher-approval"} onClick={()=>publish(exam)} className="rounded-lg bg-emerald-300 px-3 py-2 text-xs font-bold text-slate-950 disabled:opacity-40">Approve guide & publish</button></div></article>)}</div>
         {!exams.length && <p className="text-sm text-slate-400">No practical examinations yet.</p>}
       </section>
       <section className="rounded-3xl border border-white/10 bg-[#1a1e27] p-5 sm:p-7"><h2 className="mb-4 flex items-center gap-2 text-xl font-bold"><Video/> Student submissions</h2><div className="space-y-3">{sessions.map(session=><article key={session._id} className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-black/15 p-4 sm:flex-row sm:items-center sm:justify-between"><div><b className="text-sm">{session.taskTitle}</b><p className="text-xs text-slate-400">{session.studentEmail || "Student"} · {session.status} · {new Date(session.startedAt).toLocaleString()}</p>{session.aiAssessment && <p className="mt-1 text-xs text-violet-200">Gemini provisional score: {session.aiAssessment.totalScore ?? "Review required"} / {session.aiAssessment.maxScore ?? 100}</p>}</div><div className="flex flex-wrap gap-2"><button disabled={busy || session.status==="recording"} onClick={()=>grade(session)} className="rounded-lg border border-violet-300/30 px-3 py-2 text-xs text-violet-100 disabled:opacity-40">Run Gemini marking</button>{session.aiAssessment && <button disabled={busy} onClick={()=>approve(session)} className="rounded-lg bg-emerald-300 px-3 py-2 text-xs font-bold text-slate-950">Approve mark</button>}</div></article>)}</div>{!sessions.length && <p className="text-sm text-slate-400">No submissions have arrived.</p>}</section>
