@@ -130,3 +130,20 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ success: true });
   } catch (error) { return errorResponse(error); }
 }
+
+
+export async function DELETE(request: Request) {
+  try {
+    const user = await requirePracticalUser(request);
+    if (!isTeacher(user, request)) throw new Error("TEACHER_REQUIRED");
+    const body = await request.json();
+    const uid = String(body.uid || "").trim();
+    if (!uid) return NextResponse.json({ error: "Student ID is required." }, { status: 400 });
+    const result = await (await practicalDb()).collection<Student>("users").updateOne(
+      { uid, role: "student" },
+      { $set: { status: "deleted", deletedAt: new Date().toISOString() } }
+    );
+    if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
+    return NextResponse.json({ success: true });
+  } catch (error) { return errorResponse(error); }
+}
