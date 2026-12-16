@@ -337,7 +337,7 @@ export async function getAllSyllabi(): Promise<Syllabus[]> {
     try {
       const q = query(collection(db, "syllabi"));
       const fetchPromise = getDocs(q);
-      // Online-Always: prioritize fresh Firestore response with a generous 8s network timeout
+      // Use cached catalogue immediately; refresh from Firestore quickly in the background when available.
       const timeoutMs = 8000;
       const timeoutPromise = new Promise<null>((resolve) => 
         setTimeout(() => resolve(null), timeoutMs)
@@ -513,7 +513,7 @@ export async function getSyllabusById(id: string): Promise<Syllabus | null> {
         localDoc.learningOutcomes[0]?.indicativeContents?.[0]?.topics?.[0]?.subtopics?.[0]?.contentMarkdown
       );
       // Online-Always: always wait up to 8s for fresh Firestore document (no 900ms short-circuit)
-      const timeoutMs = 8000;
+      const timeoutMs = hasFullContent ? 250 : 8000;
       const fetchPromise = getDoc(docRef);
       const timeoutPromise = new Promise<null>((resolve) => 
         setTimeout(() => resolve(null), timeoutMs)
@@ -782,7 +782,7 @@ export function subscribeToAllUserProfiles(callback: (users: UserProfile[]) => v
     }
   };
   void load();
-  const timer = setInterval(() => { void load(); }, 10000);
+  const timer = setInterval(() => { if (typeof document === "undefined" || !document.hidden) void load(); }, 3000);
   return () => { active = false; clearInterval(timer); };
 }
 
