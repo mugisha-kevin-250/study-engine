@@ -22,10 +22,31 @@ async function authHeaders(json = true) {
   return headers;
 }
 async function send(body: unknown) {
-  const response = await fetch("/api/practical", { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "Request failed");
-  return data;
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 30000);
+  try {
+    const headers = await authHeaders();
+    const response = await fetch("/api/practical", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    const responseText = await response.text();
+    let data: any = {};
+    try { data = responseText ? JSON.parse(responseText) : {}; }
+    catch { throw new Error(responseText.slice(0, 240) || `Server returned an invalid response (HTTP ${response.status}).`); }
+    if (!response.ok) throw new Error(data.error || `Request failed (HTTP ${response.status}).`);
+    return data;
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error("The save request timed out after 30 seconds. Check the MongoDB Atlas connection and try again; your form data has been kept.");
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 
 export default function PracticalWorkspacePage() {
@@ -135,10 +156,19 @@ export default function PracticalWorkspacePage() {
       } else if (!editingId) {
         uploadMessage = " Draft saved. You can upload the teacher demonstration later.";
       }
-      setMessage((editingId ? "Examination updated." : "Examination draft saved.") + uploadMessage);
+      const successMessage = (editingId ? "Examination updated." : "Examination draft saved.") + uploadMessage;
+      setMessage(successMessage);
       resetForm();
       if (generatedGuide) setGuide(generatedGuide);
-      await refresh();
+      // The database write is complete. Do not keep the Save button spinning
+      // while the independent dashboard refresh is loading.
+      setBusy(false);
+      try {
+        await refresh();
+      } catch (refreshError) {
+        const detail = refreshError instanceof Error ? refreshError.message : "Unknown refresh error";
+        setMessage(`${successMessage} The record was saved, but the list could not refresh: ${detail}. Reload the page to see it.`);
+      }
     } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to save examination"); }
     finally { setBusy(false); }
   };
