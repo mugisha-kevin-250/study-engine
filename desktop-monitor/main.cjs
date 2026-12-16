@@ -86,31 +86,44 @@ ipcMain.handle("monitor:upload", async (_event, payload) => {
   form.append("file", new Blob([bytes], { type: payload.contentType || "application/octet-stream" }), payload.filename);
   return apiRequest("/api/practical", { method: "POST", body: form });
 });
+function runCommand(command, args, timeout = 5000) {
+  return new Promise(resolve => execFile(command, args, { timeout, windowsHide: true, maxBuffer: 4096 }, (_error, stdout) => resolve(String(stdout || "").trim())));
+}
 ipcMain.handle("monitor:active-app", async () => {
-  if (process.platform !== "win32") return { name: "Unknown", process: "unknown" };
-  const script = [
-    "$sig = '[System.Runtime.InteropServices.DllImport(\"user32.dll\")] public static extern IntPtr GetForegroundWindow(); [System.Runtime.InteropServices.DllImport(\"user32.dll\")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);'",
-    "Add-Type -MemberDefinition $sig -Name Native -Namespace StudyEngine",
-    "$hwnd = [StudyEngine.Native]::GetForegroundWindow()",
-    "[uint32]$processId = 0",
-    "[void][StudyEngine.Native]::GetWindowThreadProcessId($hwnd, [ref]$processId)",
-    "$proc = Get-Process -Id $processId -ErrorAction SilentlyContinue",
-    "[pscustomobject]@{ name = $proc.ProcessName; process = $proc.ProcessName } | ConvertTo-Json -Compress"
-  ].join("; ");
-  return new Promise(resolve => {
-    execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
-      timeout: 5000, windowsHide: true, maxBuffer: 4096
-    }, (_error, stdout) => {
-      try {
-        const result = JSON.parse(stdout.trim());
-        resolve({
-          name: String(result.name || "Unknown").slice(0, 80),
-          process: String(result.process || "unknown").slice(0, 80),
-          title: String(result.title || "").slice(0, 120)
-        });
-      } catch { resolve({ name: "Unknown", process: "unknown", title: "" }); }
-    });
-  });
+  try {
+    let name = "Unknown", processName = "unknown";
+    if (process.platform === "win32") {
+      const script = [
+        "$sig = '[System.Runtime.InteropServices.DllImport(\\"user32.dll\\")] public static extern IntPtr GetForegroundWindow(); [System.Runtime.InteropServices.DllImport(\\"user32.dll\\")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);'",
+        "Add-Type -MemberDefinition $sig -Name Native -Namespace StudyEngine",
+        "$hwnd = [StudyEngine.Native]::GetForegroundWindow()",
+        "[uint32]$processId = 0",
+        "[void][StudyEngine.Native]::GetWindowThreadProcessId($hwnd, [ref]$processId)",
+        "$proc = Get-Process -Id $processId -ErrorAction SilentlyContinue",
+        "if ($proc) { $proc.ProcessName }"
+      ].join("; ");
+      name = await runCommand("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script]);
+      processName = name;
+    } else if (process.platform === "darwin") {
+      name = await runCommand("osascript", ["-e", 'tell application "System Events" to get name of first application process whose frontmost is true']);
+      processName = name;
+    } else if (process.platform === "linux") {
+      const windowId = await runCommand("sh", ["-lc", "xprop -root _NET_ACTIVE_WINDOW 2>/dev/null | awk '{print $5}'"]);
+      if (windowId && windowId !== "0x0") {
+        const pidText = await runCommand("sh", ["-lc", "xprop -id " + windowId + " _NET_WM_PID 2>/dev/null | awk -F'= ' '{print $2}'"]);
+        const pid = Number(pidText);
+        if (Number.isInteger(pid) && pid > 0) {
+          name = await runCommand("ps", ["-p", String(pid), "-o", "comm="]);
+          processName = name;
+        }
+      }
+    }
+    name = String(name || "Unknown").split(/[\\/]/).pop().slice(0, 80);
+    processName = String(processName || name || "unknown").split(/[\\/]/).pop().slice(0, 80);
+    return { name, process: processName, platform: process.platform };
+  } catch {
+    return { name: "Unknown", process: "unknown", platform: process.platform };
+  }
 });
 ipcMain.handle("monitor:logout", async () => { sessionCookie = ""; selectedScreenId = ""; return true; });
 ipcMain.handle("monitor:open-external", async (_event, url) => {
