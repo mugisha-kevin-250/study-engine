@@ -2122,42 +2122,20 @@ export async function clearAllActivityLogs(): Promise<void> {
 }
 
 export async function deleteUserProfile(uid: string): Promise<void> {
-  // 1. In-memory & local storage purge immediately
+  const response = await fetch("/api/students", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json", ...(await getStudentApiHeaders()) },
+    body: JSON.stringify({ uid }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Could not delete student in MongoDB.");
   if (typeof window !== "undefined") {
     try {
-      // Record deleted UID in deleted blacklist
-      const deletedRaw = localStorage.getItem("deleted_student_uids_cache");
-      const deletedList: string[] = deletedRaw ? JSON.parse(deletedRaw) : [];
-      if (!deletedList.includes(uid)) {
-        deletedList.push(uid);
-        localStorage.setItem("deleted_student_uids_cache", JSON.stringify(deletedList));
-      }
-
       const saved = localStorage.getItem(USERS_KEY);
-      if (saved) {
-        const users: UserProfile[] = JSON.parse(saved);
-        const filtered = users.filter(u => u.uid !== uid);
-        localStorage.setItem(USERS_KEY, JSON.stringify(filtered));
-      }
-      window.dispatchEvent(new CustomEvent("syllabus_user_profile_updated", { detail: { uid, status: 'deleted' } }));
-    } catch (e) {
-      console.error("Error deleting local user:", e);
-    }
-  }
-
-  // 2. Direct hard delete in Firestore and associated presence/progress
-  if (isFirebaseConfigured && db) {
-    try {
-      await deleteDoc(doc(db, "users", uid));
-    } catch (e) {
-      console.warn("Error deleting Firestore user document:", e);
-    }
-    try {
-      await deleteDoc(doc(db, "presence", uid));
-    } catch (e) {}
-    try {
-      await deleteDoc(doc(db, "userProgress", uid));
-    } catch (e) {}
+      const users: UserProfile[] = saved ? JSON.parse(saved) : [];
+      localStorage.setItem(USERS_KEY, JSON.stringify(users.filter(u => u.uid !== uid)));
+      window.dispatchEvent(new CustomEvent("syllabus_user_profile_updated", { detail: { uid, status: "deleted" } }));
+    } catch {}
   }
 }
 
