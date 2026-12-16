@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { extractPracticalEvidence, extractPracticalScreenshots } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
-import { adminDb, isTeacher, requirePracticalUser, studentCookie, teacherCookie } from "@/lib/server/practical-auth";
+import { isTeacher, requirePracticalUser, studentCookie, teacherCookie } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,8 +40,8 @@ export async function POST(request:Request){
    if(body.action==="student-unlock"){
     const uid=String(body.uid||""),passwordHash=String(body.passwordHash||"");
     if(!uid||!passwordHash)throw new Error("Your student session needs to be refreshed. Sign out and sign in again.");
-    const snapshot=await adminDb().collection("users").doc(uid).get(),profile=snapshot.data();
-    if(!snapshot.exists||!profile||profile.status!=="approved"||String(profile.passwordHash||"")!==passwordHash)throw new Error("Student session could not be verified. Please sign in again.");
+    const profile=await (await practicalDb()).collection("users").findOne({uid,role:"student"});
+    if(!profile||profile.status!=="approved"||String(profile.passwordHash||"")!==passwordHash)throw new Error("Student session could not be verified. Please sign in again.");
     const response=NextResponse.json({unlocked:true});
     response.headers.set("Set-Cookie",studentCookie(uid,String(profile.email||"")));
     return response;
