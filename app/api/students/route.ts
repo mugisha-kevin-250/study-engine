@@ -127,12 +127,12 @@ export async function POST(request: Request) {
       await collection.insertOne(student);
       // The user record is the critical write. Audit logging runs in the background
       // so a slow secondary write cannot hold the registration form open.
-      void (await practicalDb()).collection("activity_logs").insertOne({
+      void practicalDb().then(database => database.collection("activity_logs").insertOne({
         userId: student.uid, userName: fullName, userEmail: email || username + " (No Email)",
         userLevel: level, action: "STUDENT_REGISTER",
         details: "Registered account requested level " + level + " (Pending Approval)",
         createdAt: new Date().toISOString()
-      }).catch(error => console.warn("[students-api] registration audit log failed:", error));
+      })).catch(error => console.warn("[students-api] registration audit log failed:", error));
       return NextResponse.json({ success: true, user: publicStudent(student) }, {
         status: 201,
         headers: { "Cache-Control": "no-store" }
