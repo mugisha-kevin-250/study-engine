@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { adminDb, studentCookie } from "@/lib/server/practical-auth";
+import { scryptSync, timingSafeEqual } from "node:crypto";
+import { practicalDb } from "@/lib/server/practical-db";
+import { studentCookie } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,6 +12,16 @@ function clientKey(request: Request) {
 }
 function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
+}
+function verifyPassword(password: string, stored: string) {
+  if (!stored.startsWith("scrypt$")) return stored === password;
+  const [, salt, hash] = stored.split("$");
+  if (!salt || !hash) return false;
+  try {
+    const actual = scryptSync(password, salt, 64);
+    const expected = Buffer.from(hash, "hex");
+    return actual.length === expected.length && timingSafeEqual(actual, expected);
+  } catch { return false; }
 }
 
 export async function GET() {
@@ -42,37 +54,37 @@ export async function POST(request: Request) {
       return fail("Enter your Study Engine username/email and password.", 400);
     }
 
-    const users = adminDb().collection("users");
-    const field = identifier.includes("@") ? "email" : "username";
-    const snapshot = await users.where(field, "==", identifier).limit(1).get();
-    if (snapshot.empty) return fail("Account not found or password incorrect.", 401);
-
-    const profile = snapshot.docs[0].data();
-    if (String(profile.passwordHash || "") !== password) {
+    const collection = (await practicalDb()).collection("users");
+    const student = await collection.findOne({
+      $or: [{ username: identifier }, { email: identifier }],
+      role: "student",
+      status: { $ne: "deleted" },
+    });
+    if (!student || !verifyPassword(password, String(student.passwordHash || ""))) {
       return fail("Account not found or password incorrect.", 401);
     }
-    if (profile.status === "pending_approval") {
+    if (student.status === "pending_approval") {
       return fail("Your registration is awaiting teacher approval.", 403);
     }
-    if (profile.status !== "approved") {
+    if (student.status !== "approved") {
       return fail("This student account is not approved for examinations.", 403);
-    }
-    if (String(profile.role || "student").toLowerCase() !== "student") {
-      return fail("Use a student account to start a practical examination.", 403);
     }
 
     attempts.delete(ip);
-    const response = NextResponse.json({
+    return NextResponse.json({
       authenticated: true,
       student: {
-        uid: snapshot.docs[0].id,
-        fullName: String(profile.fullName || profile.username || "Student"),
-        username: String(profile.username || ""),
-        email: String(profile.email || ""),
+        uid: String(student.uid),
+        fullName: String(student.fullName || student.username || "Student"),
+        username: String(student.username || ""),
+        email: String(student.email || ""),
       },
-    }, { headers: { "Cache-Control": "no-store" } });
-    response.headers.set("Set-Cookie", studentCookie(snapshot.docs[0].id, String(profile.email || "")));
-    return response;
+    }, {
+      headers: {
+        "Cache-Control": "no-store",
+        "Set-Cookie": studentCookie(String(student.uid), String(student.email || "")),
+      },
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Desktop sign-in failed.";
     console.error("[practical-desktop] sign-in failed", message);
