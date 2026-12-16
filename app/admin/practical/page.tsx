@@ -16,9 +16,23 @@ async function authHeaders(json = true) {
   const headers: Record<string, string> = {};
   if (json) headers["Content-Type"] = "application/json";
   const auth = getAuth();
-  await auth.authStateReady();
+  let timer: number | undefined;
+  try {
+    await Promise.race([
+      auth.authStateReady(),
+      new Promise<never>((_, reject) => { timer = window.setTimeout(() => reject(new Error("Teacher sign-in is taking too long. Refresh the page and sign in again.")), 10000); })
+    ]);
+  } finally { if (timer !== undefined) window.clearTimeout(timer); }
   const user = auth.currentUser;
-  if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
+  if (!user) throw new Error("Teacher sign-in has expired. Sign in again before saving a practical examination.");
+  let tokenTimer: number | undefined;
+  try {
+    const token = await Promise.race([
+      user.getIdToken(),
+      new Promise<never>((_, reject) => { tokenTimer = window.setTimeout(() => reject(new Error("Could not refresh your teacher sign-in. Check your connection and sign in again.")), 10000); })
+    ]);
+    headers.Authorization = `Bearer ${token}`;
+  } finally { if (tokenTimer !== undefined) window.clearTimeout(tokenTimer); }
   return headers;
 }
 async function send(body: unknown) {
