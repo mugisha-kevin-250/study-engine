@@ -36,6 +36,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: pc-monitor-${{ github.run_number }}
+          target_commitish: feature/practical-assessment-render-atlas
           name: Study Engine PC Monitor ${{ github.run_number }}
           files: desktop-monitor/dist/StudyEnginePCMonitorSetup.exe
           make_latest: true
