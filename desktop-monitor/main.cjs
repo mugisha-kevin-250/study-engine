@@ -89,7 +89,7 @@ ipcMain.handle("monitor:upload", async (_event, payload) => {
 ipcMain.handle("monitor:active-app", async () => {
   if (process.platform !== "win32") return { name: "Unknown", process: "unknown" };
   const script = [
-    "$sig = '[DllImport(\"user32.dll\")] public static extern IntPtr GetForegroundWindow(); [DllImport(\"user32.dll\")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);'",
+    "$sig = '[System.Runtime.InteropServices.DllImport(\"user32.dll\")] public static extern IntPtr GetForegroundWindow(); [System.Runtime.InteropServices.DllImport(\"user32.dll\")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);'",
     "Add-Type -MemberDefinition $sig -Name Native -Namespace StudyEngine",
     "$hwnd = [StudyEngine.Native]::GetForegroundWindow()",
     "[uint32]$processId = 0",
