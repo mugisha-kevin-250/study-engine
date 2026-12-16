@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Syllabus } from "@/types/syllabus";
 import { UserProfile, StudentLevel } from "@/types/auth";
-import { getAllSyllabi, getAllTrades, getSubtopicProgress, getSubtopicProgressAsync, subscribeToUserProfile, getLocalSyllabi, getLocalTrades } from "@/lib/db";
+import { getAllSyllabi, getSyllabusById, getAllTrades, getSubtopicProgress, getSubtopicProgressAsync, subscribeToUserProfile, getLocalSyllabi, getLocalTrades } from "@/lib/db";
 import { getStoredSession, saveStoredSession, updateUserEmail, logoutStudent, getAdminSession } from "@/lib/auth";
 import SiteFooter from "@/components/common/SiteFooter";
 import LiveDateTimeCalendarPill from "@/components/common/LiveDateTimeCalendarPill";
