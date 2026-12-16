@@ -1385,17 +1385,6 @@ export async function getAllTrades(): Promise<Trade[]> {
   let localList = getLocalTrades();
   const initialized = typeof window !== "undefined" && localStorage.getItem(TRADES_INIT_KEY) === "true";
 
-  // First-use seed: give a new school workspace a useful set of TVET trades.
-  // Respect an explicit later empty state so deleted trades do not reappear.
-  if (!initialized && localList.length === 0) {
-    localList = [...STARTER_TVET_TRADES];
-    if (typeof window !== "undefined") {
-      localStorage.setItem(TRADES_KEY, JSON.stringify(localList));
-      localStorage.setItem(TRADES_INIT_KEY, "true");
-      window.dispatchEvent(new CustomEvent("syllabus_trades_updated"));
-    }
-  }
-
   if (isFirebaseConfigured && db) {
     try {
       const firestoreDb = db;
@@ -1430,8 +1419,11 @@ export async function getAllTrades(): Promise<Trade[]> {
         const merged = new Map<string, Trade>();
         for (const item of localList) merged.set(item.id, item);
         for (const item of remoteItems) merged.set(item.id, item);
-        // If Firestore has not been populated yet, seed the starter set once.
-        if (remoteItems.length === 0 && !initialized && localList.length) {
+        // Seed only a genuinely new/empty trades collection; never mix demo
+        // defaults into an existing school's real trade catalogue.
+        if (remoteItems.length === 0 && !initialized) {
+          localList = localList.length ? localList : [...STARTER_TVET_TRADES];
+          for (const item of localList) merged.set(item.id, item);
           await Promise.allSettled(localList.map((item) =>
             setDoc(doc(firestoreDb, "trades", item.id), sanitizeForFirestore(item))
           ));
@@ -1451,6 +1443,13 @@ export async function getAllTrades(): Promise<Trade[]> {
     }
   }
 
+  // Offline/new-project fallback: seed locally only once if no cloud list exists.
+  if (!initialized && localList.length === 0 && typeof window !== "undefined") {
+    localList = [...STARTER_TVET_TRADES];
+    localStorage.setItem(TRADES_KEY, JSON.stringify(localList));
+    localStorage.setItem(TRADES_INIT_KEY, "true");
+    window.dispatchEvent(new CustomEvent("syllabus_trades_updated"));
+  }
   return localList;
 }
 
