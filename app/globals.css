@@ -443,3 +443,32 @@ code, pre, .font-mono {
 }
 
 
+
+
+/* SkillTrack Rwanda accessibility baseline */
+:where(label, legend, input, select, textarea, button) {
+  font-size: max(0.75rem, 1em);
+}
+:where(input, select, textarea) {
+  min-height: 2.75rem;
+}
+:where(button, a, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid #FACC15;
+  outline-offset: 3px;
+}
+:where(button, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    caret-color: auto !important;
+  }
+}
+@media (max-width: 640px) {
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  :where(button, a[role="button"]) { touch-action: manipulation; }
+}
