@@ -338,8 +338,8 @@ export async function getAllSyllabi(): Promise<Syllabus[]> {
       const q = query(collection(db, "syllabi"));
       const fetchPromise = getDocs(q);
       // Use cached catalogue immediately; refresh from Firestore quickly in the background when available.
-      const timeoutMs = 8000;
-      const timeoutPromise = new Promise<null>((resolve) => 
+      const timeoutMs = localCandidates.length > 0 ? 300 : 8000;
+      const timeoutPromise = new Promise<null>((resolve) =>
         setTimeout(() => resolve(null), timeoutMs)
       );
       const snapshot = await Promise.race([fetchPromise, timeoutPromise]);
@@ -499,6 +499,17 @@ export async function getSyllabusById(id: string): Promise<Syllabus | null> {
   const localDoc = singleDoc || localList.find((s) => s.id === id) || null;
   const pendingList = getPendingOfflineSyllabi();
   const pendingDoc = pendingList.find((s) => s.id === id) || null;
+
+  // A complete local copy is enough to open the course immediately. The catalogue
+  // refreshes in the background, so do not block navigation on a remote read.
+  const cachedFull = Boolean(
+    localDoc?.learningOutcomes?.length &&
+    localDoc.learningOutcomes[0]?.indicativeContents?.[0]?.topics?.[0]?.subtopics?.[0]?.contentMarkdown
+  );
+  if (cachedFull) {
+    localDoc!.citationsDictionary = buildCitationsDictionary(localDoc!);
+    return localDoc;
+  }
 
   let firestoreDoc: Syllabus | null = null;
   if (isFirebaseConfigured && db) {
