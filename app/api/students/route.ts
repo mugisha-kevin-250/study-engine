@@ -60,6 +60,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ available: !exists, message: exists ? "Username is already taken." : "Username is available!" });
     }
 
+    if (action === "teacher-reset-code" || action === "clear-reset") {
+      const user = await requirePracticalUser(request);
+      if (!isTeacher(user, request)) throw new Error("TEACHER_REQUIRED");
+      const uid = String(body.uid || "").trim();
+      if (!uid) return NextResponse.json({ error: "Student ID is required." }, { status: 400 });
+      if (action === "clear-reset") {
+        const result = await collection.updateOne({ uid, role: "student" }, { $unset: { recoveryCode: "", recoveryCodeExpiresAt: "", resetRequestedAt: "" }, $set: { resetRequested: false } });
+        if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
+        return NextResponse.json({ success: true });
+      }
+      const code = String(randomBytes(4).readUInt32BE(0) % 900000 + 100000);
+      const expiresAt = Date.now() + 30 * 60 * 1000;
+      const result = await collection.updateOne({ uid, role: "student" }, { $set: { recoveryCode: code, recoveryCodeExpiresAt: expiresAt, resetRequested: true, resetRequestedAt: new Date().toISOString() } });
+      if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
+      return NextResponse.json({ success: true, code });
+    }
+
     if (action === "register") {
       const fullName = String(body.fullName || "").trim();
       const email = String(body.email || "").trim().toLowerCase();
