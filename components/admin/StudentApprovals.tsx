@@ -43,6 +43,7 @@ export default function StudentApprovals() {
     return [];
   });
   const [tradesMap, setTradesMap] = useState<Record<string, string>>({});
+  const [loadError, setLoadError] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
       return getLocalUserProfiles().length === 0;
@@ -56,6 +57,12 @@ export default function StudentApprovals() {
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   useEffect(() => {
+    const handleLoadError = (event: Event) => {
+      const detail = (event as CustomEvent<{ message?: string }>).detail;
+      setLoadError(detail?.message || "Unable to load student profiles from MongoDB.");
+      setLoading(false);
+    };
+    window.addEventListener("syllabus_students_load_error", handleLoadError);
     // 1. Initial immediate fast emission from local cache (0ms)
     const local = getLocalUserProfiles();
     if (local.length > 0) {
@@ -67,6 +74,7 @@ export default function StudentApprovals() {
     const unsubscribe = subscribeToAllUserProfiles((allProfiles) => {
       if (allProfiles) {
         setUsers(allProfiles);
+        setLoadError("");
       }
       setLoading(false);
     });
@@ -80,6 +88,7 @@ export default function StudentApprovals() {
     loadTrades();
 
     return () => {
+      window.removeEventListener("syllabus_students_load_error", handleLoadError);
       unsubscribe();
     };
   }, []);
@@ -543,8 +552,11 @@ export default function StudentApprovals() {
         </div>
       )}
 
+      {!loading && loadError && users.length === 0 && (
+        <div role="alert" className="my-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">{loadError}</div>
+      )}
       {loading ? (
-        <div className="py-12 text-center text-xs text-[#A1A1AA]">Loading student profiles...</div>
+        <div className="py-12 text-center text-xs text-[#A1A1AA]">Loading student profiles from MongoDB Atlas...</div>
       ) : filteredUsers.length === 0 ? (
         filter === 'pending' && pendingCount === 0 && approvedCount > 0 ? (
           <div className="py-12 text-center text-xs text-[#A1A1AA] bg-[#1C1C1F]/40 rounded-2xl border border-[#2E2E34] p-6 space-y-3">
