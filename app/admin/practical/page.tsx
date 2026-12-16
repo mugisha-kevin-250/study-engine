@@ -51,21 +51,31 @@ export default function PracticalWorkspacePage() {
   const [guide, setGuide] = useState<any>(null);
 
   const refresh = useCallback(async () => {
-    await send({ action: "teacher-unlock" });
-    const headers = await authHeaders(false);
-    const statusRes = await fetch("/api/practical/teacher-workspace", { headers });
-    const status = await statusRes.json();
-    if (!statusRes.ok) throw new Error(status.error || "Teacher access is required.");
-    setGemini(status.gemini); setStorage(status.storage);
-    const [tasksRes, sessionsRes] = await Promise.all([
+    const headers = await authHeaders();
+    const unlockRes = await fetch("/api/practical", {
+      method: "POST", headers, body: JSON.stringify({ action: "teacher-unlock" }),
+    });
+    const unlock = await unlockRes.json();
+    if (!unlockRes.ok) throw new Error(unlock.error || "Teacher access is required.");
+    const [statusRes, tasksRes, sessionsRes] = await Promise.all([
+      fetch("/api/practical/teacher-workspace", { headers }),
       fetch("/api/practical?view=teacher-tasks", { headers }),
       fetch("/api/practical?view=sessions", { headers }),
     ]);
-    if (tasksRes.ok) setExams((await tasksRes.json()).tasks || []);
-    if (sessionsRes.ok) setSessions((await sessionsRes.json()).sessions || []);
+    const [status, tasks, sessions] = await Promise.all([
+      statusRes.json(), tasksRes.json(), sessionsRes.json(),
+    ]);
+    if (!statusRes.ok) throw new Error(status.error || "Unable to load workspace status.");
+    if (!tasksRes.ok) throw new Error(tasks.error || "Unable to load examinations.");
+    if (!sessionsRes.ok) throw new Error(sessions.error || "Unable to load student submissions.");
+    setGemini(status.gemini); setStorage(status.storage);
+    setExams(tasks.tasks || []); setSessions(sessions.sessions || []);
   }, []);
 
-  useEffect(() => { refresh().catch(e => setMessage(e.message)); getAllTrades().then(list => setTrades(list as TradeOption[])).catch(() => setTrades([])); }, [refresh]);
+  useEffect(() => {
+    refresh().catch(e => setMessage(e.message));
+    getAllTrades().then(list => setTrades(list as TradeOption[])).catch(() => setTrades([]));
+  }, [refresh]);
 
   const resetForm = () => {
     setTitle(""); setTrade("Accounting"); setLevel("Level 4"); setSoftware("Sage 50");
@@ -204,7 +214,7 @@ export default function PracticalWorkspacePage() {
           <label className="text-sm md:col-span-2">Marking rubric — one criterion|points per line<textarea value={rubricText} onChange={e=>setRubricText(e.target.value)} rows={4} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3 font-mono text-xs"/><span className="mt-1 block text-xs text-slate-400">Example: Produce trial balance|20. Total points should equal 100.</span></label>
           <label className="md:col-span-2 flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-violet-300/40 bg-violet-300/5 p-6 text-center"><FileVideo className="mb-2 text-violet-200" size={28}/><b className="text-sm">Teacher demonstration screen recording</b><span className="mt-1 text-xs text-slate-400">Optional when saving a draft. Upload now or edit the examination later (maximum 20 MB for inline Gemini analysis).</span><input type="file" accept="video/*" className="mt-3 block max-w-full text-xs" onChange={e=>setVideo(e.target.files?.[0]||null)}/>{video && <span className="mt-2 text-xs text-emerald-300">{video.name}</span>}</label>
         </div>
-        <div className="mt-5 flex flex-wrap gap-2"><button disabled={busy || !title.trim() || !trade.trim() || !instructions.trim()} onClick={saveExam} className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-40"><UploadCloud size={17}/>{busy ? "Saving…" : editingId ? "Save changes" : "Save examination draft"}</button>{editingId && <button type="button" disabled={busy} onClick={resetForm} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm"><X size={16}/>Cancel edit</button>}</div>
+        <div className="mt-5 flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={saveExam} className="inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-40"><UploadCloud size={17}/>{busy ? "Saving…" : editingId ? "Save changes" : "Save examination draft"}</button>{editingId && <button type="button" disabled={busy} onClick={resetForm} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm"><X size={16}/>Cancel edit</button>}</div>
       </section>
       {guide && <section className="rounded-3xl border border-violet-300/20 bg-violet-300/5 p-5"><h2 className="flex items-center gap-2 font-bold text-violet-100"><Sparkles/> Gemini draft marking guide</h2><p className="mt-2 text-xs text-amber-200">Teacher approval required. AI marks are recommendations, not final grades.</p><pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-black/30 p-4 text-xs text-slate-200">{JSON.stringify(guide,null,2)}</pre></section>}
       <section className="rounded-3xl border border-white/10 bg-[#1a1e27] p-5 sm:p-7">
