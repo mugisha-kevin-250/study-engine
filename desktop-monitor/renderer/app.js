@@ -81,7 +81,7 @@ $("startMonitoring").addEventListener("click", async () => {
   try {
     await window.studyMonitor.selectScreen(selectedScreen.id);
     stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 12 }, audio: false });
-    const started = await api(API, "POST", { action: "start-session", taskId: chosenTask._id, rulesAcknowledged: true, monitorSource: "desktop" });
+    const started = await api(API, "POST", { action: "start-session", taskId: chosenTask._id, rulesAcknowledged: true, monitorSource: "desktop", monitorPlatform: window.studyMonitor.platform });
     sessionId = started.sessionId;
     recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm", videoBitsPerSecond: 1400000 });
     recorder.addEventListener("dataavailable", event => { if (event.data.size && sessionId) void queueUpload("recording-chunk", event.data, "desktop-recording.webm"); });
@@ -94,7 +94,7 @@ $("startMonitoring").addEventListener("click", async () => {
       context.drawImage(preview,0,0,canvas.width,canvas.height);
       canvas.toBlob(blob => { if (blob) void queueUpload("screen-snapshot",blob,"desktop-snapshot.jpg"); },"image/jpeg",0.55);
     };
-    snapshot(); snapshotTimer = setInterval(snapshot,15000);
+    snapshot(); snapshotTimer = setInterval(snapshot,10000);
     stream.getVideoTracks()[0].addEventListener("ended", () => { if (!stopping) { message("Screen sharing stopped. Submit your work or restart monitoring with teacher assistance."); void stopAndSubmit(true); } });
     startedAt = Date.now(); segmentCount = 0; $("segmentCount").textContent = "0"; $("recordStatus").textContent = "Recording";
     $("activeTitle").textContent = chosenTask.title; show("activePanel");
@@ -108,8 +108,8 @@ $("startMonitoring").addEventListener("click", async () => {
           await api(API,"POST",{action:"event",sessionId,event:{type:"active-application",detail:"Foreground application process: "+active.name}});
         }
       } catch {}
-    },8000);
-    await api(API,"POST",{action:"event",sessionId,event:{type:"desktop-monitor-started",detail:"Student consented and selected entire screen in Study Engine PC Monitor."}});
+    },5000);
+    await api(API,"POST",{action:"event",sessionId,event:{type:"desktop-monitor-started",detail:"Student consented and selected entire screen in Study Engine PC Monitor on "+window.studyMonitor.platform+"."}});
     $("connection").textContent = "Exam monitoring"; message("Recording is active. You may minimize this app while completing the task.",false);
   } catch (error) {
     if (recorder && recorder.state !== "inactive") recorder.stop();
