@@ -19,12 +19,14 @@ function failure(error: unknown) {
   return NextResponse.json({ error: status === 503 ? "The MongoDB database is unavailable. Check the Render MONGODB_URI and Atlas Network Access settings. " + message : message }, { status });
 }
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
-    await authorize(request);
     const db = await practicalDb();
-    const trades = await db.collection("academic_trades").find({}).sort({ createdAt: -1 }).limit(500).toArray();
-    return NextResponse.json({ trades });
+    // Only expose the public course-catalogue fields; never return internal ownership metadata.
+    const trades = await db.collection("academic_trades").find({}, {
+      projection: { _id: 0, id: 1, name: 1, description: 1, levels: 1, createdAt: 1 }
+    }).sort({ createdAt: -1 }).limit(500).toArray();
+    return NextResponse.json({ trades }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return failure(error); }
 }
 
