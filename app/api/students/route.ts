@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     const action = String(body.action || "");
     const collection = (await practicalDb()).collection<Student>("users");
 
-    if (action === "register") {
+    if (action === "username-check") {\n      const username = String(body.username || "").trim().toLowerCase();\n      const exists = await collection.findOne({ username }, { projection: { _id: 1 } });\n      return NextResponse.json({ available: !exists, message: exists ? "Username is already taken." : "Username is available!" });\n    }\n\n    if (action === "register") {
       const fullName = String(body.fullName || "").trim();
       const email = String(body.email || "").trim().toLowerCase();
       const username = String(body.username || "").trim().toLowerCase();
