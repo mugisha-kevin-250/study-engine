@@ -18,10 +18,24 @@
     "appId": "rw.skilltrack.studyengine.desktop",
     "productName": "Study Engine Desktop",
     "asar": true,
-    "directories": { "output": "dist" },
-    "files": ["main.cjs", "preload.cjs", "renderer/**/*", "package.json"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "renderer/**/*",
+      "package.json"
+    ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "artifactName": "StudyEngine-Desktop-Windows-Setup.exe"
     },
     "nsis": {
@@ -33,16 +47,40 @@
     },
     "mac": {
       "category": "public.app-category.education",
-      "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }],
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
       "artifactName": "StudyEngine-Desktop-macOS-${arch}.dmg"
     },
     "linux": {
       "category": "Education",
       "target": [
-        { "target": "AppImage", "arch": ["x64"] },
-        { "target": "deb", "arch": ["x64"] }
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "artifactName": "StudyEngine-Desktop-Linux-${arch}.${ext}"
+      "artifactName": "StudyEngine-Desktop-Linux-${arch}.${ext}",
+      "maintainer": "mugishaaimekevin@gmail.com"
     }
-  }
+  },
+  "author": {
+    "name": "Mugisha Aime Kevin",
+    "email": "mugishaaimekevin@gmail.com"
+  },
+  "homepage": "https://mugisha-aime-kevin.web.app/"
 }
