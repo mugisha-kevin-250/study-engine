@@ -10,13 +10,22 @@ export async function GET(request: Request) {
   try {
     const user = await requirePracticalUser(request);
     if (!isTeacher(user, request)) return NextResponse.json({ error: "TEACHER_REQUIRED" }, { status: 403 });
+    let database = { configured: Boolean(process.env.MONGODB_URI), connected: false, databaseName: process.env.MONGODB_DATABASE || "study_engine", error: "" };
+    try {
+      const db = await practicalDb();
+      await db.command({ ping: 1 });
+      database.connected = true;
+    } catch (dbError) {
+      database.error = dbError instanceof Error ? dbError.message : "Unknown MongoDB connection error";
+      console.error("[practical-workspace] MongoDB health check failed", database.error);
+    }
     return NextResponse.json({
       gemini: {
         configured: Boolean(process.env.GEMINI_API_KEY),
         model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
         provider: "Google Gemini",
       },
-      storage: { configured: Boolean(process.env.MONGODB_URI), provider: "MongoDB Atlas + GridFS" },
+      storage: { ...database, provider: "MongoDB Atlas + GridFS" },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to read workspace status";
