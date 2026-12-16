@@ -40,10 +40,20 @@ function errorResponse(error: unknown) {
 export async function GET(request: Request) {
   try {
     const user = await requirePracticalUser(request);
-    if (!isTeacher(user, request)) throw new Error("TEACHER_REQUIRED");
-    const users = await (await practicalDb()).collection<Student>("users")
-      .find({ role: "student", status: { $ne: "deleted" } })
+    const collection = (await practicalDb()).collection<Student>("users");
+    if (!isTeacher(user, request)) {
+      const uid = new URL(request.url).searchParams.get("uid") || user.uid;
+      if (uid !== user.uid) throw new Error("TEACHER_REQUIRED");
+      const student = await collection.findOne({ uid: user.uid, role: "student", status: { $ne: "deleted" } });
+      return NextResponse.json({ user: student ? publicStudent(student) : null }, { headers: { "Cache-Control": "no-store" } });
+    }
+    const users = await collection.find({ role: "student", status: { $ne: "deleted" } })
       .sort({ createdAt: -1 }).limit(2000).toArray();
+    const requestedUid = new URL(request.url).searchParams.get("uid");
+    if (requestedUid) {
+      const selected = users.find(student => student.uid === requestedUid);
+      return NextResponse.json({ user: selected ? publicStudent(selected) : null }, { headers: { "Cache-Control": "no-store" } });
+    }
     return NextResponse.json({ users: users.map(publicStudent) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return errorResponse(error); }
 }
@@ -53,6 +63,30 @@ export async function POST(request: Request) {
     const body = await request.json();
     const action = String(body.action || "");
     const collection = (await practicalDb()).collection<Student>("users");
+
+    if (action === "record-unfocused" || action === "suspend-self") {
+      const user = await requirePracticalUser(request);
+      const uid = String(body.uid || "").trim();
+      if (user.role !== "student" || uid !== user.uid) throw new Error("AUTH_REQUIRED");
+      const reason = action === "suspend-self"
+        ? String(body.reason || "Account suspended after the active-learning focus timeout.")
+        : "Account suspended after reaching the maximum number of focus violations.";
+      if (action === "suspend-self") {
+        await collection.updateOne({ uid, role: "student" }, { $set: { status: "rejected", suspensionReason: reason, updatedAt: new Date().toISOString() } });
+        return NextResponse.json({ success: true, suspended: true });
+      }
+      const result = await collection.findOneAndUpdate(
+        { uid, role: "student" },
+        { $inc: { unfocusedCount: 1 }, $set: { updatedAt: new Date().toISOString() } },
+        { returnDocument: "after" }
+      );
+      const updated = result;
+      if (!updated) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
+      const count = Number(updated.unfocusedCount || 0);
+      const suspended = count >= 10;
+      if (suspended) await collection.updateOne({ uid, role: "student" }, { $set: { status: "rejected", suspensionReason: reason, updatedAt: new Date().toISOString() } });
+      return NextResponse.json({ success: true, suspended, unfocusedCount: count });
+    }
 
     if (action === "username-check") {
       const username = String(body.username || "").trim().toLowerCase();
