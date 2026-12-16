@@ -53,7 +53,7 @@ export function isTeacher(user: PracticalUser, request?: Request) {
   const session = readSignedCookie(request, "practical_teacher_session");
   return Boolean(session && session.uid === user.uid && session.role === "teacher");
 }
-const cookieOptions = "HttpOnly; Secure; SameSite=Strict; Path=/api/practical; Max-Age=1800";
+const cookieOptions = "HttpOnly; Secure; SameSite=Strict; Path=/api; Max-Age=43200";
 export function teacherCookie(uid: string) {
   return "practical_teacher_session=" + encodeURIComponent(signPayload({ uid, role: "teacher", exp: Date.now() + 30 * 60 * 1000 })) + "; " + cookieOptions;
 }
