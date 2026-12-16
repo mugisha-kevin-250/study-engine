@@ -17,8 +17,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows-installer:
-    runs-on: windows-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            command: npm run dist:win
+          - os: macos-latest
+            platform: macos
+            command: npm run dist:mac
+          - os: ubuntu-latest
+            platform: linux
+            command: npm run dist:linux
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,15 +48,33 @@ jobs:
           node --check main.cjs
           node --check preload.cjs
           node --check renderer/app.js
-      - name: Build Windows installer
+      - name: Build installer
         working-directory: desktop-monitor
-        run: npm run dist
-      - name: Publish installer release
+        run: ${{ matrix.command }}
+      - name: Upload platform installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: pc-monitor-${{ matrix.platform }}
+          path: desktop-monitor/dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform installers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pc-monitor-*
+          path: release-assets
+          merge-multiple: true
+      - name: Publish installers
         uses: softprops/action-gh-release@v2
         with:
           tag_name: pc-monitor-${{ github.run_number }}
           target_commitish: feature/practical-assessment-render-atlas
           name: Study Engine PC Monitor ${{ github.run_number }}
-          files: desktop-monitor/dist/StudyEnginePCMonitorSetup.exe
+          files: release-assets/*
           make_latest: true
           generate_release_notes: true
