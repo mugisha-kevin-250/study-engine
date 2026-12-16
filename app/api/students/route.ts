@@ -1,0 +1,109 @@
+import { NextResponse } from "next/server";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { practicalDb } from "@/lib/server/practical-db";
+import { isTeacher, requirePracticalUser, studentCookie } from "@/lib/server/practical-auth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type Student = {
+  uid: string; fullName: string; email: string; username: string; tradeId: string;
+  level: string; role: "student"; status: string; passwordHash: string;
+  createdAt: string; unfocusedCount?: number; suspensionReason?: string;
+  recoveryCode?: string; recoveryCodeExpiresAt?: number; resetRequested?: boolean;
+  resetRequestedAt?: string;
+};
+
+function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  return "scrypt$" + salt + "$" + scryptSync(password, salt, 64).toString("hex");
+}
+function verifyPassword(password: string, stored: string) {
+  if (!stored.startsWith("scrypt$")) return stored === password; // migrate legacy records at next successful login
+  const [, salt, hash] = stored.split("$");
+  const actual = scryptSync(password, salt, 64);
+  const expected = Buffer.from(hash, "hex");
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+function publicStudent(student: Student) {
+  const { passwordHash, recoveryCode, recoveryCodeExpiresAt, ...safe } = student;
+  return safe;
+}
+function errorResponse(error: unknown) {
+  const message = error instanceof Error ? error.message : "Unexpected server error";
+  const status = message === "AUTH_REQUIRED" ? 401 : message === "TEACHER_REQUIRED" ? 403 :
+    /Mongo|MONGODB_URI|TLS|SSL|ECONN|timeout|topology/i.test(message) ? 503 : 400;
+  console.error("[students-api]", message);
+  return NextResponse.json({ error: status === 503 ? "MongoDB is temporarily unavailable." : message }, { status });
+}
+
+export async function GET(request: Request) {
+  try {
+    const user = await requirePracticalUser(request);
+    if (!isTeacher(user, request)) throw new Error("TEACHER_REQUIRED");
+    const users = await (await practicalDb()).collection<Student>("users")
+      .find({ role: "student", status: { $ne: "deleted" } })
+      .sort({ createdAt: -1 }).limit(2000).toArray();
+    return NextResponse.json({ users: users.map(publicStudent) }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) { return errorResponse(error); }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const action = String(body.action || "");
+    const collection = (await practicalDb()).collection<Student>("users");
+
+    if (action === "register") {
+      const fullName = String(body.fullName || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const username = String(body.username || "").trim().toLowerCase();
+      const tradeId = String(body.tradeId || "").trim();
+      const level = String(body.level || "");
+      const password = String(body.password || "");
+      if (!fullName || !username || !tradeId || password.length < 6) return NextResponse.json({ error: "Please complete all required fields." }, { status: 400 });
+      if (!/^[a-z0-9._-]{3,32}$/.test(username)) return NextResponse.json({ error: "Username must be 3–32 characters and use letters, numbers, dots, dashes or underscores." }, { status: 400 });
+      if (!["Level 3", "Level 4", "Level 5"].includes(level)) return NextResponse.json({ error: "Choose a valid student level." }, { status: 400 });
+      const duplicate = await collection.findOne({ $or: [{ username }, ...(email ? [{ email }] : [])] });
+      if (duplicate) return NextResponse.json({ error: duplicate.username === username ? "Username is already taken." : "An account with this email already exists." }, { status: 409 });
+      const student: Student = { uid: "student-" + randomBytes(16).toString("hex"), fullName, email, username, tradeId, level, role: "student", status: "pending_approval", passwordHash: hashPassword(password), createdAt: new Date().toISOString(), unfocusedCount: 0, suspensionReason: "" };
+      await collection.insertOne(student);
+      await (await practicalDb()).collection("activity_logs").insertOne({ userId: student.uid, userName: fullName, userEmail: email || username + " (No Email)", userLevel: level, action: "STUDENT_REGISTER", details: "Registered account requested level " + level + " (Pending Approval)", createdAt: new Date().toISOString() });
+      return NextResponse.json({ success: true, user: publicStudent(student) }, { status: 201 });
+    }
+
+    if (action === "login") {
+      const identifier = String(body.identifier || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const student = await collection.findOne({ $or: [{ username: identifier }, { email: identifier }] });
+      if (!student || !verifyPassword(password, student.passwordHash || "")) return NextResponse.json({ error: "Incorrect username/email or password." }, { status: 401 });
+      if (student.status === "pending_approval") return NextResponse.json({ error: "Your registration is pending approval by your teacher." }, { status: 403 });
+      if (student.status === "rejected" || student.status === "deleted") return NextResponse.json({ error: student.suspensionReason || "Your account is not active. Contact your teacher." }, { status: 403 });
+      if (!String(student.passwordHash || "").startsWith("scrypt$")) await collection.updateOne({ uid: student.uid }, { $set: { passwordHash: hashPassword(password) } });
+      await (await practicalDb()).collection("activity_logs").insertOne({ userId: student.uid, userName: student.fullName, userEmail: student.email, userLevel: student.level, action: "STUDENT_LOGIN", details: "Student logged in under " + student.level, createdAt: new Date().toISOString() });
+      const response = NextResponse.json({ success: true, user: publicStudent(student) });
+      response.headers.append("Set-Cookie", studentCookie(student.uid, student.email || ""));
+      return response;
+    }
+
+    return NextResponse.json({ error: "Unsupported student action." }, { status: 400 });
+  } catch (error) { return errorResponse(error); }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const user = await requirePracticalUser(request);
+    if (!isTeacher(user, request)) throw new Error("TEACHER_REQUIRED");
+    const body = await request.json();
+    const uid = String(body.uid || "").trim();
+    const status = String(body.status || "");
+    if (!uid || !["approved", "rejected", "pending_approval"].includes(status)) return NextResponse.json({ error: "Invalid student update." }, { status: 400 });
+    const update: Record<string, unknown> = { status, updatedAt: new Date().toISOString() };
+    if (status === "approved") { update.unfocusedCount = 0; update.suspensionReason = ""; }
+    if (body.unfocusedCount !== undefined) update.unfocusedCount = Math.max(0, Number(body.unfocusedCount) || 0);
+    if (body.suspensionReason !== undefined) update.suspensionReason = String(body.suspensionReason);
+    const result = await (await practicalDb()).collection<Student>("users").updateOne({ uid, role: "student" }, { $set: update });
+    if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
+    return NextResponse.json({ success: true });
+  } catch (error) { return errorResponse(error); }
+}
