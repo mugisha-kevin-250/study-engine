@@ -79,12 +79,12 @@ export default function SiteFooter() {
             </li>
             <li>
               <a
-                href="https://foundationea.com"
+                href="https://mugisha-aime-kevin.web.app/"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center space-x-1 text-emerald-400 hover:text-emerald-300 transition-colors"
               >
-                <span>foundationea.com</span>
+                <span>Mugisha Aime Kevin.com</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
             </li>
@@ -92,17 +92,17 @@ export default function SiteFooter() {
         </div>
       </div>
 
-      {/* Big "by foundationea.com" Display Row */}
+      {/* Big "by Mugisha Aime Kevin.com" Display Row */}
       <div className="pt-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-none">
           <span className="text-[#71717A] mr-2 sm:mr-3">by</span>
           <a
-            href="https://foundationea.com"
+            href="https://mugisha-aime-kevin.web.app/"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-[#EAEAE6] hover:text-emerald-400 underline decoration-[#2E2E34] hover:decoration-emerald-400 underline-offset-8 transition-all"
           >
-            <span>foundationea.com</span>
+            <span>Mugisha Aime Kevin.com</span>
             <ArrowUpRight className="h-7 w-7 sm:h-10 sm:w-10 shrink-0" />
           </a>
         </div>
