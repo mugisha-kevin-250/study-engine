@@ -103,14 +103,20 @@ export default function CatalogPage() {
 
       if (user && user.role === "student" && user.level) {
         setActiveLevelFilter(user.level);
-        const map = await getSubtopicProgressAsync(user.uid);
-        setStudentProgressMap(map);
       }
 
-      const data = await getAllSyllabi();
+      // Load independent datasets together instead of waiting for each request in sequence.
+      const progressTask = user && user.role === "student"
+        ? getSubtopicProgressAsync(user.uid)
+        : Promise.resolve({});
+      const [progress, data, trades] = await Promise.all([
+        progressTask,
+        getAllSyllabi(),
+        getAllTrades(),
+      ]);
+      if (user && user.role === "student") setStudentProgressMap(progress);
       setSyllabi(data);
 
-      const trades = await getAllTrades();
       const tMap: Record<string, string> = {};
       trades.forEach((t) => (tMap[t.id] = t.name));
       setTradesMap(tMap);
