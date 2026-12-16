@@ -108,10 +108,11 @@ ipcMain.handle("monitor:active-app", async () => {
       name = await runCommand("osascript", ["-e", 'tell application "System Events" to get name of first application process whose frontmost is true']);
       processName = name;
     } else if (process.platform === "linux") {
-      const windowId = await runCommand("sh", ["-lc", "xprop -root _NET_ACTIVE_WINDOW 2>/dev/null | awk '{print $5}'"]);
+      const activeWindow = await runCommand("xprop", ["-root", "_NET_ACTIVE_WINDOW"]);
+      const windowId = activeWindow.match(/0x[0-9a-f]+/i)?.[0] || "";
       if (windowId && windowId !== "0x0") {
-        const pidText = await runCommand("sh", ["-lc", "xprop -id " + windowId + " _NET_WM_PID 2>/dev/null | awk -F'= ' '{print $2}'"]);
-        const pid = Number(pidText);
+        const windowInfo = await runCommand("xprop", ["-id", windowId, "_NET_WM_PID"]);
+        const pid = Number(windowInfo.match(/=\\s*(\\d+)/)?.[1] || 0);
         if (Number.isInteger(pid) && pid > 0) {
           name = await runCommand("ps", ["-p", String(pid), "-o", "comm="]);
           processName = name;
