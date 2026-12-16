@@ -1,8 +1,8 @@
 {
-  "name": "study-engine-pc-monitor",
+  "name": "study-engine-desktop",
   "version": "1.1.0",
   "private": true,
-  "description": "Cross-platform consent-based desktop companion for Study Engine practical assessments",
+  "description": "Full Study Engine desktop application with native practical assessment monitoring",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
@@ -15,26 +15,26 @@
     "electron-builder": "^26.0.12"
   },
   "build": {
-    "appId": "rw.skilltrack.studyengine.monitor",
-    "productName": "Study Engine PC Monitor",
+    "appId": "rw.skilltrack.studyengine.desktop",
+    "productName": "Study Engine Desktop",
     "asar": true,
     "directories": { "output": "dist" },
     "files": ["main.cjs", "preload.cjs", "renderer/**/*", "package.json"],
     "win": {
       "target": [{ "target": "nsis", "arch": ["x64"] }],
-      "artifactName": "StudyEnginePCMonitor-Windows-Setup.exe"
+      "artifactName": "StudyEngine-Desktop-Windows-Setup.exe"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Study Engine PC Monitor"
+      "shortcutName": "Study Engine Desktop"
     },
     "mac": {
       "category": "public.app-category.education",
       "target": [{ "target": "dmg", "arch": ["x64", "arm64"] }],
-      "artifactName": "StudyEnginePCMonitor-macOS-${arch}.dmg"
+      "artifactName": "StudyEngine-Desktop-macOS-${arch}.dmg"
     },
     "linux": {
       "category": "Education",
@@ -42,7 +42,7 @@
         { "target": "AppImage", "arch": ["x64"] },
         { "target": "deb", "arch": ["x64"] }
       ],
-      "artifactName": "StudyEnginePCMonitor-Linux-${arch}.${ext}"
+      "artifactName": "StudyEngine-Desktop-Linux-${arch}.${ext}"
     }
   }
 }
