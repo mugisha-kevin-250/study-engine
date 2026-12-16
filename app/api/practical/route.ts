@@ -121,7 +121,7 @@ export async function POST(request:Request){
     const taskId=String(body.taskId||"");if(!ObjectId.isValid(taskId))throw new Error("Invalid task");
     const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(taskId),status:"published"});if(!task)throw new Error("Task not available");
     if(task.dueAt && new Date(task.dueAt).getTime()<Date.now())throw new Error("This practical task deadline has passed.");
-    const result=await db.collection("practical_sessions").insertOne({taskId:task._id,taskTitle:task.title,studentUid:user.uid,studentEmail:user.email||"",trade:task.trade,status:"recording",monitorSource:body.monitorSource==="desktop"?"desktop":"browser",startedAt:new Date(),rulesAcknowledgedAt:new Date(),rulesSnapshot:task.rules||[],events:[],uploads:[],createdAt:new Date()});
+    const result=await db.collection("practical_sessions").insertOne({taskId:task._id,taskTitle:task.title,studentUid:user.uid,studentEmail:user.email||"",trade:task.trade,status:"recording",monitorSource:body.monitorSource==="desktop"?"desktop":"browser",monitorPlatform:["win32","darwin","linux"].includes(String(body.monitorPlatform))?String(body.monitorPlatform):null,startedAt:new Date(),rulesAcknowledgedAt:new Date(),rulesSnapshot:task.rules||[],events:[],uploads:[],createdAt:new Date()});
     return NextResponse.json({sessionId:String(result.insertedId),task});
    }
    if(body.action==="event"){
