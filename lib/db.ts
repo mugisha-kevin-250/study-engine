@@ -845,48 +845,35 @@ export async function updateUserStatus(uid: string, status: AccountStatus): Prom
   }
 }
 
+export async function clearStudentPasswordReset(uid: string): Promise<void> {
+  const response = await fetch("/api/students", { method: "POST", headers: { "Content-Type": "application/json", ...(await getStudentApiHeaders()) }, body: JSON.stringify({ action: "clear-reset", uid }) });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Could not clear password reset request.");
+}
+
+export async function generateTeacherStudentResetCode(uid: string): Promise<string> {
+  const response = await fetch("/api/students", { method: "POST", headers: { "Content-Type": "application/json", ...(await getStudentApiHeaders()) }, body: JSON.stringify({ action: "teacher-reset-code", uid }) });
+  const result = await response.json();
+  if (!response.ok || !result.code) throw new Error(result.error || "Could not generate recovery code.");
+  return String(result.code);
+}
+
 export async function resetStudentUnfocusedCount(userId: string): Promise<void> {
-  const updateData = {
-    unfocusedCount: 0,
-    suspensionReason: "",
-    status: "pending_approval" as AccountStatus,
-  };
-
-  if (isFirebaseConfigured && db) {
-    try {
-      await updateDoc(doc(db, "users", userId), updateData);
-      await setDoc(doc(db, "presence", userId), { unfocusedCount: 0 }, { merge: true });
-    } catch (e) {
-      console.warn("Firestore resetStudentUnfocusedCount error:", e);
-    }
-  }
-
+  const response = await fetch("/api/students", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...(await getStudentApiHeaders()) },
+    body: JSON.stringify({ uid: userId, status: "pending_approval", unfocusedCount: 0, suspensionReason: "" }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Could not reset student focus strikes.");
   if (typeof window !== "undefined") {
     try {
       const saved = localStorage.getItem(USERS_KEY);
-      if (saved) {
-        const users: UserProfile[] = JSON.parse(saved);
-        const idx = users.findIndex(u => u.uid === userId);
-        if (idx >= 0) {
-          users[idx].unfocusedCount = 0;
-          users[idx].suspensionReason = "";
-          users[idx].status = "pending_approval";
-          localStorage.setItem(USERS_KEY, JSON.stringify(users));
-        }
-      }
-
-      const current = getLocalCurrentUser();
-      if (current && current.uid === userId) {
-        current.unfocusedCount = 0;
-        current.suspensionReason = "";
-        current.status = "pending_approval";
-        localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(current));
-      }
-      window.dispatchEvent(new CustomEvent("syllabus_presence_updated"));
-      window.dispatchEvent(new CustomEvent("syllabus_user_profile_updated", { 
-        detail: { uid: userId, unfocusedCount: 0, status: "pending_approval" } 
-      }));
-    } catch (e) {}
+      const users: UserProfile[] = saved ? JSON.parse(saved) : [];
+      const idx = users.findIndex(u => u.uid === userId);
+      if (idx >= 0) { users[idx].unfocusedCount = 0; users[idx].suspensionReason = ""; users[idx].status = "pending_approval"; localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+      window.dispatchEvent(new CustomEvent("syllabus_user_profile_updated", { detail: { uid: userId, unfocusedCount: 0, status: "pending_approval" } }));
+    } catch {}
   }
 }
 
