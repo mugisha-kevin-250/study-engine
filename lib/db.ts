@@ -1382,75 +1382,22 @@ export function getLocalTrades(): Trade[] {
 }
 
 export async function getAllTrades(): Promise<Trade[]> {
-  let localList = getLocalTrades();
-  const initialized = typeof window !== "undefined" && localStorage.getItem(TRADES_INIT_KEY) === "true";
-
-  if (isFirebaseConfigured && db) {
+  // Academic trades are stored centrally in MongoDB so teacher, practical-exam,
+  // syllabus-builder, and catalogue screens all read the same source of truth.
+  if (typeof window !== "undefined") {
+    const response = await fetch("/api/practical/trades", { cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Could not load academic trades from MongoDB.");
+    const trades = Array.isArray(data.trades) ? data.trades as Trade[] : [];
     try {
-      const firestoreDb = db;
-      const fetchPromise = getDocs(collection(firestoreDb, "trades"));
-      const timeoutPromise = new Promise<null>((resolve) =>
-        setTimeout(() => resolve(null), 8000)
-      );
-      const snapshot = await Promise.race([fetchPromise, timeoutPromise]);
-      if (snapshot && "forEach" in snapshot) {
-        const remoteItems: Trade[] = [];
-        const staleMockDocIds: string[] = [];
-
-        snapshot.forEach((docSnap) => {
-          if (docSnap.id === "_meta") return;
-          const data = docSnap.data();
-          const resolvedId = data.id || docSnap.id;
-          if (MOCK_TRADE_IDS.has(docSnap.id) || MOCK_TRADE_IDS.has(resolvedId)) {
-            staleMockDocIds.push(docSnap.id);
-            return;
-          }
-          remoteItems.push({ ...data, id: resolvedId } as Trade);
-        });
-
-        if (staleMockDocIds.length > 0) {
-          Promise.allSettled(
-            staleMockDocIds.map((docId) => deleteDoc(doc(firestoreDb, "trades", docId)))
-          ).catch(() => {});
-        }
-
-        // Keep locally-created trades visible even when Firestore is empty,
-        // slow, or temporarily unavailable. Remote entries take precedence.
-        const merged = new Map<string, Trade>();
-        for (const item of localList) merged.set(item.id, item);
-        for (const item of remoteItems) merged.set(item.id, item);
-        // Seed only a genuinely new/empty trades collection; never mix demo
-        // defaults into an existing school's real trade catalogue.
-        if (remoteItems.length === 0 && !initialized) {
-          localList = localList.length ? localList : [...STARTER_TVET_TRADES];
-          for (const item of localList) merged.set(item.id, item);
-          await Promise.allSettled(localList.map((item) =>
-            setDoc(doc(firestoreDb, "trades", item.id), sanitizeForFirestore(item))
-          ));
-        }
-        const items = Array.from(merged.values());
-
-        if (typeof window !== "undefined") {
-          try {
-            localStorage.setItem(TRADES_KEY, JSON.stringify(items));
-            localStorage.setItem(TRADES_INIT_KEY, "true");
-          } catch (e) {}
-        }
-        return items;
-      }
-    } catch (err) {
-      console.warn("Firestore fetch trades error:", err);
+      localStorage.setItem(TRADES_KEY, JSON.stringify(trades));
+      localStorage.setItem(TRADES_INIT_KEY, "true");
+    } catch (error) {
+      console.warn("Could not cache MongoDB academic trades locally:", error);
     }
+    return trades;
   }
-
-  // Offline/new-project fallback: seed locally only once if no cloud list exists.
-  if (!initialized && localList.length === 0 && typeof window !== "undefined") {
-    localList = [...STARTER_TVET_TRADES];
-    localStorage.setItem(TRADES_KEY, JSON.stringify(localList));
-    localStorage.setItem(TRADES_INIT_KEY, "true");
-    window.dispatchEvent(new CustomEvent("syllabus_trades_updated"));
-  }
-  return localList;
+  return [];
 }
 
 export async function saveTrade(trade: Trade): Promise<Trade> {
