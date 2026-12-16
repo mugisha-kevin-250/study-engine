@@ -63,6 +63,44 @@ export async function POST(request:Request){
     const result=await db.collection("practical_tasks").insertOne(task);
     return NextResponse.json({task:{...task,_id:result.insertedId}},{status:201});
    }
+   if(body.action==="update-task"){
+    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
+    const taskId=String(body.taskId||"");
+    if(!ObjectId.isValid(taskId))throw new Error("Invalid practical examination");
+    const title=String(body.title||"").trim(),instructions=String(body.instructions||"").trim(),trade=String(body.trade||"").trim();
+    const rubric=Array.isArray(body.rubric)?body.rubric:[];
+    if(!title||!instructions||!trade||!rubric.length)throw new Error("Title, trade, instructions and at least one rubric criterion are required.");
+    const normalizedRubric=rubric.slice(0,20).map((r:{criterion?:string;points?:number})=>({criterion:String(r.criterion||"").trim().slice(0,300),points:Math.max(0,Math.min(100,Number(r.points)||0))})).filter((r:{criterion:string;points:number})=>r.criterion&&r.points>0);
+    if(!normalizedRubric.length)throw new Error("Add at least one valid marking criterion.");
+    const db=await practicalDb(),id=new ObjectId(taskId);
+    const existing=await db.collection("practical_tasks").findOne({_id:id});
+    if(!existing)throw new Error("Practical examination not found.");
+    const changed=existing.title!==title||existing.trade!==trade||existing.level!==String(body.level||"Level 4")||existing.software!==String(body.software||"Any")||existing.instructions!==instructions||JSON.stringify(existing.rubric||[])!==JSON.stringify(normalizedRubric);
+    await db.collection("practical_tasks").updateOne({_id:id},{$set:{
+      title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4").slice(0,40),
+      software:String(body.software||"Any").slice(0,180),instructions:instructions.slice(0,12000),
+      rules:Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).trim().slice(0,500)).filter(Boolean).slice(0,30):[],
+      requiredDeliverables:Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).trim().slice(0,300)).filter(Boolean).slice(0,20):[],
+      rubric:normalizedRubric,updatedAt:new Date(),
+      ...(changed?{status:"draft",aiMarkingGuide:null,aiMarkingGuideStatus:"needs-reanalysis",aiMarkingGuideApprovedBy:null,aiMarkingGuideApprovedAt:null}:{})
+    }});
+    return NextResponse.json({updated:true,requiresNewGuide:changed});
+   }
+   if(body.action==="delete-task"){
+    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
+    const taskId=String(body.taskId||"");
+    if(!ObjectId.isValid(taskId))throw new Error("Invalid practical examination");
+    const db=await practicalDb(),id=new ObjectId(taskId);
+    const task=await db.collection("practical_tasks").findOne({_id:id});
+    if(!task)throw new Error("Practical examination not found.");
+    const attempts=await db.collection("practical_sessions").countDocuments({taskId:id});
+    if(attempts>0)throw new Error("This examination already has student attempts. It cannot be permanently deleted; keep it for the student assessment record.");
+    if(task.teacherDemo?.fileId){
+      try{const bucket=await recordingsBucket();await bucket.delete(task.teacherDemo.fileId);}catch{/* retain safe deletion of task even if old demo file is already absent */}
+    }
+    await db.collection("practical_tasks").deleteOne({_id:id});
+    return NextResponse.json({deleted:true});
+   }
    if(body.action==="publish-task"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
     if(!ObjectId.isValid(String(body.taskId)))throw new Error("Invalid task");
