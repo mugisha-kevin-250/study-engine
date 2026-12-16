@@ -1380,8 +1380,8 @@ export async function getAllTrades(): Promise<Trade[]> {
         setTimeout(() => resolve(null), 8000)
       );
       const snapshot = await Promise.race([fetchPromise, timeoutPromise]);
-      if (snapshot && 'forEach' in snapshot) {
-        const items: Trade[] = [];
+      if (snapshot && "forEach" in snapshot) {
+        const remoteItems: Trade[] = [];
         const staleMockDocIds: string[] = [];
 
         snapshot.forEach((docSnap) => {
@@ -1392,15 +1392,21 @@ export async function getAllTrades(): Promise<Trade[]> {
             staleMockDocIds.push(docSnap.id);
             return;
           }
-          items.push({ ...data, id: resolvedId } as Trade);
+          remoteItems.push({ ...data, id: resolvedId } as Trade);
         });
 
-        // Clean up any legacy auto-seeded mock trades from Firestore in the background
         if (staleMockDocIds.length > 0) {
           Promise.allSettled(
             staleMockDocIds.map((docId) => deleteDoc(doc(firestoreDb, "trades", docId)))
           ).catch(() => {});
         }
+
+        // Keep locally-created trades visible even when Firestore is empty,
+        // slow, or temporarily unavailable. Remote entries take precedence.
+        const merged = new Map<string, Trade>();
+        for (const item of localList) merged.set(item.id, item);
+        for (const item of remoteItems) merged.set(item.id, item);
+        const items = Array.from(merged.values());
 
         if (typeof window !== "undefined") {
           try {
