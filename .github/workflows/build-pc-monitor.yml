@@ -1,0 +1,38 @@
+name: Build Study Engine PC Monitor
+
+on:
+  push:
+    branches:
+      - feature/practical-assessment-render-atlas
+    paths:
+      - "desktop-monitor/**"
+      - ".github/workflows/build-pc-monitor.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install desktop dependencies
+        working-directory: desktop-monitor
+        run: npm install
+      - name: Build Windows installer
+        working-directory: desktop-monitor
+        run: npm run dist
+      - name: Publish installer release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-monitor-${{ github.run_number }}
+          name: Study Engine PC Monitor ${{ github.run_number }}
+          files: desktop-monitor/dist/StudyEnginePCMonitorSetup.exe
+          make_latest: true
+          generate_release_notes: true
