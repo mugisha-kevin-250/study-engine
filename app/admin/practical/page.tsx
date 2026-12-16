@@ -120,12 +120,13 @@ export default function PracticalWorkspacePage() {
         : await send({ action: "create-task", ...payload });
       const taskId = editingId || result.task?._id;
       let uploadMessage = "";
+      let generatedGuide: any = null;
       if (video && taskId) {
         const form = new FormData(); form.append("taskId", taskId); form.append("file", video);
         const response = await fetch("/api/practical/teacher-workspace", { method: "POST", headers: await authHeaders(false), body: form });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Examination saved, but demonstration upload failed. Edit the draft and retry.");
-        setGuide(data.guide);
+        generatedGuide = data.guide;
         uploadMessage = data.guideStatus === "awaiting-teacher-approval"
           ? " Gemini analysed the demonstration. Review the marking guide before publishing."
           : " Video saved, but Gemini analysis needs attention; check the guide status.";
@@ -136,6 +137,7 @@ export default function PracticalWorkspacePage() {
       }
       setMessage((editingId ? "Examination updated." : "Examination draft saved.") + uploadMessage);
       resetForm();
+      if (generatedGuide) setGuide(generatedGuide);
       await refresh();
     } catch (e) { setMessage(e instanceof Error ? e.message : "Unable to save examination"); }
     finally { setBusy(false); }
