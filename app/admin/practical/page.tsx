@@ -66,7 +66,7 @@ export default function PracticalWorkspacePage() {
   const [exams, setExams] = useState<Exam[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [gemini, setGemini] = useState<{configured:boolean;model:string;provider:string}|null>(null);
-  const [storage, setStorage] = useState<{configured:boolean;provider:string}|null>(null);
+  const [storage, setStorage] = useState<{configured:boolean;connected?:boolean;databaseName?:string;error?:string;provider:string}|null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [guide, setGuide] = useState<any>(null);
@@ -218,7 +218,7 @@ export default function PracticalWorkspacePage() {
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-7">
       <section className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-violet-400/25 bg-violet-400/10 p-4"><div className="flex items-center gap-2 text-violet-200"><Sparkles size={18}/><b>Gemini AI service</b></div><p className="mt-2 text-sm">{gemini?.configured ? "API key detected — AI demonstration analysis and provisional marking are enabled." : "Not configured — add GEMINI_API_KEY in Render environment variables."}</p><p className="mt-1 text-xs text-slate-400">{gemini?.provider || "Google Gemini"} · {gemini?.model || "Checking model…"}</p></div>
-        <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-4"><div className="flex items-center gap-2 text-emerald-200"><CheckCircle2 size={18}/><b>Evidence storage</b></div><p className="mt-2 text-sm">{storage?.configured ? "MongoDB Atlas and GridFS are configured for examination data and recordings." : "MongoDB connection is not configured."}</p><p className="mt-1 text-xs text-slate-400">Videos, snapshots and student evidence remain in private storage.</p></div>
+        <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/10 p-4"><div className="flex items-center gap-2 text-emerald-200"><CheckCircle2 size={18}/><b>Evidence storage</b></div><p className="mt-2 text-sm">{storage?.connected ? "MongoDB Atlas connection verified successfully. Practical examinations can be saved." : storage?.configured ? "MongoDB URI exists, but Atlas connection failed. Saving practical examinations will not work until this is corrected." : "MongoDB connection is not configured."}</p>{storage?.error && <p className="mt-2 break-words text-xs text-rose-200">{storage.error}</p>}<p className="mt-1 text-xs text-slate-400">{storage?.databaseName || "study_engine"} · Videos, snapshots and student evidence remain in private storage.</p></div>
       </section>
       {message && <div className="rounded-xl border border-amber-300/20 bg-amber-300/10 p-3 text-sm text-amber-100">{message}</div>}
       <section className="rounded-3xl border border-white/10 bg-[#1a1e27] p-5 sm:p-7">
