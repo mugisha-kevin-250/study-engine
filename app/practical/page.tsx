@@ -6,7 +6,7 @@ import { getStoredSession } from "@/lib/auth";
 import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
 
 type Task = { _id: string; title: string; trade: string; level: string; software: string; instructions: string; rules?: string[]; rubric: { criterion: string; points: number }[] };
-type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[] };
+type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[] };
 
 async function requestHeaders(json = true) {
   const headers: Record<string, string> = {};
@@ -383,6 +383,7 @@ export default function PracticalAssessmentPage() {
                   <div>
                     <div className="font-medium">{session.taskTitle}</div>
                     <div className="text-xs text-[#A5A5A0]">{session.studentEmail || session._id} · {session.status} · {new Date(session.startedAt).toLocaleString()}</div>
+                    <span className="mt-1 inline-flex rounded-full border border-blue-300/20 bg-blue-300/10 px-2 py-1 text-[10px] text-blue-100">{session.monitorSource === "desktop" ? "Windows PC Monitor" : "Browser recording"}</span>
                     {session.finalScore !== undefined && <div className="text-sm text-emerald-300">Final mark: {session.finalScore}/100</div>}
                     {session.events?.length ? <details className="mt-2 text-xs text-[#A5A5A0]"><summary className="cursor-pointer">Activity timeline ({session.events.length} events)</summary><ul className="mt-2 space-y-1">{session.events.slice(-8).reverse().map((event, index) => <li key={index}>{new Date(event.at).toLocaleTimeString()} · {event.detail || event.type}</li>)}</ul></details> : null}
                     {session.uploads?.filter(file => file.kind === "evidence").map(file => <button key={file.fileId} onClick={() => downloadEvidence(session._id, file.fileId, file.filename)} className="mr-3 text-xs underline">{file.filename}</button>)}
