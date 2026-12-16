@@ -80,9 +80,9 @@ $("startMonitoring").addEventListener("click", async () => {
   const button = $("startMonitoring"); button.disabled = true; button.textContent = "Starting…";
   try {
     await window.studyMonitor.selectScreen(selectedScreen.id);
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 12 }, audio: false });
     const started = await api(API, "POST", { action: "start-session", taskId: chosenTask._id, rulesAcknowledged: true, monitorSource: "desktop" });
     sessionId = started.sessionId;
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 12 }, audio: false });
     recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm", videoBitsPerSecond: 1400000 });
     recorder.addEventListener("dataavailable", event => { if (event.data.size && sessionId) void queueUpload("recording-chunk", event.data, "desktop-recording.webm"); });
     recorder.start(10000);
