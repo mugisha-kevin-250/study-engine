@@ -492,6 +492,17 @@ export default function CatalogPage() {
                     <span className="hidden sm:inline">Teacher Portal</span>
                   </Link>
                 )}
+
+                {(currentUser || adminUser) && (
+                  <Link
+                    href="/practical"
+                    prefetch={false}
+                    className="inline-flex items-center space-x-1.5 rounded-full border border-violet-400/40 bg-violet-400/15 px-3 py-1.5 text-xs font-bold text-violet-200 hover:bg-violet-400 hover:text-[#141416] transition-all"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>Practical Exam</span>
+                  </Link>
+                )}
               </div>
             </header>
 
