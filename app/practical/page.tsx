@@ -48,20 +48,29 @@ export default function PracticalAssessmentPage() {
     try {
       const headers = await requestHeaders(false);
       const [taskResponse, sessionResponse] = await Promise.all([
-        fetch("/api/practical", { headers }),
-        fetch("/api/practical?view=sessions", { headers }),
+        fetch("/api/practical", { headers, cache: "no-store" }),
+        fetch("/api/practical?view=sessions", { headers, cache: "no-store" }),
       ]);
       if (sessionResponse.ok) {
         setTeacher(true);
         const [sessionData, teacherTaskResponse] = await Promise.all([
           sessionResponse.json(),
-          fetch("/api/practical?view=teacher-tasks", { headers }),
+          fetch("/api/practical?view=teacher-tasks", { headers, cache: "no-store" }),
         ]);
         setSessions(sessionData.sessions || []);
         if (teacherTaskResponse.ok) setTasks((await teacherTaskResponse.json()).tasks || []);
+        else setMessage("Teacher task list could not be loaded. Refresh and sign in again if the problem continues.");
       } else {
         setTeacher(false);
-        if (taskResponse.ok) setTasks((await taskResponse.json()).tasks || []);
+        if (taskResponse.ok) {
+          const data = await taskResponse.json();
+          setTasks(Array.isArray(data.tasks) ? data.tasks : []);
+          setMessage("");
+        } else {
+          const data = await taskResponse.json().catch(() => ({}));
+          setTasks([]);
+          setMessage(data.error || `Unable to load published practical exams (HTTP ${taskResponse.status}). Sign out and sign in again, then refresh.`);
+        }
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to load practical tasks");
@@ -69,6 +78,7 @@ export default function PracticalAssessmentPage() {
   }, []);
 
   useEffect(() => {
+    const refreshTimer = window.setInterval(() => { void load(); }, 15000);
     const stored = getStoredSession();
     if (stored?.uid && stored.passwordHash) {
       fetch("/api/practical", {
@@ -79,6 +89,7 @@ export default function PracticalAssessmentPage() {
         if (!response.ok) throw new Error("Student session verification failed");
       }).then(() => load()).catch(() => load());
     } else void load();
+    return () => window.clearInterval(refreshTimer);
   }, [load]);
 
   const sendEvent = useCallback(async (type: string, detail = "") => {
@@ -378,7 +389,7 @@ export default function PracticalAssessmentPage() {
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
             <section className="space-y-4">
-              <h2 className="flex items-center gap-2 text-lg font-semibold"><BookOpen size={18}/> Published practical tasks</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-lg font-semibold"><BookOpen size={18}/> Published practical tasks</h2><button type="button" onClick={() => void load()} disabled={busy} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-[#EAEAE6] disabled:opacity-40">Refresh exams</button></div>
               {tasks.length ? tasks.map(task => (
                 <article key={task._id} className="space-y-3 rounded-2xl border border-white/10 bg-white/[.035] p-5">
                   <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{task.title}</h3><span className="text-xs text-[#A5A5A0]">{task.trade} · {task.level}</span></div>
