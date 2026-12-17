@@ -482,7 +482,7 @@ export default function PracticalAssessmentPage() {
                   )}
                   {!task.teacherDemo?.filename && <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs"><FileUp size={14}/> Upload teacher screen recording (max 20 MB)<input type="file" accept="video/*" className="hidden" disabled={busy} onChange={event => uploadTeacherDemo(task._id, event.target.files?.[0])}/></label>}
                   {task.teacherDemo?.filename && task.aiMarkingGuideStatus !== "awaiting-teacher-approval" && <button disabled={busy} onClick={() => analyseTeacherDemo(task._id)} className="rounded-lg border border-blue-300/30 px-3 py-2 text-xs text-blue-200 disabled:opacity-40">Generate / retry Gemini marking guide</button>}
-                  {task.status !== "published" && <button disabled={busy || task.aiMarkingGuideStatus !== "awaiting-teacher-approval"} onClick={() => publishTask(task._id)} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">Review guide & publish</button>}
+                  {task.status !== "published" && <button disabled={busy || !task.rubric?.length} onClick={() => publishTask(task._id)} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">{task.aiMarkingGuide && task.aiMarkingGuideStatus === "awaiting-teacher-approval" ? "Approve guide & publish" : "Teacher approve & publish"}</button>}
                 </article>
               )) : <p className="text-sm text-[#A5A5A0]">No practical assessments created yet.</p>}
             </div>
