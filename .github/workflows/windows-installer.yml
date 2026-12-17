@@ -20,12 +20,11 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
+          node-version: 24
       - name: Install project dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Install desktop packaging tools
-        run: npm install --no-save electron electron-builder
+        run: npm install --no-save electron electron-builder --no-audit --no-fund
       - name: Build Windows installer
         shell: pwsh
         run: |
