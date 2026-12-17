@@ -113,9 +113,18 @@ export async function POST(request:Request){
     if(!ObjectId.isValid(String(body.taskId)))throw new Error("Invalid task");
     const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(body.taskId)});
     if(!task)throw new Error("Task not found");
-    if(!task.teacherDemo||!task.aiMarkingGuide||task.aiMarkingGuideStatus!=="awaiting-teacher-approval")throw new Error("A successful Gemini marking-guide analysis is required before publishing. Review the uploaded demonstration and retry if analysis failed.");
-    await db.collection("practical_tasks").updateOne({_id:task._id},{$set:{status:"published",aiMarkingGuideStatus:"approved",aiMarkingGuideApprovedBy:user.uid,aiMarkingGuideApprovedAt:new Date(),updatedAt:new Date()}});
-    return NextResponse.json({published:true});
+    if(!String(task.title||"").trim()||!String(task.instructions||"").trim()||!String(task.trade||"").trim()||!Array.isArray(task.rubric)||!task.rubric.length)throw new Error("Complete the task title, trade, instructions and marking rubric before publishing.");
+    // Publishing is an explicit teacher action. Gemini's draft guide is optional:
+    // a teacher may publish using the authored rubric when AI analysis is unavailable.
+    const guideApproved=Boolean(task.aiMarkingGuide)&&task.aiMarkingGuideStatus==="awaiting-teacher-approval";
+    await db.collection("practical_tasks").updateOne({_id:task._id},{$set:{
+      status:"published",
+      aiMarkingGuideStatus:guideApproved?"approved":"teacher-approved-manual",
+      aiMarkingGuideApprovedBy:user.uid,
+      aiMarkingGuideApprovedAt:new Date(),
+      updatedAt:new Date()
+    }});
+    return NextResponse.json({published:true,markingMode:guideApproved?"gemini-approved":"teacher-rubric"});
    }
    if(body.action==="start-session"){
     if(body.rulesAcknowledged!==true)throw new Error("Read and accept the examination rules before starting.");
