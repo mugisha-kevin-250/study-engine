@@ -3,6 +3,7 @@
  * uploads and student submissions are deliberately never cached.
  */
 const CACHE_NAME = "skilltrack-static-v3";
+const OFFLINE_URL = "/offline/";
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
