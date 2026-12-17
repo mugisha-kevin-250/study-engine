@@ -1,0 +1,86 @@
+{
+  "name": "skilltrack-rwanda-desktop",
+  "version": "1.2.0",
+  "private": true,
+  "description": "SkillTrack Rwanda native desktop application with practical exam monitoring",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis",
+    "dist:mac": "electron-builder --mac dmg",
+    "dist:linux": "electron-builder --linux AppImage deb"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "rw.skilltrack.studyengine.desktop",
+    "productName": "SkillTrack Rwanda",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "SkillTrack-Rwanda-Native-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SkillTrack Rwanda"
+    },
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "artifactName": "StudyEngine-Desktop-macOS-${arch}.dmg"
+    },
+    "linux": {
+      "category": "Education",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "StudyEngine-Desktop-Linux-${arch}.${ext}",
+      "maintainer": "mugishaaimekevin@gmail.com"
+    }
+  },
+  "author": {
+    "name": "Mugisha Aime Kevin",
+    "email": "mugishaaimekevin@gmail.com"
+  },
+  "homepage": "https://mugisha-aime-kevin.web.app/"
+}
