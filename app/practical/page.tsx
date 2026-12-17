@@ -5,7 +5,7 @@ import { getAuth } from "firebase/auth";
 import { getStoredSession } from "@/lib/auth";
 import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
 
-type Task = { _id: string; title: string; trade: string; level: string; software: string; instructions: string; rules?: string[]; rubric: { criterion: string; points: number }[] };
+type Task = { _id: string; title: string; trade: string; level: string; software: string; instructions: string; status?: string; teacherDemo?: { filename?: string }; aiMarkingGuideStatus?: string; rules?: string[]; rubric: { criterion: string; points: number }[] };
 type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; uploads?: { filename: string; kind: string; fileId: string }[] };
 
 async function requestHeaders(json = true) {
@@ -50,11 +50,18 @@ export default function PracticalAssessmentPage() {
         fetch("/api/practical", { headers }),
         fetch("/api/practical?view=sessions", { headers }),
       ]);
-      if (taskResponse.ok) setTasks((await taskResponse.json()).tasks || []);
       if (sessionResponse.ok) {
         setTeacher(true);
-        setSessions((await sessionResponse.json()).sessions || []);
-      } else setTeacher(false);
+        const [sessionData, teacherTaskResponse] = await Promise.all([
+          sessionResponse.json(),
+          fetch("/api/practical?view=teacher-tasks", { headers }),
+        ]);
+        setSessions(sessionData.sessions || []);
+        if (teacherTaskResponse.ok) setTasks((await teacherTaskResponse.json()).tasks || []);
+      } else {
+        setTeacher(false);
+        if (taskResponse.ok) setTasks((await taskResponse.json()).tasks || []);
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to load practical tasks");
     }
@@ -207,12 +214,50 @@ export default function PracticalAssessmentPage() {
       }).filter(item => item.criterion && item.points > 0);
       await post({
         action: "create-task", title: form.get("title"), trade: form.get("trade"), level: form.get("level"),
-        software: form.get("software"), instructions: form.get("instructions"), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split(/\r?\n/).map(value => value.trim()).filter(Boolean),
+        software: form.get("software"), instructions: form.get("instructions"), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split(/\r?\n/).map(value => value.trim()).filter(Boolean), publish: false,
       });
-      setMessage("Practical task published.");
+      setMessage("Assessment saved privately as a draft. Upload the teacher demonstration and complete its marking guide before publishing.");
       await load();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Task creation failed"); }
     finally { setBusy(false); }
+  };
+
+  const uploadTeacherDemo = async (taskId: string, file?: File) => {
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) {
+      setMessage("Teacher demonstration must be 20 MB or smaller.");
+      return;
+    }
+    setBusy(true);
+    setMessage("Uploading teacher demonstration to MongoDB GridFS...");
+    try {
+      const form = new FormData();
+      form.append("taskId", taskId);
+      form.append("file", file);
+      const response = await fetch("/api/practical/teacher-workspace", {
+        method: "POST", headers: await requestHeaders(false), body: form,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Teacher demonstration upload failed");
+      setMessage(data.guideStatus === "awaiting-teacher-approval"
+        ? "Demonstration uploaded and Gemini marking guide is ready for teacher review."
+        : "Demonstration uploaded and saved. Gemini analysis is pending or needs retry; your file is stored.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Demonstration upload failed");
+      await load();
+    } finally { setBusy(false); }
+  };
+
+  const publishTask = async (taskId: string) => {
+    setBusy(true);
+    try {
+      await post({ action: "publish-task", taskId });
+      setMessage("Assessment published. Students can now see it.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not publish assessment");
+    } finally { setBusy(false); }
   };
 
   const unlockTeacher = async () => {
@@ -362,8 +407,33 @@ export default function PracticalAssessmentPage() {
               <textarea name="instructions" required rows={5} placeholder="Task instructions and required saved output" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/>
               <textarea name="deliverables" rows={3} placeholder="Required saved files / outputs (one per line)" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/><select name="aiPolicy" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>No AI assistance permitted</option><option>AI assistance permitted with citations</option><option>AI assistance permitted for explanations only</option></select><textarea name="rubric" required rows={4} defaultValue={"Correct result and accuracy|40\nRequired workflow and steps|25\nSaved files and organization|20\nProfessional practice and explanation|15"} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2" placeholder="Criterion|Points (one per line)"/>
               <input name="dueAt" type="datetime-local" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
-              <button disabled={busy} className="rounded-lg bg-[#EAEAE6] px-4 py-3 text-sm font-semibold text-[#141416]">Publish task</button>
+              <button disabled={busy} className="rounded-lg bg-[#EAEAE6] px-4 py-3 text-sm font-semibold text-[#141416]">Save assessment as draft</button>
             </form>
+            <div className="space-y-3">
+              <h3 className="font-semibold">Your practical assessments</h3>
+              {tasks.length ? tasks.map(task => (
+                <article key={task._id} className="space-y-3 rounded-xl border border-white/10 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-medium">{task.title}</div>
+                    <span className="rounded-full border border-white/15 px-2 py-1 text-xs">{task.status || "draft"}</span>
+                  </div>
+                  <p className="text-xs text-[#A5A5A0]">{task.trade} · {task.level} · {task.software}</p>
+                  <p className="text-xs text-[#A5A5A0]">{task.teacherDemo?.filename ? `Teacher video: ${task.teacherDemo.filename}` : "Teacher demonstration not uploaded yet."}</p>
+                  <p className="text-xs text-[#A5A5A0]">Marking guide: {task.aiMarkingGuideStatus || "not generated"}</p>
+                  {!task.teacherDemo?.filename && (
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs">
+                      <FileUp size={14}/> Upload teacher screen recording (max 20 MB)
+                      <input type="file" accept="video/*" className="hidden" disabled={busy} onChange={event => uploadTeacherDemo(task._id, event.target.files?.[0])}/>
+                    </label>
+                  )}
+                  {task.status !== "published" && (
+                    <button disabled={busy || task.aiMarkingGuideStatus !== "awaiting-teacher-approval"} onClick={() => publishTask(task._id)} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">
+                      Review guide & publish
+                    </button>
+                  )}
+                </article>
+              )) : <p className="text-sm text-[#A5A5A0]">No practical assessments created yet.</p>}
+            </div>
             <div className="space-y-3">
               <h3 className="font-semibold">Student sessions</h3>
               {sessions.length ? sessions.map(session => (
