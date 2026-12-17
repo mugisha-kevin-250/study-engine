@@ -1,8 +1,8 @@
 {
   "name": "study-engine-desktop",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
-  "description": "Full Study Engine desktop application with native practical assessment monitoring",
+  "description": "SkillTrack Rwanda desktop application with native practical assessment monitoring",
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
@@ -16,7 +16,7 @@
   },
   "build": {
     "appId": "rw.skilltrack.studyengine.desktop",
-    "productName": "Study Engine Desktop",
+    "productName": "SkillTrack Rwanda Desktop",
     "asar": true,
     "directories": {
       "output": "dist"
@@ -28,6 +28,7 @@
       "package.json"
     ],
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         {
           "target": "nsis",
@@ -36,14 +37,14 @@
           ]
         }
       ],
-      "artifactName": "StudyEngine-Desktop-Windows-Setup.exe"
+      "artifactName": "SkillTrack-Rwanda-Desktop-Setup.exe"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Study Engine Desktop"
+      "shortcutName": "SkillTrack Rwanda"
     },
     "mac": {
       "category": "public.app-category.education",
@@ -56,7 +57,7 @@
           ]
         }
       ],
-      "artifactName": "StudyEngine-Desktop-macOS-${arch}.dmg"
+      "artifactName": "SkillTrack-Rwanda-Desktop-macOS-${arch}.dmg"
     },
     "linux": {
       "category": "Education",
@@ -74,7 +75,7 @@
           ]
         }
       ],
-      "artifactName": "StudyEngine-Desktop-Linux-${arch}.${ext}",
+      "artifactName": "SkillTrack-Rwanda-Desktop-Linux-${arch}.${ext}",
       "maintainer": "mugishaaimekevin@gmail.com"
     }
   },
@@ -82,5 +83,5 @@
     "name": "Mugisha Aime Kevin",
     "email": "mugishaaimekevin@gmail.com"
   },
-  "homepage": "https://mugisha-aime-kevin.web.app/"
+  "homepage": "https://study-engine-w4fq.onrender.com/"
 }
