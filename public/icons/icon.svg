@@ -1,51 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title">
+  <title id="title">SkillTrack Rwanda Study Engine</title>
   <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0F172A" />
-      <stop offset="50%" stop-color="#0B0F19" />
-      <stop offset="100%" stop-color="#020617" />
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#123B82"/>
+      <stop offset="1" stop-color="#061B3F"/>
     </linearGradient>
-    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#22D3EE" />
-      <stop offset="100%" stop-color="#0891B2" />
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#0759D6"/>
     </linearGradient>
-    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FACC15" />
-      <stop offset="100%" stop-color="#CA8A04" />
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE36E"/>
+      <stop offset="1" stop-color="#F5A900"/>
     </linearGradient>
-    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="12" result="blur" />
-      <feComposite in="SourceGraphic" in2="blur" operator="over" />
-    </filter>
   </defs>
-
-  <!-- Background rounded squircle -->
-  <rect width="512" height="512" rx="128" fill="url(#bgGrad)" />
-  <rect width="504" height="504" x="4" y="4" rx="124" fill="none" stroke="#334155" stroke-width="4" stroke-opacity="0.6" />
-
-  <!-- Outer ambient glow ring -->
-  <circle cx="256" cy="256" r="160" fill="none" stroke="url(#cyanGrad)" stroke-width="3" opacity="0.25" />
-
-  <!-- Digital Syllabus Book & Code Icon -->
-  <g transform="translate(96, 96)">
-    <!-- Book Left Page -->
-    <path d="M 160 80 Q 80 70 20 90 L 20 260 Q 80 240 160 250 Z" 
-          fill="url(#cyanGrad)" opacity="0.9" />
-    <!-- Book Right Page -->
-    <path d="M 160 80 Q 240 70 300 90 L 300 260 Q 240 240 160 250 Z" 
-          fill="url(#cyanGrad)" opacity="0.75" />
-    <!-- Center Spine -->
-    <line x1="160" y1="75" x2="160" y2="255" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
-
-    <!-- Code Brackets Overlay <> in Gold -->
-    <path d="M 110 135 L 75 170 L 110 205" 
-          fill="none" stroke="url(#goldGrad)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" />
-    <path d="M 210 135 L 245 170 L 210 205" 
-          fill="none" stroke="url(#goldGrad)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" />
-    <line x1="175" y1="135" x2="145" y2="205" 
-          stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" />
-  </g>
-
-  <!-- Level 5 Accent Dot -->
-  <circle cx="256" cy="400" r="10" fill="#10B981" />
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <path d="M70 112 Q256 34 442 112" fill="none" stroke="#60A5FA" stroke-width="8" opacity=".25"/>
+  <circle cx="388" cy="112" r="34" fill="url(#gold)"/>
+  <path d="M388 58v-19M388 185v-19M334 112h-19M461 112h-19M350 74l-14-14M440 164l-14-14M426 74l14-14M336 164l14-14" stroke="#FCD34D" stroke-width="8" stroke-linecap="round"/>
+  <path d="M256 92 78 164l178 72 178-72-178-72Z" fill="#F8FAFC" stroke="#93C5FD" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M150 194v67c0 30 47 51 106 51s106-21 106-51v-67l-106 44-106-44Z" fill="#0B2B62"/>
+  <path d="M256 236v75" stroke="#FCD34D" stroke-width="9" stroke-linecap="round"/>
+  <path d="M256 268c-49-31-108-35-150-13v119c48-18 101-12 150 23 49-35 102-41 150-23V255c-42-22-101-18-150 13Z" fill="#F8FAFC" stroke="#BFDBFE" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M256 269v128" stroke="#0B2B62" stroke-width="10" stroke-linecap="round"/>
+  <path d="M134 286c32-8 69-3 99 13M378 286c-32-8-69-3-99 13" fill="none" stroke="#38BDF8" stroke-width="10" stroke-linecap="round"/>
+  <path d="m256 305 13 27 30 4-22 21 6 30-27-15-27 15 6-30-22-21 30-4 13-27Z" fill="url(#gold)"/>
+  <path d="M104 426c80 42 224 42 304 0" fill="none" stroke="url(#blue)" stroke-width="15" stroke-linecap="round"/>
+  <path d="M150 451h212" stroke="#FCD34D" stroke-width="7" stroke-linecap="round"/>
 </svg>
