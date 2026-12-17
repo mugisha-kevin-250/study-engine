@@ -2,9 +2,7 @@
  * Cache static assets only. Authenticated routes, API responses, exam attempts,
  * uploads and student submissions are deliberately never cached.
  */
-const CACHE_NAME = "skilltrack-static-v2";
-const OFFLINE_URL = "/offline/";
-
+const CACHE_NAME = "skilltrack-static-v3";
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
