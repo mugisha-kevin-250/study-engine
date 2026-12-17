@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none';">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SkillTrack Rwanda Desktop</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="top"><div class="brand"><div class="mark">SE</div><div><strong>SkillTrack Rwanda</strong><small>SKILLTRACK RWANDA · WINDOWS / macOS / LINUX</small></div></div><span id="connection" class="pill">Not connected</span></header>
+    <section id="loginPanel" class="panel login">
+      <div class="eyebrow">PRACTICAL EXAM COMPANION</div><h1>Sign in to your student account</h1>
+      <p>Use the same username or email and password you use on Study Engine. Your password is sent securely for verification and is not saved by this app.</p>
+      <form id="loginForm">
+        <label>Username or email<input id="identifier" autocomplete="username" required maxlength="254"></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <button class="primary" id="loginButton">Sign in</button>
+      </form>
+      <p class="muted">This companion records only during an exam after you review the notice and explicitly start monitoring.</p>
+    </section>
+    <section id="tasksPanel" class="hidden">
+      <div class="welcome"><div><div class="eyebrow">STUDENT WORKSPACE</div><h1 id="studentName">Your practical tasks</h1><p>Choose a published assessment to continue.</p></div><button class="quiet" id="logoutButton">Sign out</button></div>
+      <div id="taskList" class="task-list"></div>
+    </section>
+    <section id="consentPanel" class="panel hidden">
+      <div class="eyebrow">EXAMINATION CONSENT</div><h1 id="examTitle">Practical examination</h1><p id="examInstructions"></p>
+      <div id="examRules" class="notice"><strong>Teacher examination rules</strong><ul id="rulesList"></ul></div>
+      <div class="notice"><strong>What will be collected</strong><ul><li>Entire-screen recording while the exam is active.</li><li>Frequent periodic screenshots and foreground application process names.</li><li>Application focus changes and monitoring interruptions, where supported by your operating system.</li><li>Recording start/stop and connectivity events.</li><li>Files you choose to submit.</li></ul><p>Recording is visible and limited to this exam session. Passwords, keystrokes, clipboard contents, window text, webcam and microphone are not collected. Application detection is best-effort and depends on operating-system permissions and desktop environment. Alerts are review signals, not proof of misconduct or automatic penalties.</p></div>
+      <label class="check"><input id="consentCheck" type="checkbox"> I understand and consent to screen recording and activity evidence for this practical examination.</label>
+      <div class="actions"><button class="quiet" id="backTasks">Back</button><button class="primary" id="continueScreens" disabled>Continue to screen selection</button></div>
+    </section>
+    <section id="screenPanel" class="panel hidden">
+      <div class="eyebrow">SELECT YOUR DISPLAY</div><h1>Choose the entire screen</h1><p>Choose the full desktop display that contains the apps you will use (Sage, QuickBooks, Excel, VS Code, etc.). Do not choose a single application window.</p>
+      <div id="screenList" class="screen-list"></div>
+      <div class="actions"><button class="quiet" id="backConsent">Back</button><button class="primary" id="startMonitoring" disabled>Start monitoring</button></div>
+    </section>
+    <section id="activePanel" class="panel hidden">
+      <div class="live"><span class="live-dot"></span> MONITORING ACTIVE <span id="timer">00:00</span></div>
+      <h1 id="activeTitle">Practical assessment</h1><p>Keep this application running and screen sharing active until you submit. You may minimize it while using your desktop applications.</p>
+      <div class="stats"><div><small>Recording</small><strong id="recordStatus">Starting…</strong></div><div><small>Active application</small><strong id="activeApplication">Detecting…</strong></div><div><small>Uploaded segments</small><strong id="segmentCount">0</strong></div></div>
+      <div id="uploadNotice" class="notice">Recording is uploaded in short segments. If the connection drops, pending segments will be retried while this app remains open.</div>
+      <label class="file-label">Add your completed work<input id="evidenceFile" type="file"></label>
+      <div class="actions"><button class="danger" id="submitExam">Stop recording & submit</button></div>
+    </section>
+    <section id="donePanel" class="panel hidden">
+      <div class="success-mark">✓</div><h1>Submission received</h1><p>Your teacher can now review the recording, screenshots and submitted files in the Study Engine practical workspace.</p><button class="primary" id="backHome">Return to tasks</button>
+    </section>
+    <div id="message" role="status" aria-live="polite"></div>
+    <footer>SkillTrack Rwanda Desktop · Consent-based practical assessment · <a id="websiteLink" href="#">Mugisha Aime Kevin.com</a></footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
