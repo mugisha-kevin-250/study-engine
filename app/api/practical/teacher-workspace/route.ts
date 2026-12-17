@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
 import { isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
 
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       gemini: {
         configured: Boolean(process.env.GEMINI_API_KEY),
-        model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+        model: practicalGeminiModelName(),
         provider: "Google Gemini",
       },
       storage: { ...database, provider: "MongoDB Atlas + GridFS" },
