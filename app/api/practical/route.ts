@@ -62,7 +62,7 @@ export async function POST(request:Request){
      requiredDeliverables:Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).slice(0,300)).filter(Boolean).slice(0,20):[],
      rules:Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).slice(0,500)).filter(Boolean).slice(0,30):[],
      aiPolicy:String(body.aiPolicy||"No AI assistance permitted during this assessment.").slice(0,1000),
-     status:body.publish===false?"draft":"published",createdBy:user.uid,createdAt:new Date(),updatedAt:new Date()};
+     status:"draft",createdBy:user.uid,createdAt:new Date(),updatedAt:new Date()};
     if(!task.rubric.length)throw new Error("Rubric needs at least one valid criterion");
     const result=await db.collection("practical_tasks").insertOne(task);
     return NextResponse.json({task:{...task,_id:result.insertedId}},{status:201});
