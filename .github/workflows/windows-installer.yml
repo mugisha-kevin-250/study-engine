@@ -1,0 +1,39 @@
+name: Build Study Engine Windows Installer
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "electron/**"
+      - ".github/workflows/windows-installer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install project dependencies
+        run: npm ci
+      - name: Install desktop packaging tools
+        run: npm install --no-save electron electron-builder
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          npx electron-builder --win nsis --x64 --publish never --config.extraMetadata.main=electron/main.cjs --config.appId=com.skilltrackrwanda.studyengine --config.productName="Study Engine" --config.directories.output=dist-installer --config.files="electron/main.cjs"
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Study-Engine-Windows-Installer
+          path: dist-installer/*.exe
+          if-no-files-found: error
+          retention-days: 14
