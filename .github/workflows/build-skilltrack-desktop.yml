@@ -41,7 +41,7 @@ jobs:
         run: |
           npm install --no-save png-to-ico --no-audit --no-fund
           New-Item -ItemType Directory -Force -Path build | Out-Null
-          node -e "require('png-to-ico')(['../public/icons/icon-512.png']).then((buffer) => require('node:fs').writeFileSync('build/icon.ico', buffer)).catch((error) => { console.error(error); process.exit(1); })"
+          node -e "const mod = require('png-to-ico'); const convert = mod.default || mod; convert(['../public/icons/icon-512.png']).then((buffer) => require('node:fs').writeFileSync('build/icon.ico', buffer)).catch((error) => { console.error(error); process.exit(1); })"
           if (!(Test-Path "build/icon.ico") -or (Get-Item "build/icon.ico").Length -lt 1000) {
             throw "Windows icon generation failed."
           }
