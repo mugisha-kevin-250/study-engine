@@ -31,6 +31,10 @@ jobs:
           cache: npm
           cache-dependency-path: desktop-monitor/package.json
 
+      - name: Install desktop dependencies
+        working-directory: desktop-monitor
+        run: npm install --no-audit --no-fund
+
       - name: Create Windows application icon from current SkillTrack logo
         working-directory: desktop-monitor
         shell: pwsh
@@ -41,10 +45,6 @@ jobs:
           if (!(Test-Path "build/icon.ico") -or (Get-Item "build/icon.ico").Length -lt 1000) {
             throw "Windows icon generation failed."
           }
-
-      - name: Install desktop dependencies
-        working-directory: desktop-monitor
-        run: npm install --no-audit --no-fund
 
       - name: Validate native application
         working-directory: desktop-monitor
