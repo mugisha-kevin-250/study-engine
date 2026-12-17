@@ -5,7 +5,7 @@ import { getAuth } from "firebase/auth";
 import { getStoredSession } from "@/lib/auth";
 import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
 
-type Task = { _id: string; title: string; trade: string; level: string; software: string; instructions: string; status?: string; teacherDemo?: { filename?: string }; aiMarkingGuideStatus?: string; rules?: string[]; rubric: { criterion: string; points: number }[] };
+type Task = { _id: string; title: string; trade: string; level: string; software: string; instructions: string; status?: string; teacherDemo?: { filename?: string }; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
 type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[] };
 
 async function requestHeaders(json = true) {
@@ -38,6 +38,7 @@ export default function PracticalAssessmentPage() {
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [recording, setRecording] = useState(false);
   const [assessment, setAssessment] = useState<any>(null);
+  const [geminiStatus, setGeminiStatus] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
   const snapshotTimer = useRef<number | null>(null);
   const screenRef = useRef<MediaStream | null>(null);
@@ -257,6 +258,19 @@ export default function PracticalAssessmentPage() {
     } finally { setBusy(false); }
   };
 
+  const testGemini = async () => {
+    setBusy(true);
+    setGeminiStatus("Testing the configured Gemini API key and model...");
+    try {
+      const response = await fetch("/api/practical/teacher-workspace/test-gemini", { method: "POST", headers: await requestHeaders(), body: JSON.stringify({}) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Gemini test failed");
+      setGeminiStatus(`SUCCESS · ${data.provider} · ${data.model} · Valid JSON response received.`);
+    } catch (error) {
+      setGeminiStatus(`FAILED · ${error instanceof Error ? error.message : "Gemini test failed"}`);
+    } finally { setBusy(false); }
+  };
+
   const publishTask = async (taskId: string) => {
     setBusy(true);
     try {
@@ -423,7 +437,11 @@ export default function PracticalAssessmentPage() {
 
         {teacher && (
           <section className="space-y-4">
-            <h2 className="flex items-center gap-2 text-lg font-semibold"><Activity size={18}/> Teacher workspace</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-lg font-semibold"><Activity size={18}/> Teacher workspace</h2>
+              <button type="button" disabled={busy} onClick={testGemini} className="rounded-lg border border-blue-300/30 px-3 py-2 text-xs text-blue-100 disabled:opacity-40">Test Gemini connection</button>
+            </div>
+            {geminiStatus && <p className={`rounded-lg border p-3 text-xs ${geminiStatus.startsWith("SUCCESS") ? "border-emerald-400/30 text-emerald-200" : geminiStatus.startsWith("FAILED") ? "border-red-400/30 text-red-200" : "border-blue-300/20 text-blue-100"}`}>{geminiStatus}</p>}
             <form action={createTask} className="grid gap-3 rounded-2xl border border-white/10 bg-white/[.035] p-5 md:grid-cols-2">
               <h3 className="flex items-center gap-2 font-semibold md:col-span-2"><Plus size={17}/> Create practical task</h3>
               <input name="title" required placeholder="Task title" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
@@ -443,6 +461,25 @@ export default function PracticalAssessmentPage() {
                   <p className="text-xs text-[#A5A5A0]">{task.trade} · {task.level} · {task.software}</p>
                   <p className="text-xs text-[#A5A5A0]">{task.teacherDemo?.filename ? `Teacher video: ${task.teacherDemo.filename}` : "Teacher demonstration not uploaded yet."}</p>
                   <p className="text-xs text-[#A5A5A0]">Marking guide: {task.aiMarkingGuideStatus || "not generated"}</p>
+                  {task.aiMarkingGuide && (
+                    <details className="rounded-lg border border-blue-300/20 bg-blue-300/5 p-3 text-xs" open>
+                      <summary className="cursor-pointer font-semibold text-blue-100">Review Gemini marking guide</summary>
+                      <p className="mt-3 whitespace-pre-wrap">{task.aiMarkingGuide.summary || "No summary returned."}</p>
+                      {Array.isArray(task.aiMarkingGuide.checkpoints) && <div className="mt-3 space-y-2">
+                        <p className="font-semibold">Expected steps and marking checkpoints</p>
+                        {task.aiMarkingGuide.checkpoints.map((item: any, index: number) => <div key={index} className="rounded-md border border-white/10 p-2">
+                          <p className="font-medium">{item.step || `Step ${index + 1}`} · {item.points ?? 0} points</p>
+                          <p className="mt-1">{item.expectedAction}</p>
+                          <p className="mt-1 text-[#A5A5A0]">Evidence: {item.visibleEvidence}</p>
+                          {item.commonMistakes && <p className="mt-1 text-amber-200">Common mistakes: {Array.isArray(item.commonMistakes) ? item.commonMistakes.join(", ") : item.commonMistakes}</p>}
+                        </div>)}
+                      </div>}
+                      {Array.isArray(task.aiMarkingGuide.deliverables) && <p className="mt-3"><b>Deliverables:</b> {task.aiMarkingGuide.deliverables.join(" · ")}</p>}
+                      {Array.isArray(task.aiMarkingGuide.markingNotes) && <p className="mt-2"><b>Marking notes:</b> {task.aiMarkingGuide.markingNotes.join(" · ")}</p>}
+                      {Array.isArray(task.aiMarkingGuide.limitations) && <p className="mt-2 text-amber-200"><b>Limitations:</b> {task.aiMarkingGuide.limitations.join(" · ")}</p>}
+                      {task.aiMarkingGuide.raw && <pre className="mt-2 whitespace-pre-wrap break-words">{task.aiMarkingGuide.raw}</pre>}
+                    </details>
+                  )}
                   {!task.teacherDemo?.filename && <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs"><FileUp size={14}/> Upload teacher screen recording (max 20 MB)<input type="file" accept="video/*" className="hidden" disabled={busy} onChange={event => uploadTeacherDemo(task._id, event.target.files?.[0])}/></label>}
                   {task.teacherDemo?.filename && task.aiMarkingGuideStatus !== "awaiting-teacher-approval" && <button disabled={busy} onClick={() => analyseTeacherDemo(task._id)} className="rounded-lg border border-blue-300/30 px-3 py-2 text-xs text-blue-200 disabled:opacity-40">Generate / retry Gemini marking guide</button>}
                   {task.status !== "published" && <button disabled={busy || task.aiMarkingGuideStatus !== "awaiting-teacher-approval"} onClick={() => publishTask(task._id)} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">Review guide & publish</button>}
