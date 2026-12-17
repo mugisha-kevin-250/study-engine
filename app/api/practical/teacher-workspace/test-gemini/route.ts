@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
 
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
     if (!isTeacher(user, request)) return NextResponse.json({ error: "TEACHER_REQUIRED" }, { status: 403 });
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return NextResponse.json({ ok: false, error: "GEMINI_API_KEY is missing on Render." }, { status: 503 });
-    const modelName = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    const modelName = practicalGeminiModelName();
     const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
       model: modelName,
       generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
