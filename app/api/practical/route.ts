@@ -31,7 +31,7 @@ export async function GET(request:Request){
   }
   // Accept legacy capitalization/whitespace variants so an already
   // published exam is not hidden by inconsistent historical status values.
-  const tasks=await db.collection("practical_tasks").find({status:{ $regex:/^\\s*published\\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
+  const tasks=await db.collection("practical_tasks").find({status:{ $regex:/^\s*published\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
   return NextResponse.json({tasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
  }catch(error){return fail(error);}
 }
