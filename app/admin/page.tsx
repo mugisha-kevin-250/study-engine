@@ -491,6 +491,15 @@ export default function AdminDashboardPage() {
           <RestrictionsControl adminUser={adminUser} compact={true} />
 
           <Link
+            href="/admin/practical"
+            title="Open Practical Examination Workspace"
+            className="inline-flex items-center space-x-1.5 rounded-full border border-violet-300/30 bg-violet-400/10 p-2 sm:px-3 sm:py-2 text-xs font-bold text-violet-100 hover:bg-violet-400/20 transition-all shrink-0"
+          >
+            <Sparkles className="h-4 w-4" />
+            <span className="hidden sm:inline">Practical Exams</span>
+          </Link>
+
+          <Link
             href="/admin/builder"
             title="Create New Syllabus"
             className="inline-flex items-center space-x-1.5 rounded-full bg-emerald-500 p-2 sm:px-4 sm:py-2 text-xs font-bold text-[#141416] hover:bg-emerald-400 transition-all shadow-sm shrink-0"
