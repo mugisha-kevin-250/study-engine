@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
 import { isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
 
@@ -59,38 +58,22 @@ export async function POST(request: Request) {
       upload.end(bytes);
     });
 
-    let guide: unknown = null;
-    let guideStatus = "pending-ai-review";
-    if (process.env.GEMINI_API_KEY) {
-      try {
-        const model = new GoogleGenerativeAI(process.env.GEMINI_API_KEY)
-          .getGenerativeModel({ model: process.env.GEMINI_MODEL || "gemini-2.5-flash" });
-        const result = await model.generateContent([
-          { text: `You are an expert Rwanda TVET practical-exam assessor. Analyse this teacher's demonstration recording as the official reference for the task below. Produce valid JSON only with: summary (string), checkpoints (array of objects with step, expectedAction, visibleEvidence, points, commonMistakes), deliverables (array of strings), markingNotes (array of strings), limitations (array of strings). Do not invent screen actions that are not visible. If parts are unclear, explicitly say so. Distribute the rubric points across checkpoints without exceeding the rubric total. This guide is a draft and requires teacher approval before it is used for marking.\nTASK: ${task.title}\nTRADE: ${task.trade}\nLEVEL: ${task.level}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRULES: ${JSON.stringify(task.rules || [])}\nRUBRIC: ${JSON.stringify(task.rubric || [])}\nREQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables || [])}` },
-          { inlineData: { mimeType: file.type, data: bytes.toString("base64") } },
-        ]);
-        const raw = result.response.text().replace(/^```json\s*/i, "").replace(/\s*```$/, "");
-        try { guide = JSON.parse(raw); } catch { guide = { raw, needsTeacherReview: true }; }
-        guideStatus = "awaiting-teacher-approval";
-      } catch (error) {
-        guide = { error: error instanceof Error ? error.message : "Gemini could not analyse this video", needsTeacherReview: true };
-        guideStatus = "uploaded-ai-analysis-failed";
-      }
-    } else {
-      guide = { error: "GEMINI_API_KEY is not configured. The video is safely stored; add the key to enable AI guide generation.", needsTeacherReview: true };
-    }
     await db.collection("practical_tasks").updateOne({ _id: task._id }, {
       $set: {
         teacherDemo: { fileId: upload.id, filename, size: file.size, contentType: file.type, uploadedAt: new Date(), uploadedBy: user.uid },
-        aiMarkingGuide: guide,
-        aiMarkingGuideStatus: guideStatus,
+        aiMarkingGuide: null,
+        aiMarkingGuideStatus: "pending-ai-review",
         updatedAt: new Date(),
       },
     });
-    return NextResponse.json({ uploaded: true, guide, guideStatus, aiConfigured: Boolean(process.env.GEMINI_API_KEY) });
+    // Persist the GridFS file reference before any slow AI request. Upload success
+    // must not depend on Gemini finishing inside a short HTTP request window.
+    return NextResponse.json({ uploaded: true, guideStatus: "pending-ai-review", aiConfigured: Boolean(process.env.GEMINI_API_KEY) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Demonstration upload failed";
-    const status = message === "AUTH_REQUIRED" ? 401 : message === "TEACHER_REQUIRED" ? 403 : 400;
-    return NextResponse.json({ error: message }, { status });
+    const databaseFailure = /Mongo|TLS|SSL|ECONN|ETIMEDOUT|server selection|topology|connection/i.test(message);
+    const status = message === "AUTH_REQUIRED" ? 401 : message === "TEACHER_REQUIRED" ? 403 : databaseFailure ? 503 : 400;
+    console.error("[practical-teacher-upload] failed", { message, status });
+    return NextResponse.json({ error: databaseFailure ? "MongoDB/Atlas storage is unavailable. Check Render MONGODB_URI, database user credentials and Atlas Network Access. " + message : message }, { status });
   }
 }
