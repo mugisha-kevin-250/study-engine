@@ -249,6 +249,23 @@ export default function PracticalAssessmentPage() {
     } finally { setBusy(false); }
   };
 
+  const analyseTeacherDemo = async (taskId: string) => {
+    setBusy(true);
+    setMessage("Gemini is analysing the saved teacher demonstration. The uploaded file is already stored in MongoDB.");
+    try {
+      const response = await fetch("/api/practical/teacher-workspace/analyze", {
+        method: "POST", headers: await requestHeaders(), body: JSON.stringify({ taskId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Gemini analysis failed");
+      setMessage("Gemini marking guide generated. Review it before publishing this assessment.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Gemini analysis failed. The uploaded video remains saved; retry analysis.");
+      await load();
+    } finally { setBusy(false); }
+  };
+
   const publishTask = async (taskId: string) => {
     setBusy(true);
     try {
@@ -420,6 +437,9 @@ export default function PracticalAssessmentPage() {
                   <p className="text-xs text-[#A5A5A0]">{task.trade} · {task.level} · {task.software}</p>
                   <p className="text-xs text-[#A5A5A0]">{task.teacherDemo?.filename ? `Teacher video: ${task.teacherDemo.filename}` : "Teacher demonstration not uploaded yet."}</p>
                   <p className="text-xs text-[#A5A5A0]">Marking guide: {task.aiMarkingGuideStatus || "not generated"}</p>
+                  {task.teacherDemo?.filename && task.aiMarkingGuideStatus !== "awaiting-teacher-approval" && (
+                    <button disabled={busy} onClick={() => analyseTeacherDemo(task._id)} className="rounded-lg border border-blue-300/30 px-3 py-2 text-xs text-blue-200 disabled:opacity-40">Generate / retry Gemini marking guide</button>
+                  )}
                   {!task.teacherDemo?.filename && (
                     <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs">
                       <FileUp size={14}/> Upload teacher screen recording (max 20 MB)
