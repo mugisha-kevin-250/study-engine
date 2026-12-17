@@ -88,7 +88,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
         className="fixed bottom-4 right-4 z-[80] inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#141416] shadow-xl hover:bg-white/90"
         aria-label="Download SkillTrack Rwanda desktop installer"
       >
-        <Download className="h-4 w-4" /> Download Desktop App
+        <Download className="h-4 w-4" /> Download Installer
       </a>
       {updateWorker && (
         <div role="status" className="fixed bottom-4 right-4 z-[100] flex max-w-sm items-center gap-3 rounded-xl border border-white/15 bg-[#1C1C1F] p-3 text-sm text-white shadow-2xl">
