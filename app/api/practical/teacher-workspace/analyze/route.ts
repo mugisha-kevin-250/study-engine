@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
 import { isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     for await (const chunk of stream) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     const bytes = Buffer.concat(chunks);
     const mimeType = task.teacherDemo.contentType || "video/webm";
-    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: process.env.GEMINI_MODEL || "gemini-2.5-flash", generationConfig: { responseMimeType: "application/json", temperature: 0.1 } });
+    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: practicalGeminiModelName(), generationConfig: { responseMimeType: "application/json", temperature: 0.1 } });
     const result = await model.generateContent([
       { text: `You are an expert Rwanda TVET practical-exam assessor. Analyse this teacher's demonstration recording as the official reference for the task below. Produce valid JSON only with: summary (string), checkpoints (array of objects with step, expectedAction, visibleEvidence, points, commonMistakes), deliverables (array of strings), markingNotes (array of strings), limitations (array of strings). Do not invent screen actions that are not visible. If parts are unclear, explicitly say so. Distribute the rubric points across checkpoints without exceeding the rubric total. This guide is a draft and requires teacher approval before it is used for marking.\\nTASK: ${task.title}\\nTRADE: ${task.trade}\\nLEVEL: ${task.level}\\nSOFTWARE: ${task.software}\\nINSTRUCTIONS: ${task.instructions}\\nRULES: ${JSON.stringify(task.rules || [])}\\nRUBRIC: ${JSON.stringify(task.rubric || [])}\\nREQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables || [])}` },
       { inlineData: { mimeType, data: bytes.toString("base64") } },
