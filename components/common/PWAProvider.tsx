@@ -82,11 +82,14 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
           <button type="button" aria-label="Dismiss offline notice" onClick={() => setOfflineDismissed(true)} className="rounded-lg p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
         </div>
       )}
-      {installPrompt && (
-        <button type="button" onClick={promptInstall} className="fixed bottom-4 right-4 z-[80] inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#141416] shadow-xl hover:bg-white/90">
-          <Download className="h-4 w-4" /> Install SkillTrack
-        </button>
-      )}
+      <a
+        href="https://github.com/mugisha-kevin-250/study-engine/releases/download/skilltrack-desktop-50025324203/SkillTrack-Rwanda-Desktop-Setup.exe"
+        download
+        className="fixed bottom-4 right-4 z-[80] inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#141416] shadow-xl hover:bg-white/90"
+        aria-label="Download SkillTrack Rwanda desktop installer"
+      >
+        <Download className="h-4 w-4" /> Download Desktop App
+      </a>
       {updateWorker && (
         <div role="status" className="fixed bottom-4 right-4 z-[100] flex max-w-sm items-center gap-3 rounded-xl border border-white/15 bg-[#1C1C1F] p-3 text-sm text-white shadow-2xl">
           <RefreshCw className="h-5 w-5 shrink-0 text-emerald-300" />
