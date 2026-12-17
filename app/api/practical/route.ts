@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { extractPracticalEvidence, extractPracticalScreenshots } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
@@ -147,7 +148,7 @@ export async function POST(request:Request){
     const evidence=await extractPracticalEvidence(session.uploads||[]);
     const visualParts=await extractPracticalScreenshots(session.uploads||[]);
     const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("GEMINI_API_KEY is not configured");
-    const model=new GoogleGenerativeAI(key).getGenerativeModel({model:process.env.GEMINI_MODEL||"gemini-2.5-flash"});
+    const model=new GoogleGenerativeAI(key).getGenerativeModel({model:practicalGeminiModelName()});
     const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Use only supplied evidence; do not invent actions or claim to have watched a video. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name. Apply this teacher AI policy: ${task.aiPolicy||"No AI assistance permitted during this assessment."} Teacher approval is required.\nTASK: ${task.title}\nTRADE: ${task.trade}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRUBRIC: ${JSON.stringify(task.rubric)}\nTEACHER DEMONSTRATION MARKING GUIDE: ${JSON.stringify(task.aiMarkingGuide||{})}\nEVENTS: ${JSON.stringify(session.events||[])}\nSUBMISSION: ${session.submissionNote||""}\nEXTRACTED EVIDENCE: ${JSON.stringify(evidence)}\nREQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}\nReview the attached periodic screen snapshots as visual evidence of the student workflow and visible applications; they are samples, not continuous observation. Compare extracted file contents against each required deliverable and rubric criterion. Missing required outputs should lose relevant marks. For Sage/QuickBooks proprietary files or PDFs not extracted, require teacher inspection of the recording and exported report before final marks.`;
     const generated=await model.generateContent([{text:prompt},...visualParts]),raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
     let assessment:unknown;try{assessment=JSON.parse(raw);}catch{assessment={raw,needsTeacherReview:true};}
