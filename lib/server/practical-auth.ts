@@ -41,7 +41,19 @@ function readSignedCookie(request: Request, name: string): { uid: string; email?
 export async function requirePracticalUser(request: Request): Promise<PracticalUser> {
   const header = request.headers.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  if (token) return await adminAuth().verifyIdToken(token) as PracticalUser;
+  if (token) {
+    try {
+      return await adminAuth().verifyIdToken(token) as PracticalUser;
+    } catch (tokenError) {
+      // A stale Firebase token must not block a student who already has a
+      // valid, signed Mongo-backed practical-session cookie.
+      const session = readSignedCookie(request, "practical_student_session");
+      if (session?.role === "student") {
+        return { uid: session.uid, email: session.email || "", role: "student" } as PracticalUser;
+      }
+      throw tokenError;
+    }
+  }
   const session = readSignedCookie(request, "practical_student_session");
   if (!session || session.role !== "student") throw new Error("AUTH_REQUIRED");
   return { uid: session.uid, email: session.email || "", role: "student" } as PracticalUser;
