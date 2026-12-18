@@ -31,7 +31,7 @@ export async function GET(request: Request) {
     if (student) {
       const classNames = await studentClassNames(student);
       const items = await db.collection("teacher_questions").find({ status: "published", className: { $in: classNames }, level: String(student.level || "") }).sort({ publishedAt: -1 }).limit(100).toArray();
-      return NextResponse.json({ questions: items.map(({ answerKey, ...item }: any) => item) }, { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ questions: items.map(({ answerKey, ...item }: any) => ({ ...item, questions: (item.questions || []).map(({ answer, explanation, ...question }: any) => question) })) }, { headers: { "Cache-Control": "no-store" } });
     }
     const { admin, teacher } = await access(user, db, request);
     const filter = admin ? {} : { className: { $in: teacher.classes }, level: { $in: teacher.levels } };
