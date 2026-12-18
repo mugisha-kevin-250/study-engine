@@ -2,7 +2,8 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { WifiOff, RefreshCw, Download, X } from "lucide-react";
-import { subscribeToGlobalClientRefresh } from "@/lib/auth";\nimport { getPendingOfflineProgress, onSyncStatusChange, syncPendingOfflineChanges } from "@/lib/sync";
+import { subscribeToGlobalClientRefresh } from "@/lib/auth";
+import { getPendingOfflineProgress, onSyncStatusChange, syncPendingOfflineChanges } from "@/lib/sync";
 
 interface PWAContextType {
   isOnline: boolean;
@@ -21,14 +22,22 @@ const PWAContext = createContext<PWAContextType>({
 export function usePWA() { return useContext(PWAContext); }
 
 export default function PWAProvider({ children }: { children: React.ReactNode }) {
-  const [isOnline, setIsOnline] = useState(true);\n  const [isSyncing, setIsSyncing] = useState(false);\n  const [pendingCount, setPendingCount] = useState(0);
+  const [isOnline, setIsOnline] = useState(true);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [updateWorker, setUpdateWorker] = useState<ServiceWorker | null>(null);
   const [isForcingRefresh, setIsForcingRefresh] = useState(false);
   const [offlineDismissed, setOfflineDismissed] = useState(false);
 
   useEffect(() => {
-    setIsOnline(navigator.onLine);\n    setPendingCount(getPendingOfflineProgress().length);\n    const unsubscribeSync = onSyncStatusChange((status) => {\n      setIsOnline(status !== "offline");\n      setIsSyncing(status === "syncing");\n      if (status === "online") setPendingCount(getPendingOfflineProgress().length);\n    });
+    setIsOnline(navigator.onLine);
+    setPendingCount(getPendingOfflineProgress().length);
+    const unsubscribeSync = onSyncStatusChange((status) => {
+      setIsOnline(status !== "offline");
+      setIsSyncing(status === "syncing");
+      if (status === "online") setPendingCount(getPendingOfflineProgress().length);
+    });
     const onOnline = () => { setIsOnline(true); setOfflineDismissed(false); };
     const onOffline = () => { setIsOnline(false); setOfflineDismissed(false); };
     const onInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); };
@@ -56,7 +65,8 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("beforeinstallprompt", onInstall);
-      unsubRefresh();\n      unsubscribeSync();
+      unsubRefresh();
+      unsubscribeSync();
     };
   }, []);
 
