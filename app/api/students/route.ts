@@ -104,7 +104,7 @@ export async function POST(request: Request) {
       const uid = String(body.uid || "").trim();
       if (!uid) return NextResponse.json({ error: "Student ID is required." }, { status: 400 });
       const assignments = (user as any).staffAssignments;
-      const targetFilter: any = isPrimaryAdmin(user) ? { uid, role: "student" } : { uid, role: "student", tradeId: { $in: assignments?.tradeIds || [] }, level: { $in: assignments?.levels || [] } };
+      const targetFilter: any = isPrimaryAdmin(user) ? { uid, role: "student" } : { uid, role: "student", tradeId: { $in: [...(assignments?.classes || []), ...(assignments?.tradeIds || [])] }, level: { $in: assignments?.levels || [] } };
       if (action === "clear-reset") {
         const result = await collection.updateOne(targetFilter, { $unset: { recoveryCode: "", recoveryCodeExpiresAt: "", resetRequestedAt: "" }, $set: { resetRequested: false } });
         if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
