@@ -1,5 +1,5 @@
 name: Build SkillTrack Rwanda Native Desktop Installer
-# Rebuild installer after updating the verified production frontend URL.
+# Rebuild installer with the final offline, teacher portal, and verified production frontend updates.
 
 on:
   push:
