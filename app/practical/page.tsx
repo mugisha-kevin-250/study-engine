@@ -538,20 +538,20 @@ export default function PracticalAssessmentPage() {
               )) : <p className="text-sm text-[#A5A5A0]">No practical assessments created yet.</p>}
             </div>
             <div className="space-y-3">
-              <h3 className="font-semibold">Student sessions</h3>
+              <h3 className="font-semibold">Student sessions</h3><p className="text-xs text-[#A5A5A0]">Gemini automatically creates a provisional assessment when a student submits or reaches the teacher-set time limit. Review the evidence and approve the final mark here. If AI marking fails, use Retry Gemini marking.</p>
               {sessions.length ? sessions.map(session => (
                 <article key={session._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 p-4">
                   <div>
                     <div className="font-medium">{session.taskTitle}</div>
                     <div className="text-xs text-[#A5A5A0]">{session.studentEmail || session._id} · {session.status} · {new Date(session.startedAt).toLocaleString()}</div>
                     <span className="mt-1 inline-flex rounded-full border border-blue-300/20 bg-blue-300/10 px-2 py-1 text-[10px] text-blue-100">{session.monitorSource === "desktop" ? "Windows PC Monitor" : "Browser recording"}</span>
-                    {session.finalScore !== undefined && <div className="text-sm text-emerald-300">Final mark: {session.finalScore}/100</div>}
+                    {session.aiAssessment && <div className="mt-2 rounded-lg border border-blue-300/20 bg-blue-300/5 p-3 text-sm text-blue-100"><b>Gemini provisional mark: {session.aiAssessment.totalScore ?? "Review required"}/100</b><p className="mt-1 text-xs text-[#A5A5A0]">Confidence: {session.aiAssessment.confidence || "not provided"} · Teacher approval required</p>{Array.isArray(session.aiAssessment.criterionScores) && <ul className="mt-2 space-y-1 text-xs">{session.aiAssessment.criterionScores.map((item:any,index:number)=><li key={index}>{item.criterion}: {item.score}/{item.maxScore} — {item.feedback}</li>)}</ul>}{session.aiAssessment.evidenceLimitations && <p className="mt-2 text-xs text-amber-200">{Array.isArray(session.aiAssessment.evidenceLimitations)?session.aiAssessment.evidenceLimitations.join(" · "):session.aiAssessment.evidenceLimitations}</p>}</div>}{session.finalScore !== undefined && <div className="text-sm text-emerald-300">Final teacher-approved mark: {session.finalScore}/100</div>}
                     {session.events?.length ? <details className="mt-2 text-xs text-[#A5A5A0]"><summary className="cursor-pointer">Activity timeline ({session.events.length} events)</summary><ul className="mt-2 space-y-1">{session.events.slice(-8).reverse().map((event, index) => <li key={index}>{new Date(event.at).toLocaleTimeString()} · {event.detail || event.type}</li>)}</ul></details> : null}
                     {session.uploads?.filter(file => file.kind === "evidence").map(file => <button key={file.fileId} onClick={() => downloadEvidence(session._id, file.fileId, file.filename)} className="mr-3 text-xs underline">{file.filename}</button>)}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button onClick={() => openRecording(session._id)} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Watch recording</button>
-                    <button onClick={() => grade(session._id)} disabled={busy} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Gemini assess</button>
+                    <button onClick={() => grade(session._id)} disabled={busy} className="rounded-lg border border-white/15 px-3 py-2 text-xs">{session.status === "grading-failed" ? "Retry Gemini marking" : "Run Gemini assessment"}</button>
                     {session.aiAssessment && <button onClick={() => approve(session)} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-black">Approve mark</button>}
                   </div>
                 </article>
