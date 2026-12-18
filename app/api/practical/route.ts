@@ -7,6 +7,40 @@ import { isTeacher, requirePracticalUser, studentCookie, teacherCookie, canAcces
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+async function gradePracticalSession(db: any, session: any, assessorUid: string) {
+ const task=await db.collection("practical_tasks").findOne({_id:session.taskId});
+ if(!task) throw new Error("Task not found for this practical session");
+ const evidence=await extractPracticalEvidence(session.uploads||[]);
+ const visualParts=await extractPracticalScreenshots(session.uploads||[]);
+ const key=process.env.GEMINI_API_KEY;
+ if(!key) throw new Error("GEMINI_API_KEY is not configured");
+ const model=new GoogleGenerativeAI(key).getGenerativeModel({model:practicalGeminiModelName(),generationConfig:{responseMimeType:"application/json",temperature:0.1}});
+ const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Assess only the supplied student evidence. Never claim to have watched video chunks: video recordings are retained for teacher playback, while the supplied periodic screenshots and extracted files are the AI-visible evidence. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence, evidenceLimitations. Apply this rubric proportionally and do not invent evidence. Never infer cheating solely from focus loss or an application name. Teacher approval is required before marks become final.
+TASK: ${task.title}
+TRADE: ${task.trade}
+LEVEL: ${task.level}
+SOFTWARE: ${task.software}
+INSTRUCTIONS: ${task.instructions}
+RUBRIC: ${JSON.stringify(task.rubric)}
+TEACHER DEMONSTRATION MARKING GUIDE: ${JSON.stringify(task.aiMarkingGuide||{})}
+EVENTS: ${JSON.stringify(session.events||[])}
+SUBMISSION: ${session.submissionNote||""}
+EXTRACTED EVIDENCE: ${JSON.stringify(evidence)}
+REQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}
+The snapshots are periodic samples, not continuous observation. Compare visible workflow and extracted file contents against each criterion. For proprietary Sage/QuickBooks files or PDFs not extracted, explicitly require teacher inspection of the recording/exported report. If evidence is insufficient, say so and reduce confidence rather than guessing.`;
+ const generated=await model.generateContent([{text:prompt},...visualParts]);
+ const raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
+ let assessment:any;
+ try { assessment=JSON.parse(raw); } catch { throw new Error("Gemini returned invalid JSON; teacher must retry AI assessment."); }
+ const score=Number(assessment.totalScore);
+ if(!Number.isFinite(score)) throw new Error("Gemini response did not include a numeric totalScore.");
+ assessment.totalScore=Math.max(0,Math.min(100,score));
+ await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{aiAssessment:assessment,aiAssessedAt:new Date(),aiAssessedBy:assessorUid,status:"awaiting-teacher-review",gradingError:null}});
+ return assessment;
+}
+
 function fail(error: unknown) {
  const message=error instanceof Error?error.message:"Unexpected error";
  const errorName=error instanceof Error?error.name:"UnknownError";
@@ -70,7 +104,8 @@ export async function POST(request:Request){
     const title=String(body.title||"").trim(),instructions=String(body.instructions||"").trim(),trade=String(body.trade||"").trim(),rubric=Array.isArray(body.rubric)?body.rubric:[];
     if(!title||!trade||!instructions||!rubric.length)throw new Error("Title, trade, instructions and rubric are required");
     if(!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4")))throw new Error("This class or level is not assigned to your teacher account.");
-    const task={title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4"),software:String(body.software||"Any"),instructions:instructions.slice(0,12000),dueAt:body.dueAt?new Date(body.dueAt):null,
+    const durationMinutes=Math.max(1,Math.min(480,Math.round(Number(body.durationMinutes)||60)));
+    const task={title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4"),software:String(body.software||"Any"),instructions:instructions.slice(0,12000),durationMinutes,dueAt:body.dueAt?new Date(body.dueAt):null,
      rubric:rubric.slice(0,20).map((r:{criterion?:string;points?:number})=>({criterion:String(r.criterion||"").slice(0,300),points:Math.max(0,Math.min(100,Number(r.points)||0))})).filter((r:{criterion:string;points:number})=>r.criterion&&r.points>0),
      requiredDeliverables:Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).slice(0,300)).filter(Boolean).slice(0,20):[],
      rules:Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).slice(0,500)).filter(Boolean).slice(0,30):[],
@@ -146,8 +181,9 @@ export async function POST(request:Request){
     const taskId=String(body.taskId||"");if(!ObjectId.isValid(taskId))throw new Error("Invalid task");
     const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(taskId),status:"published"});if(!task)throw new Error("Task not available");
     if(task.dueAt && new Date(task.dueAt).getTime()<Date.now())throw new Error("This practical task deadline has passed.");
-    const result=await db.collection("practical_sessions").insertOne({taskId:task._id,taskTitle:task.title,studentUid:user.uid,studentEmail:user.email||"",trade:task.trade,status:"recording",monitorSource:body.monitorSource==="desktop"?"desktop":"browser",monitorPlatform:["win32","darwin","linux"].includes(String(body.monitorPlatform))?String(body.monitorPlatform):null,startedAt:new Date(),rulesAcknowledgedAt:new Date(),rulesSnapshot:task.rules||[],events:[],uploads:[],createdAt:new Date()});
-    return NextResponse.json({sessionId:String(result.insertedId),task});
+    const startedAt=new Date(),durationMinutes=Math.max(1,Math.min(480,Number(task.durationMinutes)||60)),deadlineAt=new Date(startedAt.getTime()+durationMinutes*60000);
+    const result=await db.collection("practical_sessions").insertOne({taskId:task._id,taskTitle:task.title,studentUid:user.uid,studentEmail:user.email||"",trade:task.trade,status:"recording",monitorSource:body.monitorSource==="desktop"?"desktop":"browser",monitorPlatform:["win32","darwin","linux"].includes(String(body.monitorPlatform))?String(body.monitorPlatform):null,startedAt,deadlineAt,durationMinutes,rulesAcknowledgedAt:new Date(),rulesSnapshot:task.rules||[],events:[],uploads:[],createdAt:new Date()});
+    return NextResponse.json({sessionId:String(result.insertedId),task,startedAt,deadlineAt,durationMinutes});
    }
    if(body.action==="event"){
     if(!ObjectId.isValid(String(body.sessionId)))throw new Error("Invalid session");
@@ -161,33 +197,28 @@ export async function POST(request:Request){
     if(!ObjectId.isValid(String(body.sessionId)))throw new Error("Invalid session");
     const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(body.sessionId)});
     if(!session||session.studentUid!==user.uid)throw new Error("Session not found");
-    await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"submitted",submittedAt:new Date(),submissionNote:String(body.note||"").slice(0,3000),updatedAt:new Date()}});
-    return NextResponse.json({submitted:true});
+    if(session.status==="awaiting-teacher-review"||session.status==="marked") return NextResponse.json({submitted:true,gradingStatus:"complete",assessment:session.aiAssessment||null});
+    const now=new Date(),deadline=session.deadlineAt?new Date(session.deadlineAt):null,expired=Boolean(deadline&&now.getTime()>deadline.getTime());
+    if(session.status!=="recording"&&session.status!=="submitted"&&session.status!=="grading-failed") throw new Error("This practical session is no longer accepting submissions.");
+    const submissionNote=String(body.note||"").slice(0,3000);
+    await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",submittedAt:now,submissionNote,autoSubmitted:expired,updatedAt:now}});
+    const readySession={...session,status:"grading",submittedAt:now,submissionNote};
+    try {
+      const assessment=await gradePracticalSession(db,readySession,user.uid);
+      return NextResponse.json({submitted:true,autoSubmitted:expired,gradingStatus:"complete",assessment});
+    } catch(gradeError) {
+      const gradingError=gradeError instanceof Error?gradeError.message:"Gemini assessment failed";
+      console.error("[practical-auto-grade]",gradingError);
+      await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading-failed",gradingError,updatedAt:new Date()}});
+      return NextResponse.json({submitted:true,autoSubmitted:expired,gradingStatus:"failed",gradingError,teacherCanRetry:true});
+    }
    }
    if(body.action==="grade"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
     if(!ObjectId.isValid(String(body.sessionId)))throw new Error("Invalid session");
-    const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(body.sessionId)});if(!session)throw new Error("Session not found");
-    const task=await db.collection("practical_tasks").findOne({_id:session.taskId});if(!task)throw new Error("Task not found");
-    const evidence=await extractPracticalEvidence(session.uploads||[]);
-    const visualParts=await extractPracticalScreenshots(session.uploads||[]);
-    const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("GEMINI_API_KEY is not configured");
-    const model=new GoogleGenerativeAI(key).getGenerativeModel({model:practicalGeminiModelName()});
-    const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Use only supplied evidence; do not invent actions or claim to have watched a video. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name. Apply this teacher AI policy: ${task.aiPolicy||"No AI assistance permitted during this assessment."} Teacher approval is required.
-TASK: ${task.title}
-TRADE: ${task.trade}
-SOFTWARE: ${task.software}
-INSTRUCTIONS: ${task.instructions}
-RUBRIC: ${JSON.stringify(task.rubric)}
-TEACHER DEMONSTRATION MARKING GUIDE: ${JSON.stringify(task.aiMarkingGuide||{})}
-EVENTS: ${JSON.stringify(session.events||[])}
-SUBMISSION: ${session.submissionNote||""}
-EXTRACTED EVIDENCE: ${JSON.stringify(evidence)}
-REQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}
-Review the attached periodic screen snapshots as visual evidence of the student workflow and visible applications; they are samples, not continuous observation. Compare extracted file contents against each required deliverable and rubric criterion. Missing required outputs should lose relevant marks. For Sage/QuickBooks proprietary files or PDFs not extracted, require teacher inspection of the recording and exported report before final marks.`;
-    const generated=await model.generateContent([{text:prompt},...visualParts]),raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
-    let assessment:unknown;try{assessment=JSON.parse(raw);}catch{assessment={raw,needsTeacherReview:true};}
-    await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{aiAssessment:assessment,aiAssessedAt:new Date(),aiAssessedBy:user.uid,status:"awaiting-teacher-review"}});
+    const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(body.sessionId)});
+    if(!session)throw new Error("Session not found");
+    const assessment=await gradePracticalSession(db,session,user.uid);
     return NextResponse.json({assessment});
    }
    if(body.action==="approve-mark"){
