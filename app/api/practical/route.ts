@@ -29,7 +29,11 @@ export async function GET(request:Request){
   if(new URL(request.url).searchParams.get("view")==="sessions"){
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
    const assignments=(user as any).staffAssignments;
-   const filter=assignments?{trade:{$in:assignments.classes}}:{};
+   let filter: any = {};
+   if(assignments){
+    const assignedTasks=await db.collection("practical_tasks").find({trade:{$in:assignments.classes},level:{$in:assignments.levels}},{projection:{_id:1}}).toArray();
+    filter={taskId:{$in:assignedTasks.map((task:any)=>task._id)}};
+   }
    const sessions=await db.collection("practical_sessions").find(filter).sort({startedAt:-1}).limit(100).toArray();
    return NextResponse.json({sessions});
   }
