@@ -16,7 +16,7 @@ export async function GET(request:Request){
  const bucket=await recordingsBucket(),files=await bucket.find({_id:new ObjectId(fileId),"metadata.sessionId":sessionId,"metadata.kind":"evidence"}).toArray();
  if(!files.length)return NextResponse.json({error:"Evidence not found"},{status:404});
  const file=files[0],stream=bucket.openDownloadStream(file._id);
- return new Response(Readable.toWeb(stream) as ReadableStream,{headers:{"Content-Type":String(file.metadata?.contentType||"application/octet-stream"),"Content-Disposition":`attachment; filename="${String(file.filename).replace(/["\\r\
+ return new Response(Readable.toWeb(stream) as ReadableStream,{headers:{"Content-Type":String(file.metadata?.contentType||"application/octet-stream"),"Content-Disposition": 'attachment; filename="' + String(file.filename).replace(/["\r\n]/g, "_") + '"',"Cache-Control":"private, no-store"}});
 ]/g,"_")}"`,"Cache-Control":"private, no-store"}});
  }catch(e){const message=e instanceof Error?e.message:"Evidence unavailable";return NextResponse.json({error:message},{status:message==="AUTH_REQUIRED"?401:500});}
 }
