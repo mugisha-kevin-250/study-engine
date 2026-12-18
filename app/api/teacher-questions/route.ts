@@ -1,0 +1,85 @@
+import { NextResponse } from "next/server";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
+import { practicalDb, ObjectId } from "@/lib/server/practical-db";
+import { requirePracticalUser } from "@/lib/server/practical-auth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+async function access(user: any, db: any, request: Request) {
+  const email = String(user.email || "").toLowerCase();
+  if (email === "mugishaaimekevin@gmail.com" || user.admin === true || (user.roles || []).includes("admin")) return { admin: true, teacher: null };
+  const teacher = await db.collection("staff").findOne({ uid: user.uid, role: "teacher", status: "active" });
+  if (!teacher) throw new Error("TEACHER_ACCESS_REQUIRED");
+  return { admin: false, teacher };
+}
+function permitted(teacher: any, className: string, level: string) {
+  return !teacher || (teacher.classes || []).includes(className) && (teacher.levels || []).includes(level);
+}
+
+export async function GET(request: Request) {
+  try {
+    const user = await requirePracticalUser(request);
+    const db = await practicalDb();
+    if (user.role === "student") {
+      const items = await db.collection("teacher_questions").find({ status: "published", className: String((user as any).className || ""), level: String((user as any).level || "") }).sort({ publishedAt: -1 }).limit(100).toArray();
+      return NextResponse.json({ questions: items.map(({ answerKey, ...item }: any) => item) }, { headers: { "Cache-Control": "no-store" } });
+    }
+    const { admin, teacher } = await access(user, db, request);
+    const filter = admin ? {} : { className: { $in: teacher.classes }, level: { $in: teacher.levels } };
+    const questions = await db.collection("teacher_questions").find(filter).sort({ updatedAt: -1 }).limit(200).toArray();
+    return NextResponse.json({ questions });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to load questions";
+    return NextResponse.json({ error: message }, { status: message === "AUTH_REQUIRED" ? 401 : message === "TEACHER_ACCESS_REQUIRED" ? 403 : 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const user = await requirePracticalUser(request);
+    const db = await practicalDb();
+    const { admin, teacher } = await access(user, db, request);
+    const body = await request.json();
+    const action = String(body.action || "");
+    const className = String(body.className || "").trim();
+    const level = String(body.level || "").trim();
+    if (!className || !level || !permitted(teacher, className, level)) return NextResponse.json({ error: "This class or level is not assigned to your teacher account." }, { status: 403 });
+    if (action === "generate") {
+      const topic = String(body.topic || "").trim();
+      const count = Math.max(1, Math.min(20, Number(body.count) || 5));
+      if (!topic) return NextResponse.json({ error: "Enter a topic for question generation." }, { status: 400 });
+      if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: "GEMINI_API_KEY is not configured." }, { status: 503 });
+      const model = new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({ model: practicalGeminiModelName(), generationConfig: { responseMimeType: "application/json", temperature: 0.35 } });
+      const result = await model.generateContent("Create " + count + " accurate Rwanda TVET learning questions for " + className + ", " + level + ", topic: " + topic + ". Return JSON array only. Each object: {question:string,type:'short'|'multiple-choice',options:string[],answer:string,explanation:string,marks:number}. Include answers for teacher review. Do not invent syllabus facts.");
+      const raw = result.response.text().replace(/^```json\s*/i, "").replace(/\s*```$/, "");
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || !parsed.length) throw new Error("Gemini returned no usable questions.");
+      const doc = { title: String(body.title || topic).slice(0, 180), topic: topic.slice(0, 180), className, level, questions: parsed.slice(0, count), status: "draft", createdBy: user.uid, createdAt: new Date(), updatedAt: new Date() };
+      const saved = await db.collection("teacher_questions").insertOne(doc);
+      return NextResponse.json({ draft: { ...doc, _id: saved.insertedId } }, { status: 201 });
+    }
+    if (action === "publish") {
+      const id = String(body.id || "");
+      if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid question set." }, { status: 400 });
+      const result = await db.collection("teacher_questions").updateOne({ _id: new ObjectId(id), ...(admin ? {} : { createdBy: user.uid }), className, level }, { $set: { status: "published", publishedAt: new Date(), publishedBy: user.uid, updatedAt: new Date() } });
+      if (!result.matchedCount) return NextResponse.json({ error: "Question set not found or not assigned to you." }, { status: 404 });
+      return NextResponse.json({ published: true });
+    }
+    if (action === "save-draft") {
+      const id = String(body.id || "");
+      const questions = Array.isArray(body.questions) ? body.questions.slice(0, 30) : [];
+      if (!ObjectId.isValid(id) || !questions.length) return NextResponse.json({ error: "Valid draft and questions are required." }, { status: 400 });
+      const result = await db.collection("teacher_questions").updateOne({ _id: new ObjectId(id), ...(admin ? {} : { createdBy: user.uid }), className, level, status: "draft" }, { $set: { questions, updatedAt: new Date() } });
+      if (!result.matchedCount) return NextResponse.json({ error: "Draft not found or not editable." }, { status: 404 });
+      return NextResponse.json({ saved: true });
+    }
+    return NextResponse.json({ error: "Unsupported question action." }, { status: 400 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Question assistant failed";
+    const status = message === "AUTH_REQUIRED" ? 401 : message === "TEACHER_ACCESS_REQUIRED" ? 403 : /Mongo|ECONN|timeout|topology/i.test(message) ? 503 : 400;
+    console.error("[teacher-questions]", message);
+    return NextResponse.json({ error: message }, { status });
+  }
+}
