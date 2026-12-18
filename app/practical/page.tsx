@@ -436,9 +436,9 @@ export default function PracticalAssessmentPage() {
             <aside className="space-y-4">
               <div className="space-y-3 rounded-2xl border border-white/10 p-5">
                 <h2 className="flex items-center gap-2 font-semibold"><Monitor size={18}/> Screen monitoring guide</h2>
-                <p className="text-sm text-[#B8B8B2]">Chrome or Edge asks you to choose what to share. Select Entire Screen (not just one window) so Gemini can assess the work visible across desktop apps. Keep sharing active until submission. No video file is uploaded.</p>
+                <p className="text-sm text-[#B8B8B2]">Chrome or Edge asks you to choose what to share. Select Entire Screen (not just one window) so Gemini can assess the work visible across desktop apps. Keep sharing active until submission. Student screen recording is uploaded automatically for teacher playback; teachers do not need to upload a demonstration video.</p>
                 <ul className="space-y-2 text-xs text-[#A5A5A0]">
-                  <li>• Gemini reviews timestamped screen snapshots sampled across the full assessment; no video upload is required.</li>
+                  <li>• Gemini reviews timestamped screen snapshots sampled across the full assessment; the student screen recording is retained separately for teacher playback.</li>
                   <li>• Focus changes and page copy/paste are logged.</li>
                   <li>• Timestamped screenshots and activity events are captured automatically; optional non-video work files may be added when the task requires them.</li>
                   <li>• Gemini marks are provisional until teacher review.</li>
