@@ -153,7 +153,7 @@ export async function POST(request:Request){
     const changed=existing.title!==title||existing.trade!==trade||existing.level!==String(body.level||"Level 4")||existing.software!==String(body.software||"Any")||existing.instructions!==instructions||existing.markingInstructions!==markingInstructions||JSON.stringify(existing.rubric||[])!==JSON.stringify(normalizedRubric)||JSON.stringify(existing.rules||[])!==JSON.stringify(nextRules)||JSON.stringify(existing.requiredDeliverables||[])!==JSON.stringify(nextDeliverables);
     await db.collection("practical_tasks").updateOne({_id:id},{$set:{
       title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4").slice(0,40),
-      software:String(body.software||"Any").slice(0,180),instructions:instructions.slice(0,12000),
+      software:String(body.software||"Any").slice(0,180),instructions:instructions.slice(0,12000),markingInstructions:markingInstructions.slice(0,16000),
       rules:nextRules.map((v:string)=>v.slice(0,500)),
       requiredDeliverables:nextDeliverables.map((v:string)=>v.slice(0,300)),
       rubric:normalizedRubric,updatedAt:new Date(),
