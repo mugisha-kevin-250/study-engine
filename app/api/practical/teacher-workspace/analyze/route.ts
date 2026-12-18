@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
-import { isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
+import { isTeacher, requirePracticalUser, canAccessTeacherAssignment } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     if (!ObjectId.isValid(String(taskId || ""))) throw new Error("A valid practical examination is required.");
     const db = await practicalDb();
     const task = await db.collection("practical_tasks").findOne({ _id: new ObjectId(taskId) });
-    if (!task?.teacherDemo?.fileId) throw new Error("Upload the teacher demonstration before requesting analysis.");
+    if (!task?.teacherDemo?.fileId) throw new Error("Upload the teacher demonstration before requesting analysis.");\n    if (!canAccessTeacherAssignment(user, String(task.trade || ""), String(task.level || ""))) throw new Error("This practical assessment is outside your assigned classes or levels.");
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("GEMINI_API_KEY is not configured. The uploaded video remains safely stored in MongoDB.");
     const bucket = await recordingsBucket();
