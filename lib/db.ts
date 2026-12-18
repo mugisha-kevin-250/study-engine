@@ -335,7 +335,7 @@ export async function getAllSyllabi(): Promise<Syllabus[]> {
     mergedMap.set(localSyl.id, localSyl);
   });
 
-  if (isFirebaseConfigured && db) {
+  if (isFirebaseConfigured && db && isDeviceOnline()) {
     try {
       const q = query(collection(db, "syllabi"));
       const fetchPromise = getDocs(q);
@@ -514,7 +514,7 @@ export async function getSyllabusById(id: string): Promise<Syllabus | null> {
   }
 
   let firestoreDoc: Syllabus | null = null;
-  if (isFirebaseConfigured && db) {
+  if (isFirebaseConfigured && db && isDeviceOnline()) {
     try {
       const docRef = doc(db, "syllabi", id);
       // If we already have a complete local version with content, allow 900ms max.
@@ -3459,7 +3459,7 @@ export async function saveExam(exam: Exam): Promise<void> {
   }
 
   // 2. Firestore
-  if (isFirebaseConfigured && db) {
+  if (isFirebaseConfigured && db && isDeviceOnline()) {
     try {
       await setDoc(doc(db, "exams", exam.id), sanitized, { merge: true });
     } catch (e) {
@@ -3481,7 +3481,7 @@ export async function deleteExam(examId: string): Promise<void> {
   }
 
   // 2. Firestore
-  if (isFirebaseConfigured && db) {
+  if (isFirebaseConfigured && db && isDeviceOnline()) {
     try {
       await deleteDoc(doc(db, "exams", examId));
     } catch (e) {
@@ -3494,7 +3494,7 @@ export async function getExams(courseCode?: string, level?: string, tradeId?: st
   let exams: Exam[] = [];
 
   // 1. Try Firestore
-  if (isFirebaseConfigured && db) {
+  if (isFirebaseConfigured && db && isDeviceOnline()) {
     try {
       const snap = await getDocs(collection(db, "exams"));
       exams = snap.docs.map(d => ({ ...d.data(), id: d.id } as Exam));
@@ -3526,7 +3526,7 @@ export async function getExams(courseCode?: string, level?: string, tradeId?: st
 }
 
 export async function getExamById(examId: string): Promise<Exam | null> {
-  if (isFirebaseConfigured && db) {
+  if (isFirebaseConfigured && db && isDeviceOnline()) {
     try {
       const snap = await getDoc(doc(db, "exams", examId));
       if (snap.exists()) {
@@ -3559,7 +3559,7 @@ export function subscribeToExams(callback: (exams: Exam[]) => void): () => void 
     } catch (e) {}
   }
 
-  if (!isFirebaseConfigured || !db) {
+  if (!isFirebaseConfigured || !db || !isDeviceOnline()) {
     return () => {};
   }
 
@@ -3616,7 +3616,7 @@ export async function saveExamAttempt(attempt: ExamAttempt): Promise<void> {
   }
 
   // 2. Firestore
-  if (isFirebaseConfigured && db) {
+  if (isFirebaseConfigured && db && isDeviceOnline()) {
     try {
       await setDoc(doc(db, "exam_attempts", attempt.id), sanitized, { merge: true });
     } catch (e) {
@@ -3628,7 +3628,7 @@ export async function saveExamAttempt(attempt: ExamAttempt): Promise<void> {
 export async function getAllExamAttempts(): Promise<ExamAttempt[]> {
   let list: ExamAttempt[] = [];
 
-  if (isFirebaseConfigured && db) {
+  if (isFirebaseConfigured && db && isDeviceOnline()) {
     try {
       const snap = await getDocs(collection(db, "exam_attempts"));
       list = snap.docs.map(d => ({ ...d.data(), id: d.id } as ExamAttempt));
@@ -3663,7 +3663,7 @@ export async function getExamAttemptsForStudent(studentUid: string): Promise<Exa
   }
 
   // 2. Targeted query for this student only
-  if (isFirebaseConfigured && db) {
+  if (isFirebaseConfigured && db && isDeviceOnline()) {
     try {
       const q = query(collection(db, "exam_attempts"), where("studentUid", "==", studentUid));
       const snap = await getDocs(q);
