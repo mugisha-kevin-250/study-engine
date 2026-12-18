@@ -390,7 +390,7 @@ export default function PracticalAssessmentPage() {
             <div className="flex flex-wrap gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm">
                 <FileUp size={16}/> Upload saved work
-                <input type="file" className="hidden" onChange={event => uploadEvidence(event.target.files?.[0]).catch(error => setMessage(error.message))}/>
+                <input type="file" accept=".pdf,.xlsx,.csv,.txt,.md,.docx,.png,.jpg,.jpeg" className="hidden" onChange={event => uploadEvidence(event.target.files?.[0]).catch(error => setMessage(error.message))}/>
               </label>
               <button disabled={busy} onClick={() => void submit(false)} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop & submit</button>
             </div>
