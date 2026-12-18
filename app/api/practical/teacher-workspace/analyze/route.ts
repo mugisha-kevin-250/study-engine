@@ -16,7 +16,8 @@ export async function POST(request: Request) {
     if (!ObjectId.isValid(String(taskId || ""))) throw new Error("A valid practical examination is required.");
     const db = await practicalDb();
     const task = await db.collection("practical_tasks").findOne({ _id: new ObjectId(taskId) });
-    if (!task?.teacherDemo?.fileId) throw new Error("Upload the teacher demonstration before requesting analysis.");\n    if (!canAccessTeacherAssignment(user, String(task.trade || ""), String(task.level || ""))) throw new Error("This practical assessment is outside your assigned classes or levels.");
+    if (!task?.teacherDemo?.fileId) throw new Error("Upload the teacher demonstration before requesting analysis.");
+    if (!canAccessTeacherAssignment(user, String(task.trade || ""), String(task.level || ""))) throw new Error("This practical assessment is outside your assigned classes or levels.");
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("GEMINI_API_KEY is not configured. The uploaded video remains safely stored in MongoDB.");
     const bucket = await recordingsBucket();
@@ -29,7 +30,15 @@ export async function POST(request: Request) {
     const mimeType = task.teacherDemo.contentType || "video/webm";
     const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: practicalGeminiModelName(), generationConfig: { responseMimeType: "application/json", temperature: 0.1 } });
     const result = await model.generateContent([
-      { text: `You are an expert Rwanda TVET practical-exam assessor. Analyse this teacher's demonstration recording as the official reference for the task below. Produce valid JSON only with: summary (string), checkpoints (array of objects with step, expectedAction, visibleEvidence, points, commonMistakes), deliverables (array of strings), markingNotes (array of strings), limitations (array of strings). Do not invent screen actions that are not visible. If parts are unclear, explicitly say so. Distribute the rubric points across checkpoints without exceeding the rubric total. This guide is a draft and requires teacher approval before it is used for marking.\\nTASK: ${task.title}\\nTRADE: ${task.trade}\\nLEVEL: ${task.level}\\nSOFTWARE: ${task.software}\\nINSTRUCTIONS: ${task.instructions}\\nRULES: ${JSON.stringify(task.rules || [])}\\nRUBRIC: ${JSON.stringify(task.rubric || [])}\\nREQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables || [])}` },
+      { text: `You are an expert Rwanda TVET practical-exam assessor. Analyse this teacher's demonstration recording as the official reference for the task below. Produce valid JSON only with: summary (string), checkpoints (array of objects with step, expectedAction, visibleEvidence, points, commonMistakes), deliverables (array of strings), markingNotes (array of strings), limitations (array of strings). Do not invent screen actions that are not visible. If parts are unclear, explicitly say so. Distribute the rubric points across checkpoints without exceeding the rubric total. This guide is a draft and requires teacher approval before it is used for marking.\
+TASK: ${task.title}\
+TRADE: ${task.trade}\
+LEVEL: ${task.level}\
+SOFTWARE: ${task.software}\
+INSTRUCTIONS: ${task.instructions}\
+RULES: ${JSON.stringify(task.rules || [])}\
+RUBRIC: ${JSON.stringify(task.rubric || [])}\
+REQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables || [])}` },
       { inlineData: { mimeType, data: bytes.toString("base64") } },
     ]);
     const raw = result.response.text().replace(/^```json\s*/i, "").replace(/\s*```$/, "");
