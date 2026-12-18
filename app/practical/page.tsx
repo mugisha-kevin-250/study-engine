@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAuth } from "firebase/auth";
 import { getStoredSession } from "@/lib/auth";
-import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
+import { Activity, AlertTriangle, BookOpen, CheckCircle2, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
 
 type TradeOption = { id: string; name: string };
-type Task = { _id: string; durationMinutes?: number; title: string; trade: string; level: string; software: string; instructions: string; status?: string; teacherDemo?: { filename?: string }; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
+type Task = { _id: string; durationMinutes?: number; title: string; trade: string; level: string; software: string; instructions: string; markingInstructions?: string; status?: string; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
 type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[] };
 
 async function requestHeaders(json = true) {
@@ -271,47 +271,12 @@ export default function PracticalAssessmentPage() {
       }).filter(item => item.criterion && item.points > 0);
       await post({
         action: "create-task", title: form.get("title"), trade: form.get("trade"), level: form.get("level"),
-        software: form.get("software"), instructions: form.get("instructions"), durationMinutes: Number(form.get("durationMinutes") || 60), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split(String.fromCharCode(10)).map(value => value.replace(/\r/g, "").trim()).filter(Boolean), publish: false,
+        software: form.get("software"), instructions: form.get("instructions"), markingInstructions: form.get("markingInstructions"), durationMinutes: Number(form.get("durationMinutes") || 60), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split(String.fromCharCode(10)).map(value => value.replace(/\r/g, "").trim()).filter(Boolean), publish: false,
       });
-      setMessage("Assessment saved privately as a draft. Upload the teacher demonstration and complete its marking guide before publishing.");
+      setMessage("Assessment saved as a draft. Gemini will use your practical instructions, marking instructions and rubric to assess student screen evidence.");
       await load();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Task creation failed"); }
     finally { setBusy(false); }
-  };
-
-  const uploadTeacherDemo = async (taskId: string, file?: File) => {
-    if (!file) return;
-    if (file.size > 20 * 1024 * 1024) { setMessage("Teacher demonstration must be 20 MB or smaller."); return; }
-    setBusy(true);
-    setMessage("Uploading teacher demonstration to MongoDB GridFS...");
-    try {
-      const form = new FormData();
-      form.append("taskId", taskId);
-      form.append("file", file);
-      const response = await fetch("/api/practical/teacher-workspace", { method: "POST", headers: await requestHeaders(false), body: form });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Teacher demonstration upload failed");
-      setMessage("Demonstration uploaded and saved in MongoDB. Generate its Gemini marking guide separately.");
-      await load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Demonstration upload failed");
-      await load();
-    } finally { setBusy(false); }
-  };
-
-  const analyseTeacherDemo = async (taskId: string) => {
-    setBusy(true);
-    setMessage("Gemini is analysing the saved teacher demonstration. The uploaded file is already stored in MongoDB.");
-    try {
-      const response = await fetch("/api/practical/teacher-workspace/analyze", { method: "POST", headers: await requestHeaders(), body: JSON.stringify({ taskId }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Gemini analysis failed");
-      setMessage("Gemini marking guide generated. Review it before publishing this assessment.");
-      await load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Gemini analysis failed. The uploaded video remains saved; retry analysis.");
-      await load();
-    } finally { setBusy(false); }
   };
 
   const testGemini = async () => {
@@ -438,7 +403,7 @@ export default function PracticalAssessmentPage() {
               {tasks.length ? tasks.map(task => (
                 <article key={task._id} className="space-y-3 rounded-2xl border border-white/10 bg-white/[.035] p-5">
                   <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{task.title}</h3><span className="text-xs text-[#A5A5A0]">{trades.find(trade => trade.id === task.trade)?.name || task.trade} · {task.level}</span></div>
-                  <p className="text-sm text-[#B8B8B2]">{task.software} · {task.durationMinutes || 60} minutes allowed</p>
+                  <p className="text-sm text-[#B8B8B2]">{task.software || "Trade-specific tools"} · {task.durationMinutes || 60} minutes allowed</p>
                   <p className="whitespace-pre-wrap text-sm">{task.instructions}</p>
                   <p className="text-xs text-[#A5A5A0]">Rubric: {task.rubric.map(item => `${item.criterion} (${item.points})`).join(" · ")}</p>
                   <button disabled={busy} onClick={() => { setSelectedTask(task); setRulesAccepted(false); }} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/> Start supervised task</button>
@@ -452,7 +417,7 @@ export default function PracticalAssessmentPage() {
                 <ul className="space-y-2 text-xs text-[#A5A5A0]">
                   <li>• Screen recording uploads in segments; Gemini also reviews periodic screen snapshots.</li>
                   <li>• Focus changes and page copy/paste are logged.</li>
-                  <li>• Upload Sage, QuickBooks, Excel or code project files.</li>
+                  <li>• Screen recording and timestamped snapshots are captured automatically; extra files are optional only when the task requires them.</li>
                   <li>• Gemini marks are provisional until teacher review.</li>
                 </ul>
               </div>
@@ -501,10 +466,10 @@ export default function PracticalAssessmentPage() {
             <form action={createTask} className="grid gap-3 rounded-2xl border border-white/10 bg-white/[.035] p-5 md:grid-cols-2">
               <h3 className="flex items-center gap-2 font-semibold md:col-span-2"><Plus size={17}/> Create practical task</h3>
               <input name="title" required placeholder="Task title" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
-              <select name="trade" required className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm" defaultValue=""><option value="" disabled>Select assigned class / trade</option>{trades.map(trade => <option key={trade.id} value={trade.id}>{trade.name}</option>)}</select>
+              <label className="text-xs text-[#A5A5A0]">TVET trade / programme<input name="trade" list="practical-trade-options" required placeholder="Enter trade or choose an assigned trade" className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/><datalist id="practical-trade-options">{trades.map(trade => <option key={trade.id} value={trade.id}>{trade.name}</option>)}</datalist><span className="mt-1 block text-[11px]">Supports practical work in any trade. Teachers can create assessments for their assigned trades; administrators can configure the full trade catalogue.</span></label>
               <select name="level" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>Level 3</option><option>Level 4</option><option>Level 5</option></select>
               <input name="software" placeholder="VS Code, Notepad, Sage, QuickBooks..." className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
-              <textarea name="instructions" required rows={5} placeholder="Task instructions and required saved output" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/>
+              <textarea name="instructions" required rows={5} placeholder="Student task instructions: what must the student do, using which tools/materials, and what result must be produced?" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/><textarea name="markingInstructions" required rows={5} placeholder="AI marking instructions: exact expected procedure, correct steps, quality standards, tolerances, safety rules, common mistakes, and what Gemini must look for in the student screen evidence." className="rounded-lg border border-blue-300/20 bg-blue-300/5 p-3 text-sm md:col-span-2"/><p className="text-xs text-blue-100 md:col-span-2">These written instructions replace the teacher demonstration video. Gemini uses them with the rubric and timestamped screen evidence to award criterion-based marks.</p>
               <textarea name="deliverables" rows={3} placeholder="Required saved files / outputs (one per line)" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/><select name="aiPolicy" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>No AI assistance permitted</option><option>AI assistance permitted with citations</option><option>AI assistance permitted for explanations only</option></select><textarea name="rubric" required rows={4} defaultValue={"Correct result and accuracy|40\nRequired workflow and steps|25\nSaved files and organization|20\nProfessional practice and explanation|15"} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2" placeholder="Criterion|Points (one per line)"/>
               <label className="text-xs text-[#A5A5A0]">Exam duration (minutes)<input name="durationMinutes" type="number" min="1" max="480" defaultValue="60" required className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/></label><input name="dueAt" type="datetime-local" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
               <button disabled={busy} className="rounded-lg bg-[#EAEAE6] px-4 py-3 text-sm font-semibold text-[#141416]">Save assessment as draft</button>
@@ -515,7 +480,7 @@ export default function PracticalAssessmentPage() {
                 <article key={task._id} className="space-y-3 rounded-xl border border-white/10 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2"><div className="font-medium">{task.title}</div><span className="rounded-full border border-white/15 px-2 py-1 text-xs">{task.status || "draft"}</span></div>
                   <p className="text-xs text-[#A5A5A0]">{task.trade} · {task.level} · {task.software} · {task.durationMinutes || 60} min</p>
-                  <p className="text-xs text-[#A5A5A0]">{task.teacherDemo?.filename ? `Teacher video: ${task.teacherDemo.filename}` : "Teacher demonstration not uploaded yet."}</p>
+                  <p className="whitespace-pre-wrap text-xs text-[#A5A5A0]"><b>AI marking instructions:</b> {task.markingInstructions || "Use the task instructions and rubric."}</p>
                   <p className="text-xs text-[#A5A5A0]">Marking guide: {task.aiMarkingGuideStatus || "not generated"}</p>
                   {task.aiMarkingGuide && (
                     <details className="rounded-lg border border-blue-300/20 bg-blue-300/5 p-3 text-xs" open>
@@ -536,8 +501,7 @@ export default function PracticalAssessmentPage() {
                       {task.aiMarkingGuide.raw && <pre className="mt-2 whitespace-pre-wrap break-words">{task.aiMarkingGuide.raw}</pre>}
                     </details>
                   )}
-                  {!task.teacherDemo?.filename && <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs"><FileUp size={14}/> Upload teacher screen recording (max 20 MB)<input type="file" accept="video/*" className="hidden" disabled={busy} onChange={event => uploadTeacherDemo(task._id, event.target.files?.[0])}/></label>}
-                  {task.teacherDemo?.filename && task.aiMarkingGuideStatus !== "awaiting-teacher-approval" && <button disabled={busy} onClick={() => analyseTeacherDemo(task._id)} className="rounded-lg border border-blue-300/30 px-3 py-2 text-xs text-blue-200 disabled:opacity-40">Generate / retry Gemini marking guide</button>}
+                  
                   {task.status !== "published" && <button disabled={busy || !task.rubric?.length} onClick={() => publishTask(task._id)} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-black disabled:opacity-40">{task.aiMarkingGuide && task.aiMarkingGuideStatus === "awaiting-teacher-approval" ? "Approve guide & publish" : "Teacher approve & publish"}</button>}
                 </article>
               )) : <p className="text-sm text-[#A5A5A0]">No practical assessments created yet.</p>}
@@ -555,7 +519,7 @@ export default function PracticalAssessmentPage() {
                     {session.uploads?.filter(file => file.kind === "evidence").map(file => <button key={file.fileId} onClick={() => downloadEvidence(session._id, file.fileId, file.filename)} className="mr-3 text-xs underline">{file.filename}</button>)}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button onClick={() => openRecording(session._id)} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Watch recording</button>
+                    <button onClick={() => openRecording(session._id)} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Review screen recording</button>
                     <button onClick={() => grade(session._id)} disabled={busy} className="rounded-lg border border-white/15 px-3 py-2 text-xs">{session.status === "grading-failed" ? "Retry Gemini marking" : "Run Gemini assessment"}</button>
                     {session.aiAssessment && <button onClick={() => approve(session)} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-black">Approve mark</button>}
                   </div>
