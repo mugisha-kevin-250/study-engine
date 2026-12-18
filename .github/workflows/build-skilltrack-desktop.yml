@@ -72,7 +72,7 @@ jobs:
           tag_name: skilltrack-desktop-${{ github.run_id }}
           name: SkillTrack Rwanda Desktop Installer ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          prerelease: true
+          prerelease: false
           generate_release_notes: false
           body: |
             Fresh Windows installer built from the latest practical-assessment feature branch.
