@@ -18,7 +18,7 @@ async function gradePracticalSession(db: any, session: any, assessorUid: string)
  const key=process.env.GEMINI_API_KEY;
  if(!key) throw new Error("GEMINI_API_KEY is not configured");
  const model=new GoogleGenerativeAI(key).getGenerativeModel({model:practicalGeminiModelName(),generationConfig:{responseMimeType:"application/json",temperature:0.1}});
- const prompt=`You are an expert assistant assessor for Rwanda TVET practical examinations across every trade and programme. Assess only the supplied timestamped screen snapshots and permitted submitted work files. No video is uploaded or analysed. The screenshots are samples, not continuous observation. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence, evidenceLimitations. Apply this rubric proportionally and do not invent evidence. Never infer cheating solely from focus loss or an application name. Teacher approval is required before marks become final.
+ const prompt=`You are an expert assistant assessor for Rwanda TVET practical examinations across every trade and programme. Assess only the supplied timestamped screen snapshots and permitted submitted work files. Student screen recordings are retained for teacher playback but are not sent to Gemini for video analysis. The screenshots are samples, not continuous observation. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence, evidenceLimitations. Apply this rubric proportionally and do not invent evidence. Never infer cheating solely from focus loss or an application name. Teacher approval is required before marks become final.
 TASK: ${task.title}
 TRADE: ${task.trade}
 LEVEL: ${task.level}
@@ -264,15 +264,17 @@ export async function POST(request:Request){
   const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(sessionId)});
   if(!session||(session.studentUid!==user.uid&&!isTeacher(user,request)))throw new Error("Session not found");
   const file=form.get("file");if(!(file instanceof File))throw new Error("File is required");
-  const isSnapshot=action==="screen-snapshot",isEvidence=action==="evidence-file";
-  if(!isSnapshot&&!isEvidence)throw new Error("Video recording uploads are disabled. Only timestamped screen snapshots and optional non-video work files are accepted.");
+  const isRecording=action==="recording-chunk",isSnapshot=action==="screen-snapshot",isEvidence=action==="evidence-file";
+  if(!isRecording&&!isSnapshot&&!isEvidence)throw new Error("Invalid practical evidence action.");
   const filename=String(file.name||"screen-evidence").slice(0,180);
-  if(isEvidence&&(String(file.type||"").toLowerCase().startsWith("video/")||[".mp4",".mov",".webm",".mkv",".avi",".mpeg",".mpg"].some(ext=>filename.toLowerCase().endsWith(ext))))throw new Error("Video uploads are disabled. Gemini uses timestamped screen snapshots and the teacher's written marking instructions.");
-  const maxMb=isSnapshot?3:20;
+  if(isEvidence&&(String(file.type||"").toLowerCase().startsWith("video/")||[".mp4",".mov",".webm",".mkv",".avi",".mpeg",".mpg"].some(ext=>filename.toLowerCase().endsWith(ext))))throw new Error("Teacher reference videos and manual video uploads are not required. Student screen recording is captured automatically; Gemini uses written instructions and timestamped screenshots.");
+  if(isRecording&&!String(file.type||"").toLowerCase().startsWith("video/")&&!filename.toLowerCase().endsWith(".webm"))throw new Error("Automatic student screen-recording segment must be a WebM video.");
+  const maxMb=isRecording?8:isSnapshot?3:20;
   if(file.size>maxMb*1024*1024)throw new Error(`Upload must be ${maxMb} MB or smaller`);
-  const kind=isSnapshot?"screenshot":"evidence";
+  const kind=isRecording?"recording":isSnapshot?"screenshot":"evidence";
+  const safeFilename=isRecording?`session-${sessionId}-${Date.now()}.webm`:filename;
   const bucket=await recordingsBucket();
-  const upload=bucket.openUploadStream(filename,{metadata:{sessionId,studentUid:user.uid,kind,contentType:file.type||"application/octet-stream"}});
+  const upload=bucket.openUploadStream(safeFilename,{metadata:{sessionId,studentUid:user.uid,kind,contentType:file.type||(isRecording?"video/webm":"application/octet-stream")}});
   const bytes=Buffer.from(await file.arrayBuffer());
   await new Promise<void>((resolve,reject)=>{upload.once("error",reject);upload.once("finish",resolve);upload.end(bytes);});
   const item={fileId:upload.id,filename,size:file.size,contentType:file.type,kind,uploadedAt:new Date()};
