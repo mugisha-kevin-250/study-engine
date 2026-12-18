@@ -437,6 +437,7 @@ export default function CatalogPage() {
                   <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">Level 3</span>
                   <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">Level 4</span>
                   <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">Level 5</span>
+                  <Link href="/teacher/login" className="rounded-full border border-cyan-400/30 px-3 py-1 text-cyan-200 hover:bg-cyan-400/10">Teacher Login</Link>
                 </div>
               )}
 
