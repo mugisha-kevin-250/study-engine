@@ -95,7 +95,8 @@ export async function GET(request:Request){
   // Accept legacy capitalization/whitespace variants so an already
   // published exam is not hidden by inconsistent historical status values.
   const tasks=await db.collection("practical_tasks").find({status:{ $regex:/^\s*published\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
-  return NextResponse.json({tasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
+  const studentTasks=tasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
+  return NextResponse.json({tasks:studentTasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
  }catch(error){return fail(error);}
 }
 export async function POST(request:Request){
@@ -204,7 +205,8 @@ export async function POST(request:Request){
     if(task.dueAt && new Date(task.dueAt).getTime()<Date.now())throw new Error("This practical task deadline has passed.");
     const startedAt=new Date(),durationMinutes=Math.max(1,Math.min(480,Number(task.durationMinutes)||60)),deadlineAt=new Date(startedAt.getTime()+durationMinutes*60000);
     const result=await db.collection("practical_sessions").insertOne({taskId:task._id,taskTitle:task.title,studentUid:user.uid,studentEmail:user.email||"",trade:task.trade,status:"recording",monitorSource:body.monitorSource==="desktop"?"desktop":"browser",monitorPlatform:["win32","darwin","linux"].includes(String(body.monitorPlatform))?String(body.monitorPlatform):null,startedAt,deadlineAt,durationMinutes,rulesAcknowledgedAt:new Date(),rulesSnapshot:task.rules||[],events:[],uploads:[],createdAt:new Date()});
-    return NextResponse.json({sessionId:String(result.insertedId),task,startedAt,deadlineAt,durationMinutes});
+    const studentTask={_id:task._id,title:task.title,trade:task.trade,level:task.level,software:task.software,instructions:task.instructions,durationMinutes:task.durationMinutes,rubric:task.rubric,rules:task.rules,requiredDeliverables:task.requiredDeliverables,aiPolicy:task.aiPolicy};
+    return NextResponse.json({sessionId:String(result.insertedId),task:studentTask,startedAt,deadlineAt,durationMinutes});
    }
    if(body.action==="event"){
     if(!ObjectId.isValid(String(body.sessionId)))throw new Error("Invalid session");
