@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAuth } from "firebase/auth";
 import { getStoredSession } from "@/lib/auth";
-import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
+import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square } from "lucide-react";
 
 type TradeOption = { id: string; name: string };
 type Task = { _id: string; durationMinutes?: number; title: string; trade: string; level: string; software: string; instructions: string; markingInstructions?: string; status?: string; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
@@ -43,12 +43,10 @@ export default function PracticalAssessmentPage() {
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const [assessment, setAssessment] = useState<any>(null);
   const [geminiStatus, setGeminiStatus] = useState("");
-  const recorder = useRef<MediaRecorder | null>(null);
   const snapshotTimer = useRef<number | null>(null);
   const screenRef = useRef<MediaStream | null>(null);
   const sessionRef = useRef<string | null>(null);
   const deadlineTimer = useRef<number | null>(null);
-  const uploadQueue = useRef<Promise<void>>(Promise.resolve());
 
   const load = useCallback(async () => {
     try {
@@ -148,33 +146,6 @@ export default function PracticalAssessmentPage() {
       activeRef.current = currentActive;
       setActive(currentActive);
       await post({ action: "event", sessionId: started.sessionId, event: { type: "recording-started", detail: "Student granted screen-share permission" } });
-      const mimeType = ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type => MediaRecorder.isTypeSupported(type));
-      const media = mimeType ? new MediaRecorder(screen, { mimeType, videoBitsPerSecond: 1500000 }) : new MediaRecorder(screen, { videoBitsPerSecond: 1500000 });
-      recorder.current = media;
-      media.ondataavailable = event => {
-        if (!event.data.size || !sessionRef.current) return;
-        const sessionId = sessionRef.current;
-        uploadQueue.current = uploadQueue.current.catch(() => {}).then(async () => {
-          let lastError: unknown = null;
-          for (let attempt = 0; attempt < 12; attempt++) {
-            try {
-              const form = new FormData();
-              form.append("action", "recording-chunk");
-              form.append("sessionId", sessionId);
-              form.append("file", event.data, `capture-${Date.now()}.webm`);
-              const response = await fetch("/api/practical", { method: "POST", headers: await requestHeaders(false), body: form });
-              if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Recording upload failed (HTTP ${response.status})`);
-              return;
-            } catch (error) {
-              lastError = error;
-              await new Promise(resolve => window.setTimeout(resolve, 1000 * (attempt + 1)));
-            }
-          }
-          throw lastError instanceof Error ? lastError : new Error("Recording segment could not be uploaded.");
-        });
-        void uploadQueue.current.catch(error => setMessage(error instanceof Error ? error.message : "Recording upload failed. Do not close this page."));
-      };
-      media.start(10000);
       const preview = document.createElement("video");
       preview.muted = true;
       preview.playsInline = true;
@@ -183,8 +154,9 @@ export default function PracticalAssessmentPage() {
       const captureSnapshot = () => {
         if (!preview.videoWidth || !preview.videoHeight || !sessionRef.current) return;
         const canvas = document.createElement("canvas");
-        canvas.width = preview.videoWidth;
-        canvas.height = preview.videoHeight;
+        const scale = Math.min(1, 1600 / preview.videoWidth);
+        canvas.width = Math.round(preview.videoWidth * scale);
+        canvas.height = Math.round(preview.videoHeight * scale);
         const context = canvas.getContext("2d");
         if (!context) return;
         context.drawImage(preview, 0, 0, canvas.width, canvas.height);
@@ -201,16 +173,16 @@ export default function PracticalAssessmentPage() {
         }, "image/jpeg", 0.55);
       };
       captureSnapshot();
-      snapshotTimer.current = window.setInterval(captureSnapshot, 15000);
+      snapshotTimer.current = window.setInterval(captureSnapshot, 30000);
       screen.getVideoTracks()[0].addEventListener("ended", () => { void stopRecording(true); });
       setRecording(true);
       const remainingMs = Math.max(0, new Date(deadlineAt).getTime() - Date.now());
       if (deadlineTimer.current !== null) window.clearTimeout(deadlineTimer.current);
       deadlineTimer.current = window.setTimeout(() => {
-        setMessage("The teacher-set time limit has ended. Your recording is being finalized and submitted for Gemini assessment.");
+        setMessage("The teacher-set time limit has ended. Screen evidence is being finalized and submitted to Gemini.");
         void submit(true);
       }, remainingMs);
-      setMessage("Screen recording is active with your permission. The teacher-set timer is enforced by the server.");
+      setMessage("Screen monitoring is active with your permission. Periodic screen evidence is saved for Gemini; no video file is uploaded.");
     } catch (error) {
       screenRef.current?.getTracks().forEach(track => track.stop());
       setMessage(error instanceof Error ? error.message : "Unable to start recording");
@@ -219,17 +191,10 @@ export default function PracticalAssessmentPage() {
 
   const stopRecording = async (screenEnded = false) => {
     if (snapshotTimer.current !== null) { window.clearInterval(snapshotTimer.current); snapshotTimer.current = null; }
-    const media = recorder.current;
-    if (media && media.state !== "inactive") {
-      await new Promise<void>(resolve => {
-        media.addEventListener("stop", () => resolve(), { once: true });
-        media.stop();
-      });
-    }
     screenRef.current?.getTracks().forEach(track => track.stop());
-    await uploadQueue.current;
+    screenRef.current = null;
     setRecording(false);
-    if (sessionRef.current) void sendEvent(screenEnded ? "screen-share-ended" : "recording-stopped", screenEnded ? "Screen share ended" : "Student stopped recording");
+    if (sessionRef.current) void sendEvent(screenEnded ? "screen-share-ended" : "monitoring-stopped", screenEnded ? "Screen share ended" : "Student stopped screen monitoring");
   };
 
   const submit = async (timeExpired = false) => {
@@ -239,7 +204,7 @@ export default function PracticalAssessmentPage() {
     try {
       await stopRecording();
       if (deadlineTimer.current !== null) { window.clearTimeout(deadlineTimer.current); deadlineTimer.current = null; }
-      const result = await post({ action: "submit", sessionId: currentActive.id, note: timeExpired ? "Time limit reached; recording finalized and submitted automatically." : "Student submitted practical work for Gemini assessment and teacher review." });
+      const result = await post({ action: "submit", sessionId: currentActive.id, note: timeExpired ? "Time limit reached; timestamped screen evidence finalized and submitted automatically." : "Student submitted practical work for Gemini assessment and teacher review. Timestamped screen evidence was captured during the session." });
       if (result.assessment) setAssessment(result.assessment);
       setActive(null);
       activeRef.current = null;
@@ -376,10 +341,10 @@ export default function PracticalAssessmentPage() {
         {recording && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[90] border-[7px] border-blue-500 shadow-[inset_0_0_0_2px_rgba(147,197,253,.8)]" />}
         {active ? (
           <section className="space-y-4 rounded-2xl border border-red-400/30 bg-red-400/5 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-red-300">● LIVE PRACTICAL SESSION · SCREEN SHARING {recording ? "ACTIVE" : "STOPPED"}</span><span className="rounded-lg border border-red-300/30 px-3 py-1 font-mono text-lg tabular-nums">{String(Math.floor(remainingSeconds/60)).padStart(2,"0")}:{String(remainingSeconds%60).padStart(2,"0")} remaining</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-red-300">● LIVE PRACTICAL SESSION · SCREEN MONITORING {recording ? "ACTIVE" : "STOPPED"}</span><span className="rounded-lg border border-red-300/30 px-3 py-1 font-mono text-lg tabular-nums">{String(Math.floor(remainingSeconds/60)).padStart(2,"0")}:{String(remainingSeconds%60).padStart(2,"0")} remaining</span></div>
             <h2 className="text-xl font-semibold">{active.task.title}</h2>
             <p className="whitespace-pre-wrap text-sm text-[#C4C4BE]">{active.task.instructions}</p>
-            <p className="text-xs text-[#A5A5A0]">Your selected screen is being recorded. Complete the task in the required desktop application and save your work. Keep Entire Screen sharing enabled. Time limit: {active.task.durationMinutes || 60} minutes · Deadline: {new Date(active.deadlineAt).toLocaleTimeString()}.</p>
+            <p className="text-xs text-[#A5A5A0]">Your selected screen is being monitored. Periodic screenshots are used by Gemini against the teacher’s written marking instructions. No video file is uploaded. Keep Entire Screen sharing enabled. Time limit: {active.task.durationMinutes || 60} minutes · Deadline: {new Date(active.deadlineAt).toLocaleTimeString()}.</p>
             <div className="flex flex-wrap gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm">
                 <FileUp size={16}/> Upload saved work
