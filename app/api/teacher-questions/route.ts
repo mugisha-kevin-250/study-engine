@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
 import { practicalDb, ObjectId } from "@/lib/server/practical-db";
-import { requirePracticalUser, adminDb } from "@/lib/server/practical-auth";
+import { requirePracticalUser } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,8 +16,10 @@ async function access(user: any, db: any, request: Request) {
 }
 async function studentClassNames(student: any): Promise<string[]> {
   const id = String(student.tradeId || "");
-  try { const trade = await adminDb().collection("trades").doc(id).get(); const name = String(trade.data()?.name || ""); return [...new Set([id, name].filter(Boolean))]; }
-  catch { return [id].filter(Boolean); }
+  try {
+    const trade = await (await practicalDb()).collection("academic_trades").findOne({ id }, { projection: { name: 1 } });
+    return [...new Set([id, String(trade?.name || "")].filter(Boolean))];
+  } catch { return [id].filter(Boolean); }
 }
 function permitted(teacher: any, className: string, level: string) {
   return !teacher || (teacher.classes || []).includes(className) && (teacher.levels || []).includes(level);
