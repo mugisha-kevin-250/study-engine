@@ -91,11 +91,12 @@ export async function POST(request: Request) {
       if (!topic) return NextResponse.json({ error: "Enter a topic for question generation." }, { status: 400 });
       if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: "GEMINI_API_KEY is not configured." }, { status: 503 });
       const model = new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({ model: practicalGeminiModelName(), generationConfig: { responseMimeType: "application/json", temperature: 0.35 } });
-      const result = await model.generateContent("Create " + count + " accurate Rwanda TVET learning questions for " + className + ", " + level + ", topic: " + topic + ". Return JSON array only. Each object: {question:string,type:'short'|'multiple-choice',options:string[],answer:string,explanation:string,marks:number}. Include answers for teacher review. Do not invent syllabus facts.");
+      const result = await model.generateContent("Create " + count + " accurate Rwanda TVET learning questions for class " + (await db.collection("academic_trades").findOne({ id: className }, { projection: { name: 1 } }))?.name + ", " + level + ", topic: " + topic + ". Return JSON array only. Each object: {question:string,type:'short'|'multiple-choice',options:string[],answer:string,explanation:string,marks:number}. Include answers for teacher review. Do not invent syllabus facts.");
       const raw = result.response.text().replace(/^```json\s*/i, "").replace(/\s*```$/, "");
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed) || !parsed.length) throw new Error("Gemini returned no usable questions.");
-      const doc = { title: String(body.title || topic).slice(0, 180), topic: topic.slice(0, 180), className, level, questions: parsed.slice(0, count), status: "draft", createdBy: user.uid, createdAt: new Date(), updatedAt: new Date() };
+      const trade = await db.collection("academic_trades").findOne({ id: className }, { projection: { name: 1 } });
+      const doc = { title: String(body.title || topic).slice(0, 180), topic: topic.slice(0, 180), className, classLabel: trade?.name || className, level, questions: parsed.slice(0, count), status: "draft", createdBy: user.uid, createdAt: new Date(), updatedAt: new Date() };
       const saved = await db.collection("teacher_questions").insertOne(doc);
       return NextResponse.json({ draft: { ...doc, _id: saved.insertedId } }, { status: 201 });
     }
