@@ -87,3 +87,10 @@ export function teacherCookie(uid: string) {
 export function studentCookie(uid: string, email: string) {
   return "practical_student_session=" + encodeURIComponent(signPayload({ uid, email, role: "student", exp: Date.now() + 12 * 60 * 60 * 1000 })) + "; " + cookieOptions + "; Max-Age=43200";
 }
+
+export function canAccessTeacherAssignment(user: PracticalUser, trade: string, level: string): boolean {
+  const assignment = (user as any).staffAssignments;
+  if (!assignment) return true; // Preserve existing administrator and legacy instructor accounts.
+  return Array.isArray(assignment.classes) && assignment.classes.includes(trade) &&
+    Array.isArray(assignment.levels) && assignment.levels.includes(level);
+}
