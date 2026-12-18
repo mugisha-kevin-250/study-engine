@@ -39,6 +39,7 @@ export default function PracticalAssessmentPage() {
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
   const [assessment, setAssessment] = useState<any>(null);
   const [geminiStatus, setGeminiStatus] = useState("");
   const recorder = useRef<MediaRecorder | null>(null);
@@ -100,6 +101,14 @@ export default function PracticalAssessmentPage() {
     } else void load();
     return () => window.clearInterval(refreshTimer);
   }, [load]);
+
+  useEffect(() => {
+    if (!active) { setRemainingSeconds(0); return; }
+    const update = () => setRemainingSeconds(Math.max(0, Math.ceil((new Date(active.deadlineAt).getTime() - Date.now()) / 1000)));
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [active]);
 
   const sendEvent = useCallback(async (type: string, detail = "") => {
     if (!sessionRef.current) return;
@@ -397,7 +406,7 @@ export default function PracticalAssessmentPage() {
         {recording && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[90] border-[7px] border-blue-500 shadow-[inset_0_0_0_2px_rgba(147,197,253,.8)]" />}
         {active ? (
           <section className="space-y-4 rounded-2xl border border-red-400/30 bg-red-400/5 p-5">
-            <div className="text-red-300">● LIVE PRACTICAL SESSION</div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-red-300">● LIVE PRACTICAL SESSION · SCREEN SHARING {recording ? "ACTIVE" : "STOPPED"}</span><span className="rounded-lg border border-red-300/30 px-3 py-1 font-mono text-lg tabular-nums">{String(Math.floor(remainingSeconds/60)).padStart(2,"0")}:{String(remainingSeconds%60).padStart(2,"0")} remaining</span></div>
             <h2 className="text-xl font-semibold">{active.task.title}</h2>
             <p className="whitespace-pre-wrap text-sm text-[#C4C4BE]">{active.task.instructions}</p>
             <p className="text-xs text-[#A5A5A0]">Your selected screen is being recorded. Complete the task in the required desktop application and save your work. Keep Entire Screen sharing enabled. Time limit: {active.task.durationMinutes || 60} minutes · Deadline: {new Date(active.deadlineAt).toLocaleTimeString()}.</p>
