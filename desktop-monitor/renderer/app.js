@@ -64,7 +64,7 @@ function queueUpload(action, blob, filename) {
       try {
         await upload(action, blob, filename);
         if (action === "screen-snapshot") { snapshotCount++; $("segmentCount").textContent = String(snapshotCount); }
-        $("uploadNotice").textContent = "Screen evidence is saved securely for Gemini assessment. No teacher demonstration video is required.";
+        $("uploadNotice").textContent = "Student screen recording is uploaded for teacher playback; Gemini uses timestamped screenshots and the teacher’s written marking instructions.";
         return;
       } catch (error) {
         $("uploadNotice").textContent = "Upload interrupted: " + error.message + ". Retrying automatically; keep the app open and connected.";
