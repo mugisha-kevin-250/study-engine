@@ -14,7 +14,8 @@ export async function GET(request: Request) {
     if (!ObjectId.isValid(taskId)) return NextResponse.json({ error: "Invalid task" }, { status: 400 });
     const db = await practicalDb();
     const task = await db.collection("practical_tasks").findOne({ _id: new ObjectId(taskId) });
-    if (!task?.teacherDemo?.fileId) return NextResponse.json({ error: "Teacher demonstration not found" }, { status: 404 });\n    if (!canAccessTeacherAssignment(user, String(task.trade || ""), String(task.level || ""))) return NextResponse.json({ error: "Teacher demonstration not found" }, { status: 404 });
+    if (!task?.teacherDemo?.fileId) return NextResponse.json({ error: "Teacher demonstration not found" }, { status: 404 });
+    if (!canAccessTeacherAssignment(user, String(task.trade || ""), String(task.level || ""))) return NextResponse.json({ error: "Teacher demonstration not found" }, { status: 404 });
     const bucket = await recordingsBucket();
     const fileId = task.teacherDemo.fileId;
     const file = await bucket.find({ _id: fileId }).next();
