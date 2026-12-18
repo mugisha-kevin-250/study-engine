@@ -267,7 +267,7 @@ export async function POST(request:Request){
   const isSnapshot=action==="screen-snapshot",isEvidence=action==="evidence-file";
   if(!isSnapshot&&!isEvidence)throw new Error("Video recording uploads are disabled. Only timestamped screen snapshots and optional non-video work files are accepted.");
   const filename=String(file.name||"screen-evidence").slice(0,180);
-  if(isEvidence&&(/^video\\//i.test(file.type)||/\\.(mp4|mov|webm|mkv|avi|mpeg|mpg)$/i.test(filename)))throw new Error("Video uploads are disabled. Gemini uses timestamped screen snapshots and the teacher's written marking instructions.");
+  if(isEvidence&&(String(file.type||"").toLowerCase().startsWith("video/")||[".mp4",".mov",".webm",".mkv",".avi",".mpeg",".mpg"].some(ext=>filename.toLowerCase().endsWith(ext))))throw new Error("Video uploads are disabled. Gemini uses timestamped screen snapshots and the teacher's written marking instructions.");
   const maxMb=isSnapshot?3:20;
   if(file.size>maxMb*1024*1024)throw new Error(`Upload must be ${maxMb} MB or smaller`);
   const kind=isSnapshot?"screenshot":"evidence";
