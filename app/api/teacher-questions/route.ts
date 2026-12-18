@@ -40,9 +40,20 @@ export async function POST(request: Request) {
   try {
     const user = await requirePracticalUser(request);
     const db = await practicalDb();
-    const { admin, teacher } = await access(user, db, request);
     const body = await request.json();
     const action = String(body.action || "");
+    if (action === "student-submit") {
+      const student = await db.collection("users").findOne({ uid: user.uid, role: "student", status: "approved" });
+      if (!student) return NextResponse.json({ error: "APPROVED_STUDENT_REQUIRED" }, { status: 403 });
+      const id = String(body.questionSetId || "");
+      if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid question set." }, { status: 400 });
+      const set = await db.collection("teacher_questions").findOne({ _id: new ObjectId(id), status: "published", className: String(student.tradeId || ""), level: String(student.level || "") });
+      if (!set) return NextResponse.json({ error: "Published question set not found for your class." }, { status: 404 });
+      const answers = body.answers && typeof body.answers === "object" ? body.answers : {};
+      await db.collection("teacher_question_submissions").insertOne({ questionSetId: set._id, studentUid: user.uid, studentName: student.fullName || "", answers, submittedAt: new Date(), status: "submitted" });
+      return NextResponse.json({ submitted: true });
+    }
+    const { admin, teacher } = await access(user, db, request);
     const className = String(body.className || "").trim();
     const level = String(body.level || "").trim();
     if (!className || !level || !permitted(teacher, className, level)) return NextResponse.json({ error: "This class or level is not assigned to your teacher account." }, { status: 403 });
