@@ -41,11 +41,11 @@
       <h1 id="activeTitle">Practical assessment</h1><p>Keep this application running and screen sharing active until you submit. You may minimize it while using your desktop applications.</p>
       <div class="stats"><div><small>Screen monitoring</small><strong id="recordStatus">Starting…</strong></div><div><small>Active application</small><strong id="activeApplication">Detecting…</strong></div><div><small>Saved screenshots</small><strong id="segmentCount">0</strong></div></div>
       <div id="uploadNotice" class="notice">Student screen recording is automatically uploaded in short segments for teacher playback. Gemini marking uses periodic screenshots and teacher-written instructions, not video analysis.</div>
-      <label class="file-label">Add your completed work<input id="evidenceFile" type="file"></label>
+      <label class="file-label">Add optional non-video work evidence<input id="evidenceFile" type="file" accept=".pdf,.xlsx,.csv,.txt,.md,.docx,.png,.jpg,.jpeg"></label>
       <div class="actions"><button class="danger" id="submitExam">Stop monitoring & submit</button></div>
     </section>
     <section id="donePanel" class="panel hidden">
-      <div class="success-mark">✓</div><h1>Submission received</h1><p>Your teacher can review timestamped screenshots and activity events in the Study Engine practical workspace. Gemini provides a provisional mark after submission; your final approved mark appears in your student results.</p><button class="primary" id="backHome">Return to tasks</button>
+      <div class="success-mark">✓</div><h1>Submission received</h1><p>Your teacher can review timestamped screenshots and activity events in the Study Engine practical workspace. Gemini provides a provisional mark after submission; your final approved mark appears in your student results.</p><div class="actions"><button class="primary" id="backHome">Return to tasks</button><button class="quiet" id="viewResults">View my results online</button></div>
     </section>
     <div id="message" role="status" aria-live="polite"></div>
     <footer>SkillTrack Rwanda · Consent-based practical assessment · <a id="websiteLink" href="#">Mugisha Aime Kevin.com</a></footer>
