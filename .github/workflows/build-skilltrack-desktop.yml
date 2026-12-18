@@ -67,14 +67,11 @@ jobs:
           retention-days: 30
 
       - name: Publish downloadable installer release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: skilltrack-desktop-${{ github.run_id }}
-          name: SkillTrack Rwanda Desktop Installer ${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
-          prerelease: false
-          generate_release_notes: false
-          body: |
-            Fresh Windows installer built from the latest practical-assessment feature branch.
-            Includes the SkillTrack Rwanda logo and native consent-based practical assessment monitor.
-          files: desktop-monitor/dist/*.exe
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "skilltrack-desktop-${{ github.run_id }}"
+          $files = @(Get-ChildItem "desktop-monitor/dist/*.exe" | ForEach-Object { $_.FullName })
+          if ($files.Count -eq 0) { throw "No Windows installer was produced." }
+          gh release create $tag @files --title "SkillTrack Rwanda Desktop Installer ${{ github.run_number }}" --notes "Fresh Windows installer for the verified SkillTrack Rwanda website. Includes the native consent-based practical assessment monitor." --target "${{ github.sha }}" --latest
