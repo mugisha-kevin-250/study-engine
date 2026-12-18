@@ -145,7 +145,7 @@ export default function PracticalAssessmentPage() {
       const currentActive = { id: started.sessionId, task, deadlineAt };
       activeRef.current = currentActive;
       setActive(currentActive);
-      await post({ action: "event", sessionId: started.sessionId, event: { type: "recording-started", detail: "Student granted screen-share permission" } });
+      await post({ action: "event", sessionId: started.sessionId, event: { type: "monitoring-started", detail: "Student granted screen-share permission; periodic screenshot evidence enabled" } });
       const preview = document.createElement("video");
       preview.muted = true;
       preview.playsInline = true;
@@ -173,7 +173,8 @@ export default function PracticalAssessmentPage() {
         }, "image/jpeg", 0.55);
       };
       captureSnapshot();
-      snapshotTimer.current = window.setInterval(captureSnapshot, 30000);
+      const snapshotIntervalMs = Math.max(15000, Math.ceil((Number(task.durationMinutes) || 60) * 60000 / 120));
+      snapshotTimer.current = window.setInterval(captureSnapshot, snapshotIntervalMs);
       screen.getVideoTracks()[0].addEventListener("ended", () => { void stopRecording(true); });
       setRecording(true);
       const remainingMs = Math.max(0, new Date(deadlineAt).getTime() - Date.now());
@@ -185,7 +186,7 @@ export default function PracticalAssessmentPage() {
       setMessage("Screen monitoring is active with your permission. Periodic screen evidence is saved for Gemini; no video file is uploaded.");
     } catch (error) {
       screenRef.current?.getTracks().forEach(track => track.stop());
-      setMessage(error instanceof Error ? error.message : "Unable to start recording");
+      setMessage(error instanceof Error ? error.message : "Unable to start screen monitoring");
     } finally { setBusy(false); }
   };
 
