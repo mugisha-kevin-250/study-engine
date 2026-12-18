@@ -73,6 +73,18 @@ export async function POST(request: Request) {
       const result = await model.generateContent("You are SkillTrack Rwanda's teaching assistant for Rwanda TVET educators. Help teachers and administrators plan lessons, explain concepts, create assessment ideas and improve question wording. Do not claim to publish anything. If asked to create a full question set, tell the teacher to use Generate Questions so the draft can be reviewed and published. Context: class " + className + ", " + level + ". Teacher message: " + prompt);
       return NextResponse.json({ reply: result.response.text() });
     }
+    if (action === "chat") {
+      const message = String(body.message || "").trim().slice(0, 8000);
+      if (!message) return NextResponse.json({ error: "Enter a message for the AI assistant." }, { status: 400 });
+      if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: "GEMINI_API_KEY is not configured." }, { status: 503 });
+      const history = Array.isArray(body.history) ? body.history.slice(-12).map((item: any) => ({
+        role: item.role === "model" ? "model" : "user",
+        parts: [{ text: String(item.text || "").slice(0, 4000) }]
+      })) : [];
+      const model = new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({ model: practicalGeminiModelName(), systemInstruction: "You are SkillTrack Rwanda's teaching assistant for Rwanda TVET teachers and administrators. Help plan lessons, explain topics, create practical activities, design fair assessment questions and marking rubrics, and review question quality. Be accurate, age-appropriate, clear, and aligned to the stated class and level. When asked for exam questions, give a numbered set with answers and brief marking guidance, but remind the teacher to review it before publishing. Never claim you have published anything. Do not expose student personal data." });
+      const result = await model.generateContent({ contents: [...history, { role: "user", parts: [{ text: "Class: " + className + "; level: " + level + ". Teacher/admin request: " + message }] }] });
+      return NextResponse.json({ reply: result.response.text() });
+    }
     if (action === "generate") {
       const topic = String(body.topic || "").trim();
       const count = Math.max(1, Math.min(20, Number(body.count) || 5));
