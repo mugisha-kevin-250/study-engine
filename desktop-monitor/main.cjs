@@ -3,7 +3,7 @@ const path = require("node:path");
 const { execFile } = require("node:child_process");
 
 const API_BASE = "https://study-engine-w4fq.onrender.com";
-const WEBSITE_URL = "https://study-engine-w4fq.onrender.com/";
+const WEBSITE_URL = "https://skilltrack-rwanda.onrender.com/";
 let mainWindow;
 let monitorWindow;
 let selectedScreenId = "";
@@ -37,7 +37,7 @@ function createWindow() {
     }
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith("https://study-engine-w4fq.onrender.com/")) {
+    if (url.startsWith(WEBSITE_URL)) {
       return { action: "allow" };
     }
     if (url.startsWith("https://")) shell.openExternal(url);
