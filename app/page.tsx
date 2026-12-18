@@ -429,6 +429,7 @@ export default function CatalogPage() {
                       </button>
                     );
                   })}
+                <Link href="/student/questions" className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 px-3.5 py-1.5 text-xs font-bold text-cyan-200 hover:bg-cyan-400/10"><FileQuestion className="h-3.5 w-3.5" /><span>Questions</span></Link>
                 </nav>
               ) : (
                 <div className="hidden md:flex items-center space-x-2 text-[11px] font-mono text-[#A1A1AA]">
