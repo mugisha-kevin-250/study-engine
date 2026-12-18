@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { practicalDb } from "@/lib/server/practical-db";
-import { requirePracticalUser } from "@/lib/server/practical-auth";
+import { requirePracticalUser, adminAuth } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const email = String(body.email || "").trim().toLowerCase();
     const fullName = String(body.fullName || "").trim();
-    const uid = String(body.uid || "").trim();
+    let uid = String(body.uid || "").trim();\n    const temporaryPassword = String(body.temporaryPassword || "");
     const classes = Array.isArray(body.classes) ? body.classes.map((v: unknown) => String(v).trim()).filter(Boolean).slice(0, 50) : [];
     const levelsAssigned = Array.isArray(body.levels) ? body.levels.map((v: unknown) => String(v)).filter((v: string) => levels.has(v)) : [];
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !fullName || !uid || !classes.length || !levelsAssigned.length) {
