@@ -145,15 +145,15 @@ export default function PracticalAssessmentPage() {
       const deadlineAt = String(started.deadlineAt || new Date(Date.now() + (Number(task.durationMinutes) || 60) * 60000).toISOString());
       setActive({ id: started.sessionId, task, deadlineAt });
       await post({ action: "event", sessionId: started.sessionId, event: { type: "recording-started", detail: "Student granted screen-share permission" } });
-      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
-      const media = new MediaRecorder(screen, { mimeType, videoBitsPerSecond: 1500000 });
+      const mimeType = ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+      const media = mimeType ? new MediaRecorder(screen, { mimeType, videoBitsPerSecond: 1500000 }) : new MediaRecorder(screen, { videoBitsPerSecond: 1500000 });
       recorder.current = media;
       media.ondataavailable = event => {
         if (!event.data.size || !sessionRef.current) return;
         const sessionId = sessionRef.current;
         uploadQueue.current = uploadQueue.current.catch(() => {}).then(async () => {
           let lastError: unknown = null;
-          for (let attempt = 0; attempt < 4; attempt++) {
+          for (let attempt = 0; attempt < 12; attempt++) {
             try {
               const form = new FormData();
               form.append("action", "recording-chunk");
