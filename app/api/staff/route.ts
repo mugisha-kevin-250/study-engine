@@ -49,7 +49,9 @@ export async function POST(request: Request) {
     const db = await practicalDb();
     const trades = await db.collection("academic_trades").find({ $or: [{ id: { $in: requestedClasses } }, { name: { $in: requestedClasses } }] }).toArray();
     const classes = [...new Set(trades.map((trade: any) => String(trade.id)))];
-    if (classes.length !== new Set(requestedClasses).size) return NextResponse.json({ error: "One or more assigned classes were not found. Use the exact class/trade names from the academic trade list." }, { status: 400 });
+    const matchedInputs = new Set(trades.flatMap((trade: any) => [String(trade.id), String(trade.name)]));
+    const missingClasses = requestedClasses.filter((value: string) => !matchedInputs.has(value));
+    if (missingClasses.length) return NextResponse.json({ error: "One or more assigned classes were not found. Use the exact class/trade names from the academic trade list." }, { status: 400 });
     if (!uid) {
       const auth = adminAuth();
       try {
@@ -60,7 +62,6 @@ export async function POST(request: Request) {
         uid = (await auth.createUser({ email, password: temporaryPassword, displayName: fullName, emailVerified: false, disabled: false })).uid;
       }
     }
-    const db = await practicalDb();
     let tradeIds = classes.filter(value => value.startsWith("trade-"));
     try {
       const tradesSnapshot = await adminDb().collection("trades").get();
