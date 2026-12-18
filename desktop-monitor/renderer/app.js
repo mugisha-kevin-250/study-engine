@@ -92,7 +92,7 @@ $("startMonitoring").addEventListener("click", async () => {
       context.drawImage(preview,0,0,canvas.width,canvas.height);
       canvas.toBlob(blob => { if (blob) void queueUpload("screen-snapshot",blob,"desktop-snapshot.jpg"); },"image/jpeg",0.55);
     };
-    snapshot(); snapshotTimer = setInterval(snapshot,30000);
+    snapshot(); const snapshotIntervalMs = Math.max(15000,Math.ceil((Number(chosenTask.durationMinutes)||60)*60000/120)); snapshotTimer = setInterval(snapshot,snapshotIntervalMs);
     stream.getVideoTracks()[0].addEventListener("ended", () => { if (!stopping) { message("Screen sharing stopped. Submit your work or restart monitoring with teacher assistance."); void stopAndSubmit(true); } });
     startedAt = Date.now(); snapshotCount = 0; $("segmentCount").textContent = "0"; $("recordStatus").textContent = "Screen monitoring";
     $("activeTitle").textContent = chosenTask.title; show("activePanel");
