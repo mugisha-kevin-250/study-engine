@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { practicalDb } from "@/lib/server/practical-db";
-import { isTeacher, requirePracticalUser, studentCookie } from "@/lib/server/practical-auth";
+import { isTeacher, isPrimaryAdmin, requirePracticalUser, studentCookie } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -100,13 +100,13 @@ export async function POST(request: Request) {
       const uid = String(body.uid || "").trim();
       if (!uid) return NextResponse.json({ error: "Student ID is required." }, { status: 400 });
       if (action === "clear-reset") {
-        const result = await collection.updateOne({ uid, role: "student" }, { $unset: { recoveryCode: "", recoveryCodeExpiresAt: "", resetRequestedAt: "" }, $set: { resetRequested: false } });
+        const result = await collection.updateOne(targetFilter, { $unset: { recoveryCode: "", recoveryCodeExpiresAt: "", resetRequestedAt: "" }, $set: { resetRequested: false } });
         if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
         return NextResponse.json({ success: true });
       }
       const code = String(randomBytes(4).readUInt32BE(0) % 900000 + 100000);
       const expiresAt = Date.now() + 30 * 60 * 1000;
-      const result = await collection.updateOne({ uid, role: "student" }, { $set: { recoveryCode: code, recoveryCodeExpiresAt: expiresAt, resetRequested: true, resetRequestedAt: new Date().toISOString() } });
+      const result = await collection.updateOne(targetFilter, { $set: { recoveryCode: code, recoveryCodeExpiresAt: expiresAt, resetRequested: true, resetRequestedAt: new Date().toISOString() } });
       if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
       return NextResponse.json({ success: true, code });
     }
