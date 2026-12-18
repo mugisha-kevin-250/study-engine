@@ -36,7 +36,9 @@ export async function GET(request: Request) {
     const { admin, teacher } = await access(user, db, request);
     const filter = admin ? {} : { className: { $in: teacher.classes }, level: { $in: teacher.levels } };
     const questions = await db.collection("teacher_questions").find(filter).sort({ updatedAt: -1 }).limit(200).toArray();
-    return NextResponse.json({ questions });
+    const questionIds = questions.map((item: any) => item._id);
+    const submissions = questionIds.length ? await db.collection("teacher_question_submissions").find({ questionSetId: { $in: questionIds } }).sort({ submittedAt: -1 }).limit(500).toArray() : [];
+    return NextResponse.json({ questions, submissions }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load questions";
     return NextResponse.json({ error: message }, { status: message === "AUTH_REQUIRED" ? 401 : message === "TEACHER_ACCESS_REQUIRED" ? 403 : 500 });
