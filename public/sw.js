@@ -3,8 +3,8 @@
  * are never cached. Previously visited student/syllabus page shells and static assets
  * are retained so the app can reopen offline; student data is read from local storage.
  */
-const CACHE_NAME = "skilltrack-static-v4";
-const OFFLINE_URL = "/offline/";
+const CACHE_NAME = "skilltrack-static-v5";
+const OFFLINE_URL = "/offline";
 const CACHEABLE_PAGE = (path) => path === "/" || path.startsWith("/syllabus/") || path.startsWith("/student/");
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
