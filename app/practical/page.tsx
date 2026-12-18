@@ -7,7 +7,7 @@ import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus,
 
 type TradeOption = { id: string; name: string };
 type Task = { _id: string; durationMinutes?: number; title: string; trade: string; level: string; software: string; instructions: string; markingInstructions?: string; status?: string; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
-type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[] };
+type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[]; teacherFeedback?: string };
 
 async function requestHeaders(json = true) {
   const headers: Record<string, string> = {};
@@ -378,15 +378,31 @@ export default function PracticalAssessmentPage() {
                   <button disabled={busy} onClick={() => { setSelectedTask(task); setRulesAccepted(false); }} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/> Start supervised task</button>
                 </article>
               )) : <div className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-[#A5A5A0]">No published practical tasks yet.</div>}
+            {myResults.length > 0 && <section className="mt-6 space-y-3 rounded-2xl border border-emerald-300/20 bg-emerald-300/5 p-5">
+              <h2 className="flex items-center gap-2 text-lg font-semibold"><CheckCircle2 size={18}/> My practical assessment results</h2>
+              {myResults.map(result => <article key={result._id} className="space-y-2 rounded-xl border border-white/10 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2"><b>{result.taskTitle}</b><span className="text-xs text-[#A5A5A0]">{result.status === "marked" ? "Teacher-approved result" : result.status === "awaiting-teacher-review" ? "Gemini provisional result · awaiting teacher approval" : result.status === "grading-failed" ? "Gemini marking needs teacher retry" : "Assessment processing"}</span></div>
+                {result.aiAssessment && <><div className="text-2xl font-bold text-emerald-200">{result.aiAssessment.totalScore}/100</div>
+                  <p className="text-xs text-[#A5A5A0]">AI confidence: {result.aiAssessment.confidence || "Not provided"}</p>
+                  {Array.isArray(result.aiAssessment.criterionScores) && <ul className="space-y-1 text-sm">{result.aiAssessment.criterionScores.map((item:any,index:number)=><li key={index}>{item.criterion}: <b>{item.score}/{item.maxScore}</b> — {item.feedback}</li>)}</ul>}
+                  {Array.isArray(result.aiAssessment.strengths) && <p className="text-sm"><b>Strengths:</b> {result.aiAssessment.strengths.join(" · ")}</p>}
+                  {Array.isArray(result.aiAssessment.improvements) && <p className="text-sm"><b>Improve:</b> {result.aiAssessment.improvements.join(" · ")}</p>}
+                  {result.aiAssessment.evidenceLimitations && <p className="text-xs text-amber-200"><b>Evidence limitations:</b> {Array.isArray(result.aiAssessment.evidenceLimitations)?result.aiAssessment.evidenceLimitations.join(" · "):result.aiAssessment.evidenceLimitations}</p>}
+                </>}
+                {result.finalScore !== undefined && <p className="text-lg font-semibold text-emerald-200">Final approved mark: {result.finalScore}/100</p>}
+                {result.teacherFeedback && <p className="text-sm"><b>Teacher feedback:</b> {result.teacherFeedback}</p>}
+                {result.gradingError && <p className="text-xs text-amber-200">{result.gradingError}</p>}
+              </article>)}
+            </section>}
             </section>
             <aside className="space-y-4">
               <div className="space-y-3 rounded-2xl border border-white/10 p-5">
-                <h2 className="flex items-center gap-2 font-semibold"><Video size={18}/> Recording guide</h2>
-                <p className="text-sm text-[#B8B8B2]">Chrome or Edge asks you to choose what to share. Select Entire Screen (not just one window) so the recording includes the desktop apps used during the task. Keep sharing active until submission.</p>
+                <h2 className="flex items-center gap-2 font-semibold"><Monitor size={18}/> Screen monitoring guide</h2>
+                <p className="text-sm text-[#B8B8B2]">Chrome or Edge asks you to choose what to share. Select Entire Screen (not just one window) so Gemini can assess the work visible across desktop apps. Keep sharing active until submission. No video file is uploaded.</p>
                 <ul className="space-y-2 text-xs text-[#A5A5A0]">
-                  <li>• Screen recording uploads in segments; Gemini also reviews periodic screen snapshots.</li>
+                  <li>• Gemini reviews timestamped screen snapshots sampled across the full assessment; no video upload is required.</li>
                   <li>• Focus changes and page copy/paste are logged.</li>
-                  <li>• Screen recording and timestamped snapshots are captured automatically; extra files are optional only when the task requires them.</li>
+                  <li>• Timestamped screenshots and activity events are captured automatically; optional non-video work files may be added when the task requires them.</li>
                   <li>• Gemini marks are provisional until teacher review.</li>
                 </ul>
               </div>
@@ -395,10 +411,10 @@ export default function PracticalAssessmentPage() {
                 <p className="text-sm text-[#B8B8B2]">Download and install the setup on the computer used for the practical exam. The learner opens Study Engine PC Monitor and signs in with their own approved Study Engine student account before starting the assessment.</p>
                 <ul className="space-y-1 text-xs text-[#A5A5A0]">
                   <li>• Windows 10/11 (64-bit), macOS (Intel and Apple silicon), and Linux (64-bit)</li>
-                  <li>• Advanced mode: 10-second recording segments, 10-second screen snapshots and 5-second foreground-app checks where supported</li>
+                  <li>• Advanced mode: periodic screen snapshots and 5-second foreground-app checks where supported</li>
                   <li>• Student signs in with the same approved Study Engine account</li>
-                  <li>• Recording starts only after consent and full-display selection</li>
-                  <li>• Browser recording remains available if installation is not possible</li>
+                  <li>• Screen monitoring starts only after consent and full-display selection</li>
+                  <li>• Browser screen monitoring remains available if installation is not possible</li>
                 </ul>
                 <div className="flex flex-wrap gap-2">
                   <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-Windows-Setup.exe" className="inline-flex items-center gap-2 rounded-lg bg-blue-300 px-3 py-2 text-sm font-semibold text-slate-950" target="_blank" rel="noreferrer">Download setup (Windows)</a>
@@ -436,7 +452,7 @@ export default function PracticalAssessmentPage() {
               <h3 className="flex items-center gap-2 font-semibold md:col-span-2"><Plus size={17}/> Create practical task</h3>
               <input name="title" required placeholder="Task title" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
               <label className="text-xs text-[#A5A5A0]">TVET trade / programme<input name="trade" list="practical-trade-options" required placeholder="Enter trade or choose an assigned trade" className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/><datalist id="practical-trade-options">{trades.map(trade => <option key={trade.id} value={trade.id}>{trade.name}</option>)}</datalist><span className="mt-1 block text-[11px]">Supports practical work in any trade. Teachers can create assessments for their assigned trades; administrators can configure the full trade catalogue.</span></label>
-              <select name="level" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>Level 3</option><option>Level 4</option><option>Level 5</option></select>
+              <select name="level" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>Level 1</option><option>Level 2</option><option>Level 3</option><option>Level 4</option><option>Level 5</option></select>
               <input name="software" placeholder="Tools, equipment, materials or software (if applicable)" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
               <textarea name="instructions" required rows={5} placeholder="Student task instructions: what must the student do, using which tools/materials, and what result must be produced?" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/><textarea name="markingInstructions" required rows={5} placeholder="AI marking instructions: exact expected procedure, correct steps, quality standards, tolerances, safety rules, common mistakes, and what Gemini must look for in the student screen evidence." className="rounded-lg border border-blue-300/20 bg-blue-300/5 p-3 text-sm md:col-span-2"/><p className="text-xs text-blue-100 md:col-span-2">These written instructions replace the teacher demonstration video. Gemini uses them with the rubric and timestamped screen evidence to award criterion-based marks.</p>
               <textarea name="deliverables" rows={3} placeholder="Required saved files / outputs (one per line)" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/><select name="aiPolicy" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>No AI assistance permitted</option><option>AI assistance permitted with citations</option><option>AI assistance permitted for explanations only</option></select><textarea name="rubric" required rows={4} defaultValue={"Accuracy and quality of finished work|35\nCorrect procedure and use of tools or materials|25\nSafety, hygiene and professional standards|20\nCompletion of deliverables and final verification|20"} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2" placeholder="Criterion|Points (one per line)"/>
