@@ -126,7 +126,7 @@ export async function POST(request:Request){
     if(!title||!trade||!instructions||!markingInstructions||!rubric.length)throw new Error("Title, trade, student instructions, AI marking instructions and rubric are required");
     if(!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4")))throw new Error("This class or level is not assigned to your teacher account.");
     const durationMinutes=Math.max(1,Math.min(480,Math.round(Number(body.durationMinutes)||60)));
-    const task={title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4"),software:String(body.software||"Any").slice(0,180),instructions:instructions.slice(0,12000),markingInstructions:markingInstructions.slice(0,16000),markingInstructions:markingInstructions.slice(0,16000),durationMinutes,dueAt:body.dueAt?new Date(body.dueAt):null,
+    const task={title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4"),software:String(body.software||"Any").slice(0,180),instructions:instructions.slice(0,12000),markingInstructions:markingInstructions.slice(0,16000),durationMinutes,dueAt:body.dueAt?new Date(body.dueAt):null,
      rubric:rubric.slice(0,20).map((r:{criterion?:string;points?:number})=>({criterion:String(r.criterion||"").slice(0,300),points:Math.max(0,Math.min(100,Number(r.points)||0))})).filter((r:{criterion:string;points:number})=>r.criterion&&r.points>0),
      requiredDeliverables:Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).slice(0,300)).filter(Boolean).slice(0,20):[],
      rules:Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).slice(0,500)).filter(Boolean).slice(0,30):[],
