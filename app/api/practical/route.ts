@@ -198,6 +198,7 @@ export async function POST(request:Request){
     const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(body.sessionId)});
     if(!session||session.studentUid!==user.uid)throw new Error("Session not found");
     if(session.status==="awaiting-teacher-review"||session.status==="marked") return NextResponse.json({submitted:true,gradingStatus:"complete",assessment:session.aiAssessment||null});
+    if(session.status==="grading") return NextResponse.json({submitted:true,gradingStatus:"in-progress",message:"Gemini is assessing the submitted evidence. Refresh the teacher workspace shortly."});
     const now=new Date(),deadline=session.deadlineAt?new Date(session.deadlineAt):null,expired=Boolean(deadline&&now.getTime()>deadline.getTime());
     if(session.status!=="recording"&&session.status!=="submitted"&&session.status!=="grading-failed") throw new Error("This practical session is no longer accepting submissions.");
     const submissionNote=String(body.note||"").slice(0,3000);
