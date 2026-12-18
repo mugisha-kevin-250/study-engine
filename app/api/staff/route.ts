@@ -15,13 +15,17 @@ export async function GET(request: Request) {
     const db = await practicalDb();
     if (admin(user)) {
       const teachers = await db.collection("staff").find({ role: "teacher", status: { $ne: "deleted" } }).sort({ createdAt: -1 }).limit(500).toArray();
+      const trades = await db.collection("academic_trades").find({}, { projection: { _id: 0, id: 1, name: 1 } }).toArray();
+      const names = new Map(trades.map((trade: any) => [trade.id, trade.name]));
+      const enrichedTeachers = teachers.map((item: any) => ({ ...item, classNames: (item.classes || []).map((id: string) => names.get(id) || id) }));
       const classes = [...new Set(teachers.flatMap((item: any) => item.classes || []))];
       const assignedLevels = [...new Set(teachers.flatMap((item: any) => item.levels || []))];
-      return NextResponse.json({ teachers, classes, levels: assignedLevels });
+      return NextResponse.json({ teachers: enrichedTeachers, classes, classOptions: trades, levels: assignedLevels });
     }
     const teacher = await db.collection("staff").findOne({ uid: user.uid, role: "teacher", status: "active" });
     if (!teacher) return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
-    return NextResponse.json({ teacher });
+    const trades = await db.collection("academic_trades").find({ id: { $in: teacher.classes || [] } }, { projection: { _id: 0, id: 1, name: 1 } }).toArray();
+    return NextResponse.json({ teacher: { ...teacher, classOptions: trades } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load staff";
     return NextResponse.json({ error: message }, { status: message === "AUTH_REQUIRED" ? 401 : 500 });
@@ -37,11 +41,15 @@ export async function POST(request: Request) {
     const fullName = String(body.fullName || "").trim();
     let uid = String(body.uid || "").trim();
     const temporaryPassword = String(body.temporaryPassword || "");
-    const classes = Array.isArray(body.classes) ? body.classes.map((v: unknown) => String(v).trim()).filter(Boolean).slice(0, 50) : [];
+    const requestedClasses = Array.isArray(body.classes) ? body.classes.map((v: unknown) => String(v).trim()).filter(Boolean).slice(0, 50) : [];
     const levelsAssigned = Array.isArray(body.levels) ? body.levels.map((v: unknown) => String(v)).filter((v: string) => levels.has(v)) : [];
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !fullName || !classes.length || !levelsAssigned.length) {
-      return NextResponse.json({ error: "Provide teacher name, valid email, at least one class and level." }, { status: 400 });
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !fullName || !requestedClasses.length || !levelsAssigned.length) {
+      return NextResponse.json({ error: "Provide teacher name, valid email, at least one existing class/trade and level." }, { status: 400 });
     }
+    const db = await practicalDb();
+    const trades = await db.collection("academic_trades").find({ $or: [{ id: { $in: requestedClasses } }, { name: { $in: requestedClasses } }] }).toArray();
+    const classes = [...new Set(trades.map((trade: any) => String(trade.id)))];
+    if (classes.length !== new Set(requestedClasses).size) return NextResponse.json({ error: "One or more assigned classes were not found. Use the exact class/trade names from the academic trade list." }, { status: 400 });
     if (!uid) {
       const auth = adminAuth();
       try {
