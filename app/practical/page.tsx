@@ -233,8 +233,7 @@ export default function PracticalAssessmentPage() {
       }).filter(item => item.criterion && item.points > 0);
       await post({
         action: "create-task", title: form.get("title"), trade: form.get("trade"), level: form.get("level"),
-        software: form.get("software"), instructions: form.get("instructions"), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split(/\r?
-/).map(value => value.trim()).filter(Boolean), publish: false,
+        software: form.get("software"), instructions: form.get("instructions"), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split(String.fromCharCode(10)).map(value => value.replace(/\r/g, "").trim()).filter(Boolean), publish: false,
       });
       setMessage("Assessment saved privately as a draft. Upload the teacher demonstration and complete its marking guide before publishing.");
       await load();
