@@ -83,7 +83,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
         </div>
       )}
       <a
-        href="https://github.com/mugisha-kevin-250/study-engine/releases/download/skilltrack-desktop-50025324203/SkillTrack-Rwanda-Desktop-Setup.exe"
+        href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe"
         download
         className="fixed bottom-4 right-4 z-[80] inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#141416] shadow-xl hover:bg-white/90"
         aria-label="Download SkillTrack Rwanda desktop installer"
