@@ -21,12 +21,16 @@ export async function GET(request:Request){
   const user=await requirePracticalUser(request),db=await practicalDb();
   if(new URL(request.url).searchParams.get("view")==="teacher-tasks"){
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
-   const assignments=(user as any).staffAssignments;\n   const filter=assignments?{trade:{$in:assignments.classes},level:{$in:assignments.levels}}:{};\n   const tasks=await db.collection("practical_tasks").find(filter).sort({createdAt:-1}).limit(100).toArray();
+   const assignments=(user as any).staffAssignments;
+   const filter=assignments?{trade:{$in:assignments.classes},level:{$in:assignments.levels}}:{};
+   const tasks=await db.collection("practical_tasks").find(filter).sort({createdAt:-1}).limit(100).toArray();
    return NextResponse.json({tasks});
   }
   if(new URL(request.url).searchParams.get("view")==="sessions"){
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
-   const assignments=(user as any).staffAssignments;\n   const filter=assignments?{trade:{$in:assignments.classes}}:{};\n   const sessions=await db.collection("practical_sessions").find(filter).sort({startedAt:-1}).limit(100).toArray();
+   const assignments=(user as any).staffAssignments;
+   const filter=assignments?{trade:{$in:assignments.classes}}:{};
+   const sessions=await db.collection("practical_sessions").find(filter).sort({startedAt:-1}).limit(100).toArray();
    return NextResponse.json({sessions});
   }
   // Accept legacy capitalization/whitespace variants so an already
@@ -59,7 +63,8 @@ export async function POST(request:Request){
    if(body.action==="create-task"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
     const title=String(body.title||"").trim(),instructions=String(body.instructions||"").trim(),trade=String(body.trade||"").trim(),rubric=Array.isArray(body.rubric)?body.rubric:[];
-    if(!title||!trade||!instructions||!rubric.length)throw new Error("Title, trade, instructions and rubric are required");\n    if(!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4")))throw new Error("This class or level is not assigned to your teacher account.");
+    if(!title||!trade||!instructions||!rubric.length)throw new Error("Title, trade, instructions and rubric are required");
+    if(!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4")))throw new Error("This class or level is not assigned to your teacher account.");
     const task={title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4"),software:String(body.software||"Any"),instructions:instructions.slice(0,12000),dueAt:body.dueAt?new Date(body.dueAt):null,
      rubric:rubric.slice(0,20).map((r:{criterion?:string;points?:number})=>({criterion:String(r.criterion||"").slice(0,300),points:Math.max(0,Math.min(100,Number(r.points)||0))})).filter((r:{criterion:string;points:number})=>r.criterion&&r.points>0),
      requiredDeliverables:Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).slice(0,300)).filter(Boolean).slice(0,20):[],
@@ -160,7 +165,18 @@ export async function POST(request:Request){
     const visualParts=await extractPracticalScreenshots(session.uploads||[]);
     const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("GEMINI_API_KEY is not configured");
     const model=new GoogleGenerativeAI(key).getGenerativeModel({model:practicalGeminiModelName()});
-    const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Use only supplied evidence; do not invent actions or claim to have watched a video. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name. Apply this teacher AI policy: ${task.aiPolicy||"No AI assistance permitted during this assessment."} Teacher approval is required.\nTASK: ${task.title}\nTRADE: ${task.trade}\nSOFTWARE: ${task.software}\nINSTRUCTIONS: ${task.instructions}\nRUBRIC: ${JSON.stringify(task.rubric)}\nTEACHER DEMONSTRATION MARKING GUIDE: ${JSON.stringify(task.aiMarkingGuide||{})}\nEVENTS: ${JSON.stringify(session.events||[])}\nSUBMISSION: ${session.submissionNote||""}\nEXTRACTED EVIDENCE: ${JSON.stringify(evidence)}\nREQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}\nReview the attached periodic screen snapshots as visual evidence of the student workflow and visible applications; they are samples, not continuous observation. Compare extracted file contents against each required deliverable and rubric criterion. Missing required outputs should lose relevant marks. For Sage/QuickBooks proprietary files or PDFs not extracted, require teacher inspection of the recording and exported report before final marks.`;
+    const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Use only supplied evidence; do not invent actions or claim to have watched a video. Return strict JSON with totalScore, maxScore, criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence. Never infer cheating solely from focus loss or an application name. Apply this teacher AI policy: ${task.aiPolicy||"No AI assistance permitted during this assessment."} Teacher approval is required.
+TASK: ${task.title}
+TRADE: ${task.trade}
+SOFTWARE: ${task.software}
+INSTRUCTIONS: ${task.instructions}
+RUBRIC: ${JSON.stringify(task.rubric)}
+TEACHER DEMONSTRATION MARKING GUIDE: ${JSON.stringify(task.aiMarkingGuide||{})}
+EVENTS: ${JSON.stringify(session.events||[])}
+SUBMISSION: ${session.submissionNote||""}
+EXTRACTED EVIDENCE: ${JSON.stringify(evidence)}
+REQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}
+Review the attached periodic screen snapshots as visual evidence of the student workflow and visible applications; they are samples, not continuous observation. Compare extracted file contents against each required deliverable and rubric criterion. Missing required outputs should lose relevant marks. For Sage/QuickBooks proprietary files or PDFs not extracted, require teacher inspection of the recording and exported report before final marks.`;
     const generated=await model.generateContent([{text:prompt},...visualParts]),raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
     let assessment:unknown;try{assessment=JSON.parse(raw);}catch{assessment={raw,needsTeacherReview:true};}
     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{aiAssessment:assessment,aiAssessedAt:new Date(),aiAssessedBy:user.uid,status:"awaiting-teacher-review"}});
