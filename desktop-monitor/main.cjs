@@ -49,7 +49,16 @@ function createWindow() {
       if (url.startsWith("https://")) shell.openExternal(url);
     }
   });
-  mainWindow.loadURL(WEBSITE_URL);
+  mainWindow.webContents.on("did-fail-load", (_event, errorCode, errorDescription, _validatedURL, isMainFrame) => {
+    if (isMainFrame && errorCode !== -3 && mainWindow && !mainWindow.isDestroyed()) {
+      console.warn("[desktop] website could not be loaded", errorCode, errorDescription);
+      mainWindow.loadFile(path.join(__dirname, "renderer", "offline.html")).catch(() => {});
+    }
+  });
+  mainWindow.loadURL(WEBSITE_URL).catch((error) => {
+    console.warn("[desktop] initial website load failed", error.message);
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.loadFile(path.join(__dirname, "renderer", "offline.html")).catch(() => {});
+  });
   mainWindow.on("closed", () => { mainWindow = null; });
 }
 
