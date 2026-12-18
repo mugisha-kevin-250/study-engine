@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { getAuth } from "firebase/auth";
 import Link from "next/link";
 
-type Teacher = { uid:string; email:string; fullName:string; classes:string[]; levels:string[]; status:string };
+type Teacher = { uid:string; email:string; fullName:string; classes:string[]; classNames?:string[]; levels:string[]; status:string };
 async function headers() {
   const auth=getAuth(); await auth.authStateReady();
   const token=await auth.currentUser?.getIdToken();
