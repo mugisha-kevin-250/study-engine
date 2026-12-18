@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { practicalDb } from "@/lib/server/practical-db";
-import { requirePracticalUser, adminAuth } from "@/lib/server/practical-auth";
+import { requirePracticalUser, adminAuth, adminDb } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,7 +53,13 @@ export async function POST(request: Request) {
       }
     }
     const db = await practicalDb();
-    const record = { uid, email, fullName, role: "teacher", classes, levels: [...new Set(levelsAssigned)], status: "active", updatedAt: new Date() };
+    let tradeIds = classes.filter(value => value.startsWith("trade-"));
+    try {
+      const tradesSnapshot = await adminDb().collection("trades").get();
+      const assignedNames = new Set(classes.map(value => value.toLowerCase()));
+      tradeIds = [...new Set([...tradeIds, ...tradesSnapshot.docs.filter(item => assignedNames.has(String(item.data().name || "").toLowerCase())).map(item => item.id)])];
+    } catch (error) { console.warn("[staff] could not resolve trade IDs; keeping configured class values", error); }
+    const record = { uid, email, fullName, role: "teacher", classes, tradeIds, levels: [...new Set(levelsAssigned)], status: "active", updatedAt: new Date() };
     await db.collection("staff").updateOne({ email }, { $set: record, $setOnInsert: { createdAt: new Date(), createdBy: user.uid } }, { upsert: true });
     return NextResponse.json({ saved: true, teacher: record });
   } catch (error) {
