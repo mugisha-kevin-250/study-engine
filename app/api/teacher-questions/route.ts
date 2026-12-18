@@ -22,9 +22,8 @@ export async function GET(request: Request) {
   try {
     const user = await requirePracticalUser(request);
     const db = await practicalDb();
-    if (user.role === "student") {
-      const student = await db.collection("users").findOne({ uid: user.uid, role: "student", status: "approved" });
-      if (!student) return NextResponse.json({ error: "APPROVED_STUDENT_REQUIRED" }, { status: 403 });
+    const student = await db.collection("users").findOne({ uid: user.uid, role: "student", status: "approved" });
+    if (student) {
       const items = await db.collection("teacher_questions").find({ status: "published", className: String(student.tradeId || ""), level: String(student.level || "") }).sort({ publishedAt: -1 }).limit(100).toArray();
       return NextResponse.json({ questions: items.map(({ answerKey, ...item }: any) => item) }, { headers: { "Cache-Control": "no-store" } });
     }
