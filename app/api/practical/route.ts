@@ -68,6 +68,15 @@ function fail(error: unknown) {
 export async function GET(request:Request){
  try{
   const user=await requirePracticalUser(request),db=await practicalDb();
+  if(new URL(request.url).searchParams.get("view")==="student-results"){
+   if(isTeacher(user,request)) return NextResponse.json({sessions:[]});
+   const sessions=await db.collection("practical_sessions").find({studentUid:user.uid}).sort({startedAt:-1}).limit(30).toArray();
+   return NextResponse.json({sessions:sessions.map((session:any)=>({
+    _id:String(session._id),taskTitle:session.taskTitle,trade:session.trade,status:session.status,startedAt:session.startedAt,
+    aiAssessment:session.aiAssessment||null,finalScore:session.finalScore,teacherFeedback:session.teacherFeedback||"",
+    gradingError:session.gradingError||null
+   }))},{headers:{"Cache-Control":"no-store, max-age=0"}});
+  }
   if(new URL(request.url).searchParams.get("view")==="teacher-tasks"){
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
    const assignments=(user as any).staffAssignments;
