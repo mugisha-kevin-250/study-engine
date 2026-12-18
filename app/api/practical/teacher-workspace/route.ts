@@ -46,7 +46,8 @@ export async function POST(request: Request) {
     if (!file.type.startsWith("video/")) throw new Error("Upload a screen-recording video file.");
     const db = await practicalDb();
     const task = await db.collection("practical_tasks").findOne({ _id: new ObjectId(taskId) });
-    if (!task) throw new Error("Practical examination not found.");\n    if (!canAccessTeacherAssignment(user, String(task.trade || ""), String(task.level || ""))) throw new Error("This practical assessment is outside your assigned classes or levels.");
+    if (!task) throw new Error("Practical examination not found.");
+    if (!canAccessTeacherAssignment(user, String(task.trade || ""), String(task.level || ""))) throw new Error("This practical assessment is outside your assigned classes or levels.");
     const bucket = await recordingsBucket();
     const filename = `teacher-demo-${taskId}-${Date.now()}.webm`;
     const bytes = Buffer.from(await file.arrayBuffer());
