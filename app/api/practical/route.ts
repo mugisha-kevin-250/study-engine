@@ -41,6 +41,18 @@ The snapshots are periodic samples, not continuous observation. Compare visible 
  return assessment;
 }
 
+function queuePracticalGrade(db: any, session: any, assessorUid: string) {
+ void gradePracticalSession(db,session,assessorUid).catch(async error => {
+  const gradingError=error instanceof Error?error.message:"Gemini assessment failed";
+  console.error("[practical-auto-grade]",gradingError);
+  try {
+   await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading-failed",gradingError,updatedAt:new Date()}});
+  } catch(updateError) {
+   console.error("[practical-auto-grade] failed to persist error",updateError);
+  }
+ });
+}
+
 function fail(error: unknown) {
  const message=error instanceof Error?error.message:"Unexpected error";
  const errorName=error instanceof Error?error.name:"UnknownError";
@@ -204,23 +216,18 @@ export async function POST(request:Request){
     const submissionNote=String(body.note||"").slice(0,3000);
     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",submittedAt:now,submissionNote,autoSubmitted:expired,updatedAt:now}});
     const readySession={...session,status:"grading",submittedAt:now,submissionNote};
-    try {
-      const assessment=await gradePracticalSession(db,readySession,user.uid);
-      return NextResponse.json({submitted:true,autoSubmitted:expired,gradingStatus:"complete",assessment});
-    } catch(gradeError) {
-      const gradingError=gradeError instanceof Error?gradeError.message:"Gemini assessment failed";
-      console.error("[practical-auto-grade]",gradingError);
-      await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading-failed",gradingError,updatedAt:new Date()}});
-      return NextResponse.json({submitted:true,autoSubmitted:expired,gradingStatus:"failed",gradingError,teacherCanRetry:true});
-    }
+    queuePracticalGrade(db,readySession,user.uid);
+    return NextResponse.json({submitted:true,autoSubmitted:expired,gradingStatus:"in-progress",message:"Your evidence is saved. Gemini is assessing it in the background; the teacher workspace will update when marking is complete."},{status:202});
    }
    if(body.action==="grade"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
     if(!ObjectId.isValid(String(body.sessionId)))throw new Error("Invalid session");
     const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(body.sessionId)});
     if(!session)throw new Error("Session not found");
-    const assessment=await gradePracticalSession(db,session,user.uid);
-    return NextResponse.json({assessment});
+    if(session.status==="grading") return NextResponse.json({gradingStatus:"in-progress"});
+    await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:new Date(),gradingError:null}});
+    queuePracticalGrade(db,{...session,status:"grading"},user.uid);
+    return NextResponse.json({gradingStatus:"in-progress",message:"Gemini assessment started. The teacher workspace will refresh automatically."},{status:202});
    }
    if(body.action==="approve-mark"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
