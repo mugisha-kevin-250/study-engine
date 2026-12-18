@@ -50,7 +50,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
       if (String(decoded.email || "").toLowerCase() !== "mugishaaimekevin@gmail.com" && !decoded.admin && !(decoded.roles || []).includes("admin")) {
         try {
           const staff = await (await practicalDb()).collection("staff").findOne({ uid: decoded.uid, role: "teacher", status: "active" });
-          if (staff) return { ...decoded, role: "teacher", staffAssignments: { classes: staff.classes || [], levels: staff.levels || [] } } as PracticalUser;
+          if (staff) return { ...decoded, role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as PracticalUser;
         } catch (staffLookupError) {
           console.warn("[auth] staff assignment lookup unavailable", staffLookupError);
         }
