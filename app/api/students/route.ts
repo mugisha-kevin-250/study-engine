@@ -50,7 +50,7 @@ export async function GET(request: Request) {
     const assignments = (user as any).staffAssignments;
     const staffFilter = isPrimaryAdmin(user)
       ? { role: "student", status: { $ne: "deleted" } }
-      : { role: "student", status: { $ne: "deleted" }, tradeId: { $in: assignments?.tradeIds || [] }, level: { $in: assignments?.levels || [] } };
+      : { role: "student", status: { $ne: "deleted" }, tradeId: { $in: [...(assignments?.classes || []), ...(assignments?.tradeIds || [])] }, level: { $in: assignments?.levels || [] } };
     const users = await collection.find(staffFilter)
       .sort({ createdAt: -1 }).limit(2000).toArray();
     const requestedUid = new URL(request.url).searchParams.get("uid");
