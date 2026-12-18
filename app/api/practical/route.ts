@@ -143,7 +143,7 @@ export async function POST(request:Request){
     if(!ObjectId.isValid(taskId))throw new Error("Invalid practical examination");
     const title=String(body.title||"").trim(),instructions=String(body.instructions||"").trim(),markingInstructions=String(body.markingInstructions||"").trim(),trade=String(body.trade||"").trim();
     const rubric=Array.isArray(body.rubric)?body.rubric:[];
-    if(!title||!instructions||!trade||!rubric.length)throw new Error("Title, trade, instructions and at least one rubric criterion are required.");
+    if(!title||!instructions||!markingInstructions||!trade||!rubric.length)throw new Error("Title, student instructions, AI marking instructions, trade and at least one rubric criterion are required.");
     const normalizedRubric=rubric.slice(0,20).map((r:{criterion?:string;points?:number})=>({criterion:String(r.criterion||"").trim().slice(0,300),points:Math.max(0,Math.min(100,Number(r.points)||0))})).filter((r:{criterion:string;points:number})=>r.criterion&&r.points>0);
     if(!normalizedRubric.length)throw new Error("Add at least one valid marking criterion.");
     const db=await practicalDb(),id=new ObjectId(taskId);
