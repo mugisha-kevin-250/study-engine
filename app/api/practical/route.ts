@@ -255,15 +255,19 @@ export async function POST(request:Request){
   const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(sessionId)});
   if(!session||(session.studentUid!==user.uid&&!isTeacher(user,request)))throw new Error("Session not found");
   const file=form.get("file");if(!(file instanceof File))throw new Error("File is required");
-  const isSnapshot=action==="screen-snapshot",isEvidence=action==="evidence-file";if(!isSnapshot&&!isEvidence)throw new Error("Video recording uploads are disabled. Only timestamped screen snapshots and optional non-video work files are accepted.");
-  const filename=String(file.name||"screen-evidence").slice(0,180);
-  if(isEvidence&&(/^video\//i.test(file.type)||/\.(mp4|mov|webm|mkv|avi|mpeg|mpg)$/i.test(filename)))throw new Error("Video uploads are disabled. Gemini uses the timestamped screen snapshots and your written marking instructions.");
-  const maxMb=isSnapshot?3:20;if(file.size>maxMb*1024*1024)throw new Error(`Upload must be ${maxMb} MB or smaller`);
+  const isRecording=action==="recording-chunk",isSnapshot=action==="screen-snapshot",isEvidence=action==="evidence-file";
+  if(!isRecording&&!isSnapshot&&!isEvidence)throw new Error("Only automatic screen recording, timestamped snapshots and optional non-video work files are accepted.");
+  const originalFilename=String(file.name||"screen-evidence").slice(0,180);
+  if(isEvidence&&(/^video\\//i.test(file.type)||/\\.(mp4|mov|webm|mkv|avi|mpeg|mpg)$/i.test(originalFilename)))throw new Error("Manual video uploads are disabled. Student screen recording is captured automatically; Gemini marks from snapshots and written instructions.");
+  const maxMb=isRecording?8:isSnapshot?3:20;
+  if(file.size>maxMb*1024*1024)throw new Error(`Upload must be ${maxMb} MB or smaller`);
+  const filename=isRecording?`session-${sessionId}-${Date.now()}.webm`:originalFilename;
+  const kind=isRecording?"recording":isSnapshot?"screenshot":"evidence";
   const bucket=await recordingsBucket();
-  const upload=bucket.openUploadStream(filename,{metadata:{sessionId,studentUid:user.uid,kind:isSnapshot?"screenshot":"evidence",contentType:file.type||"application/octet-stream"}});
+  const upload=bucket.openUploadStream(filename,{metadata:{sessionId,studentUid:user.uid,kind,contentType:file.type||"application/octet-stream"}});
   const bytes=Buffer.from(await file.arrayBuffer());
   await new Promise<void>((resolve,reject)=>{upload.once("error",reject);upload.once("finish",resolve);upload.end(bytes);});
-  const item={fileId:upload.id,filename,size:file.size,contentType:file.type,kind:isSnapshot?"screenshot":"evidence",uploadedAt:new Date()};
+  const item={fileId:upload.id,filename,size:file.size,contentType:file.type,kind,uploadedAt:new Date()};
   await db.collection("practical_sessions").updateOne({_id:session._id},{$push:{uploads:item} as never,$set:{updatedAt:new Date()}});
   return NextResponse.json({uploaded:true,fileId:String(upload.id)});
   }catch(error){return fail(error);}
