@@ -138,6 +138,11 @@ export default function AdminDashboardPage() {
         const currentAdmin = getAdminSession();
         const currentStudent = getStoredSession();
 
+        if (currentAdmin?.role === "teacher" && String(currentAdmin.email || "").toLowerCase() !== "mugishaaimekevin@gmail.com") {
+          router.replace("/teacher/questions");
+          return;
+        }
+
         if (!currentAdmin || currentAdmin.role !== "teacher") {
           if (isMounted) {
             setStudentSession(currentStudent);
