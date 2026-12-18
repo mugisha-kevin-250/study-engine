@@ -1,0 +1,67 @@
+import { NextResponse } from "next/server";
+import { practicalDb } from "@/lib/server/practical-db";
+import { requirePracticalUser } from "@/lib/server/practical-auth";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const ADMIN_EMAIL = "mugishaaimekevin@gmail.com";
+const levels = new Set(["Level 3", "Level 4", "Level 5"]);
+const admin = (user: any) => String(user.email || "").toLowerCase() === ADMIN_EMAIL || user.admin === true || (user.roles || []).includes("admin");
+
+export async function GET(request: Request) {
+  try {
+    const user = await requirePracticalUser(request);
+    const db = await practicalDb();
+    if (admin(user)) {
+      const teachers = await db.collection("staff").find({ role: "teacher", status: { $ne: "deleted" } }).sort({ createdAt: -1 }).limit(500).toArray();
+      return NextResponse.json({ teachers });
+    }
+    const teacher = await db.collection("staff").findOne({ uid: user.uid, role: "teacher", status: "active" });
+    if (!teacher) return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
+    return NextResponse.json({ teacher });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to load staff";
+    return NextResponse.json({ error: message }, { status: message === "AUTH_REQUIRED" ? 401 : 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const user = await requirePracticalUser(request);
+    if (!admin(user)) return NextResponse.json({ error: "ADMIN_REQUIRED" }, { status: 403 });
+    const body = await request.json();
+    const email = String(body.email || "").trim().toLowerCase();
+    const fullName = String(body.fullName || "").trim();
+    const uid = String(body.uid || "").trim();
+    const classes = Array.isArray(body.classes) ? body.classes.map((v: unknown) => String(v).trim()).filter(Boolean).slice(0, 50) : [];
+    const levelsAssigned = Array.isArray(body.levels) ? body.levels.map((v: unknown) => String(v)).filter((v: string) => levels.has(v)) : [];
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !fullName || !uid || !classes.length || !levelsAssigned.length) {
+      return NextResponse.json({ error: "Provide teacher name, valid email, Firebase user ID, at least one class and level." }, { status: 400 });
+    }
+    const db = await practicalDb();
+    const record = { uid, email, fullName, role: "teacher", classes, levels: [...new Set(levelsAssigned)], status: "active", updatedAt: new Date() };
+    await db.collection("staff").updateOne({ email }, { $set: record, $setOnInsert: { createdAt: new Date(), createdBy: user.uid } }, { upsert: true });
+    return NextResponse.json({ saved: true, teacher: record });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to save teacher";
+    return NextResponse.json({ error: message }, { status: message === "AUTH_REQUIRED" ? 401 : 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const user = await requirePracticalUser(request);
+    if (!admin(user)) return NextResponse.json({ error: "ADMIN_REQUIRED" }, { status: 403 });
+    const body = await request.json();
+    const email = String(body.email || "").trim().toLowerCase();
+    const status = body.status === "deleted" ? "deleted" : body.status === "suspended" ? "suspended" : "active";
+    if (!email) return NextResponse.json({ error: "Teacher email is required." }, { status: 400 });
+    const result = await (await practicalDb()).collection("staff").updateOne({ email, role: "teacher" }, { $set: { status, updatedAt: new Date() } });
+    if (!result.matchedCount) return NextResponse.json({ error: "Teacher not found." }, { status: 404 });
+    return NextResponse.json({ updated: true });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to update teacher";
+    return NextResponse.json({ error: message }, { status: message === "AUTH_REQUIRED" ? 401 : 500 });
+  }
+}
