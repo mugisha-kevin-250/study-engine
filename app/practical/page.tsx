@@ -5,6 +5,7 @@ import { getAuth } from "firebase/auth";
 import { getStoredSession } from "@/lib/auth";
 import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
 
+type TradeOption = { id: string; name: string };
 type Task = { _id: string; title: string; trade: string; level: string; software: string; instructions: string; status?: string; teacherDemo?: { filename?: string }; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
 type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[] };
 
@@ -29,6 +30,7 @@ function isConfiguredTeacherAccount() {
 
 export default function PracticalAssessmentPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [trades, setTrades] = useState<TradeOption[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [teacher, setTeacher] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,10 +55,15 @@ export default function PracticalAssessmentPage() {
       ]);
       if (sessionResponse.ok) {
         setTeacher(true);
-        const [sessionData, teacherTaskResponse] = await Promise.all([
+        const [sessionData, teacherTaskResponse, staffResponse] = await Promise.all([
           sessionResponse.json(),
           fetch("/api/practical?view=teacher-tasks", { headers, cache: "no-store" }),
+          fetch("/api/staff", { headers, cache: "no-store" }),
         ]);
+        if (staffResponse.ok) {
+          const staffData = await staffResponse.json();
+          setTrades(staffData.teacher?.classOptions || staffData.classOptions || []);
+        }
         setSessions(sessionData.sessions || []);
         if (teacherTaskResponse.ok) setTasks((await teacherTaskResponse.json()).tasks || []);
         else setMessage("Teacher task list could not be loaded. Refresh and sign in again if the problem continues.");
@@ -220,13 +227,15 @@ export default function PracticalAssessmentPage() {
   const createTask = async (form: FormData) => {
     setBusy(true);
     try {
-      const rubric = String(form.get("rubric") || "").split("\n").map(line => {
+      const rubric = String(form.get("rubric") || "").split("
+").map(line => {
         const [criterion, points] = line.split("|");
         return { criterion: criterion?.trim(), points: Number(points) };
       }).filter(item => item.criterion && item.points > 0);
       await post({
         action: "create-task", title: form.get("title"), trade: form.get("trade"), level: form.get("level"),
-        software: form.get("software"), instructions: form.get("instructions"), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split(/\r?\n/).map(value => value.trim()).filter(Boolean), publish: false,
+        software: form.get("software"), instructions: form.get("instructions"), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split(/\r?
+/).map(value => value.trim()).filter(Boolean), publish: false,
       });
       setMessage("Assessment saved privately as a draft. Upload the teacher demonstration and complete its marking guide before publishing.");
       await load();
@@ -392,7 +401,7 @@ export default function PracticalAssessmentPage() {
               <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-lg font-semibold"><BookOpen size={18}/> Published practical tasks</h2><button type="button" onClick={() => void load()} disabled={busy} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-[#EAEAE6] disabled:opacity-40">Refresh exams</button></div>
               {tasks.length ? tasks.map(task => (
                 <article key={task._id} className="space-y-3 rounded-2xl border border-white/10 bg-white/[.035] p-5">
-                  <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{task.title}</h3><span className="text-xs text-[#A5A5A0]">{task.trade} · {task.level}</span></div>
+                  <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{task.title}</h3><span className="text-xs text-[#A5A5A0]">{trades.find(trade => trade.id === task.trade)?.name || task.trade} · {task.level}</span></div>
                   <p className="text-sm text-[#B8B8B2]">{task.software}</p>
                   <p className="whitespace-pre-wrap text-sm">{task.instructions}</p>
                   <p className="text-xs text-[#A5A5A0]">Rubric: {task.rubric.map(item => `${item.criterion} (${item.points})`).join(" · ")}</p>
@@ -456,11 +465,14 @@ export default function PracticalAssessmentPage() {
             <form action={createTask} className="grid gap-3 rounded-2xl border border-white/10 bg-white/[.035] p-5 md:grid-cols-2">
               <h3 className="flex items-center gap-2 font-semibold md:col-span-2"><Plus size={17}/> Create practical task</h3>
               <input name="title" required placeholder="Task title" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
-              <select name="trade" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>Software Development</option><option>Accounting</option><option>Computer Systems</option><option>Networking</option></select>
+              <select name="trade" required className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm" defaultValue=""><option value="" disabled>Select assigned class / trade</option>{trades.map(trade => <option key={trade.id} value={trade.id}>{trade.name}</option>)}</select>
               <select name="level" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>Level 3</option><option>Level 4</option><option>Level 5</option></select>
               <input name="software" placeholder="VS Code, Notepad, Sage, QuickBooks..." className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
               <textarea name="instructions" required rows={5} placeholder="Task instructions and required saved output" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/>
-              <textarea name="deliverables" rows={3} placeholder="Required saved files / outputs (one per line)" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/><select name="aiPolicy" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>No AI assistance permitted</option><option>AI assistance permitted with citations</option><option>AI assistance permitted for explanations only</option></select><textarea name="rubric" required rows={4} defaultValue={"Correct result and accuracy|40\nRequired workflow and steps|25\nSaved files and organization|20\nProfessional practice and explanation|15"} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2" placeholder="Criterion|Points (one per line)"/>
+              <textarea name="deliverables" rows={3} placeholder="Required saved files / outputs (one per line)" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/><select name="aiPolicy" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>No AI assistance permitted</option><option>AI assistance permitted with citations</option><option>AI assistance permitted for explanations only</option></select><textarea name="rubric" required rows={4} defaultValue={"Correct result and accuracy|40
+Required workflow and steps|25
+Saved files and organization|20
+Professional practice and explanation|15"} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2" placeholder="Criterion|Points (one per line)"/>
               <input name="dueAt" type="datetime-local" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
               <button disabled={busy} className="rounded-lg bg-[#EAEAE6] px-4 py-3 text-sm font-semibold text-[#141416]">Save assessment as draft</button>
             </form>
