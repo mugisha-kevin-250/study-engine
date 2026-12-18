@@ -84,7 +84,8 @@ $("startMonitoring").addEventListener("click", async () => {
     const started = await api(API, "POST", { action: "start-session", taskId: chosenTask._id, rulesAcknowledged: true, monitorSource: "desktop", monitorPlatform: window.studyMonitor.platform });
     sessionId = started.sessionId;
     deadlineAt = new Date(started.deadlineAt).getTime();
-    recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm", videoBitsPerSecond: 1400000 });
+    const recorderMime = ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+    recorder = recorderMime ? new MediaRecorder(stream, { mimeType: recorderMime, videoBitsPerSecond: 1400000 }) : new MediaRecorder(stream, { videoBitsPerSecond: 1400000 });
     recorder.addEventListener("dataavailable", event => { if (event.data.size && sessionId) void queueUpload("recording-chunk", event.data, "desktop-recording.webm"); });
     recorder.start(10000);
     const preview = document.createElement("video"); preview.muted = true; preview.srcObject = stream; await preview.play();
