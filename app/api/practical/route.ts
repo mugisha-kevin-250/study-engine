@@ -12,7 +12,7 @@ export const maxDuration = 300;
 async function gradePracticalSession(db: any, session: any, assessorUid: string) {
  const task=await db.collection("practical_tasks").findOne({_id:session.taskId});
  if(!task) throw new Error("Task not found for this practical session");
- const evidence=await extractPracticalEvidence(session.uploads||[]);
+ const evidence=await extractPracticalEvidence((session.uploads||[]) as any);
  const screenshotUploads=selectPracticalScreenshotUploads(session.uploads||[]);
  const visualParts=await extractPracticalScreenshots(screenshotUploads);
  const key=process.env.GEMINI_API_KEY;
