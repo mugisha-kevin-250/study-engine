@@ -27,7 +27,9 @@ import {
 } from "firebase/firestore";
 import { 
   removePendingOfflineSyllabus, 
-  getPendingOfflineSyllabi
+  getPendingOfflineSyllabi,
+  queueOfflineProgress,
+  isDeviceOnline
 } from "./sync";
 import { 
   getSystemRestrictions, 
