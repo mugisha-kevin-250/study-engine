@@ -195,7 +195,7 @@ export async function POST(request:Request){
     const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(body.taskId)});
     if(!task)throw new Error("Task not found");
     if(!canAccessTeacherAssignment(user,String(task.trade||""),String(task.level||"")))throw new Error("This practical assessment is outside your assigned classes or levels.");
-    if(!String(task.title||"").trim()||!String(task.instructions||"").trim()||!String(task.trade||"").trim()||!Array.isArray(task.rubric)||!task.rubric.length)throw new Error("Complete the task title, trade, instructions and marking rubric before publishing.");
+    if(!String(task.title||"").trim()||!String(task.instructions||"").trim()||!String(task.markingInstructions||"").trim()||!String(task.trade||"").trim()||!Array.isArray(task.rubric)||!task.rubric.length)throw new Error("Complete the task title, trade, student instructions, AI marking instructions and marking rubric before publishing.");
     // Publishing is an explicit teacher action. Gemini's draft guide is optional:
     // a teacher may publish using the authored rubric when AI analysis is unavailable.
     const guideApproved=Boolean(task.aiMarkingGuide)&&task.aiMarkingGuideStatus==="awaiting-teacher-approval";
