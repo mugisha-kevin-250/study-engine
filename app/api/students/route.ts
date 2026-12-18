@@ -47,7 +47,11 @@ export async function GET(request: Request) {
       const student = await collection.findOne({ uid: user.uid, role: "student", status: { $ne: "deleted" } });
       return NextResponse.json({ user: student ? publicStudent(student) : null }, { headers: { "Cache-Control": "no-store" } });
     }
-    const users = await collection.find({ role: "student", status: { $ne: "deleted" } })
+    const assignments = (user as any).staffAssignments;
+    const staffFilter = isPrimaryAdmin(user)
+      ? { role: "student", status: { $ne: "deleted" } }
+      : { role: "student", status: { $ne: "deleted" }, tradeId: { $in: assignments?.tradeIds || [] }, level: { $in: assignments?.levels || [] } };
+    const users = await collection.find(staffFilter)
       .sort({ createdAt: -1 }).limit(2000).toArray();
     const requestedUid = new URL(request.url).searchParams.get("uid");
     if (requestedUid) {
