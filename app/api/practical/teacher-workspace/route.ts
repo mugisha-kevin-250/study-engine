@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
-import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
+import { practicalDb } from "@/lib/server/practical-db";
 import { isTeacher, requirePracticalUser, canAccessTeacherAssignment } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
