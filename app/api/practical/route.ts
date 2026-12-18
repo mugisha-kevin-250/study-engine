@@ -27,6 +27,7 @@ AI MARKING INSTRUCTIONS PROVIDED BY THE TEACHER: ${task.markingInstructions||tas
 RUBRIC: ${JSON.stringify(task.rubric)}
 OPTIONAL STRUCTURED MARKING CHECKPOINTS: ${JSON.stringify(task.aiMarkingGuide||{})}
 EVENTS: ${JSON.stringify(session.events||[])}
+SCREENSHOT TIMELINE (chronological metadata for captured screen samples): ${JSON.stringify((session.uploads||[]).filter((item:any)=>item.kind==="screenshot").map((item:any)=>({filename:item.filename,capturedAt:item.uploadedAt||null})).sort((a:any,b:any)=>new Date(a.capturedAt||0).getTime()-new Date(b.capturedAt||0).getTime()))}
 SUBMISSION: ${session.submissionNote||""}
 EXTRACTED EVIDENCE: ${JSON.stringify(evidence)}
 REQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}
