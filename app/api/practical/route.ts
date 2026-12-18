@@ -214,7 +214,7 @@ export async function POST(request:Request){
     const now=new Date(),deadline=session.deadlineAt?new Date(session.deadlineAt):null,expired=Boolean(deadline&&now.getTime()>deadline.getTime());
     if(session.status!=="recording"&&session.status!=="submitted"&&session.status!=="grading-failed") throw new Error("This practical session is no longer accepting submissions.");
     const submissionNote=String(body.note||"").slice(0,3000);
-    await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",submittedAt:now,submissionNote,autoSubmitted:expired,updatedAt:now}});
+    await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:now,gradingError:null,submittedAt:now,submissionNote,autoSubmitted:expired,updatedAt:now}});
     const readySession={...session,status:"grading",submittedAt:now,submissionNote};
     queuePracticalGrade(db,readySession,user.uid);
     return NextResponse.json({submitted:true,autoSubmitted:expired,gradingStatus:"in-progress",message:"Your evidence is saved. Gemini is assessing it in the background; the teacher workspace will update when marking is complete."},{status:202});
@@ -224,7 +224,7 @@ export async function POST(request:Request){
     if(!ObjectId.isValid(String(body.sessionId)))throw new Error("Invalid session");
     const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(body.sessionId)});
     if(!session)throw new Error("Session not found");
-    if(session.status==="grading") return NextResponse.json({gradingStatus:"in-progress"});
+    if(session.status==="grading"&&session.gradingStartedAt&&Date.now()-new Date(session.gradingStartedAt).getTime()<5*60*1000) return NextResponse.json({gradingStatus:"in-progress"});
     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:new Date(),gradingError:null}});
     queuePracticalGrade(db,{...session,status:"grading"},user.uid);
     return NextResponse.json({gradingStatus:"in-progress",message:"Gemini assessment started. The teacher workspace will refresh automatically."},{status:202});
