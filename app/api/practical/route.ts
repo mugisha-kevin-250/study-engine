@@ -22,14 +22,15 @@ TASK: ${task.title}
 TRADE: ${task.trade}
 LEVEL: ${task.level}
 SOFTWARE: ${task.software}
-INSTRUCTIONS: ${task.instructions}
+STUDENT TASK INSTRUCTIONS: ${task.instructions}
+AI MARKING INSTRUCTIONS PROVIDED BY THE TEACHER: ${task.markingInstructions||task.instructions}
 RUBRIC: ${JSON.stringify(task.rubric)}
-TEACHER DEMONSTRATION MARKING GUIDE: ${JSON.stringify(task.aiMarkingGuide||{})}
+OPTIONAL STRUCTURED MARKING CHECKPOINTS: ${JSON.stringify(task.aiMarkingGuide||{})}
 EVENTS: ${JSON.stringify(session.events||[])}
 SUBMISSION: ${session.submissionNote||""}
 EXTRACTED EVIDENCE: ${JSON.stringify(evidence)}
 REQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}
-The snapshots are periodic samples, not continuous observation. Compare visible workflow and extracted file contents against each criterion. For proprietary Sage/QuickBooks files or PDFs not extracted, explicitly require teacher inspection of the recording/exported report. If evidence is insufficient, say so and reduce confidence rather than guessing.`;
+This assessment engine must work across ALL Rwanda TVET trades, including practical, technical, service, business, agriculture, construction, hospitality, ICT and creative trades. Do not assume the task is software-based. Follow the teacher-provided AI MARKING INSTRUCTIONS as the authoritative standard. Compare the timestamped screen snapshots in sequence with the required procedure, checkpoints, quality standards, safety requirements and deliverables. Use only what is visibly evidenced on screen and any submitted task files. Screen recording is retained for teacher playback; do not claim that you continuously watched the recording. If a trade requires physical actions, materials, measurements, equipment or work outside the captured screen, clearly identify that evidence limitation and do not invent observations. Allocate points only against the supplied rubric, explain each score, and lower confidence when evidence is incomplete. Teacher approval is required before marks become final.`;
  const generated=await model.generateContent([{text:prompt},...visualParts]);
  const raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
  let assessment:any;
@@ -120,11 +121,11 @@ export async function POST(request:Request){
    const db=await practicalDb();
    if(body.action==="create-task"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
-    const title=String(body.title||"").trim(),instructions=String(body.instructions||"").trim(),trade=String(body.trade||"").trim(),rubric=Array.isArray(body.rubric)?body.rubric:[];
-    if(!title||!trade||!instructions||!rubric.length)throw new Error("Title, trade, instructions and rubric are required");
+    const title=String(body.title||"").trim(),instructions=String(body.instructions||"").trim(),markingInstructions=String(body.markingInstructions||"").trim(),trade=String(body.trade||"").trim(),rubric=Array.isArray(body.rubric)?body.rubric:[];
+    if(!title||!trade||!instructions||!markingInstructions||!rubric.length)throw new Error("Title, trade, student instructions, AI marking instructions and rubric are required");
     if(!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4")))throw new Error("This class or level is not assigned to your teacher account.");
     const durationMinutes=Math.max(1,Math.min(480,Math.round(Number(body.durationMinutes)||60)));
-    const task={title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4"),software:String(body.software||"Any"),instructions:instructions.slice(0,12000),durationMinutes,dueAt:body.dueAt?new Date(body.dueAt):null,
+    const task={title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4"),software:String(body.software||"Any").slice(0,180),instructions:instructions.slice(0,12000),markingInstructions:markingInstructions.slice(0,16000),markingInstructions:markingInstructions.slice(0,16000),durationMinutes,dueAt:body.dueAt?new Date(body.dueAt):null,
      rubric:rubric.slice(0,20).map((r:{criterion?:string;points?:number})=>({criterion:String(r.criterion||"").slice(0,300),points:Math.max(0,Math.min(100,Number(r.points)||0))})).filter((r:{criterion:string;points:number})=>r.criterion&&r.points>0),
      requiredDeliverables:Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).slice(0,300)).filter(Boolean).slice(0,20):[],
      rules:Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).slice(0,500)).filter(Boolean).slice(0,30):[],
@@ -138,7 +139,7 @@ export async function POST(request:Request){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
     const taskId=String(body.taskId||"");
     if(!ObjectId.isValid(taskId))throw new Error("Invalid practical examination");
-    const title=String(body.title||"").trim(),instructions=String(body.instructions||"").trim(),trade=String(body.trade||"").trim();
+    const title=String(body.title||"").trim(),instructions=String(body.instructions||"").trim(),markingInstructions=String(body.markingInstructions||"").trim(),trade=String(body.trade||"").trim();
     const rubric=Array.isArray(body.rubric)?body.rubric:[];
     if(!title||!instructions||!trade||!rubric.length)throw new Error("Title, trade, instructions and at least one rubric criterion are required.");
     const normalizedRubric=rubric.slice(0,20).map((r:{criterion?:string;points?:number})=>({criterion:String(r.criterion||"").trim().slice(0,300),points:Math.max(0,Math.min(100,Number(r.points)||0))})).filter((r:{criterion:string;points:number})=>r.criterion&&r.points>0);
@@ -149,7 +150,7 @@ export async function POST(request:Request){
     if(!canAccessTeacherAssignment(user,String(existing.trade||""),String(existing.level||""))||!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4")))throw new Error("This practical assessment is outside your assigned classes or levels.");
     const nextRules=Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).trim()).filter(Boolean).slice(0,30):[];
     const nextDeliverables=Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).trim()).filter(Boolean).slice(0,20):[];
-    const changed=existing.title!==title||existing.trade!==trade||existing.level!==String(body.level||"Level 4")||existing.software!==String(body.software||"Any")||existing.instructions!==instructions||JSON.stringify(existing.rubric||[])!==JSON.stringify(normalizedRubric)||JSON.stringify(existing.rules||[])!==JSON.stringify(nextRules)||JSON.stringify(existing.requiredDeliverables||[])!==JSON.stringify(nextDeliverables);
+    const changed=existing.title!==title||existing.trade!==trade||existing.level!==String(body.level||"Level 4")||existing.software!==String(body.software||"Any")||existing.instructions!==instructions||existing.markingInstructions!==markingInstructions||JSON.stringify(existing.rubric||[])!==JSON.stringify(normalizedRubric)||JSON.stringify(existing.rules||[])!==JSON.stringify(nextRules)||JSON.stringify(existing.requiredDeliverables||[])!==JSON.stringify(nextDeliverables);
     await db.collection("practical_tasks").updateOne({_id:id},{$set:{
       title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4").slice(0,40),
       software:String(body.software||"Any").slice(0,180),instructions:instructions.slice(0,12000),
