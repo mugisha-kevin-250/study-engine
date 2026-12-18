@@ -1,5 +1,5 @@
 name: Build SkillTrack Rwanda Native Desktop Installer
-# Rebuild installer with the final offline, teacher portal, and verified production frontend updates.
+# Rebuild the native Windows monitor with automatic student screen capture, timestamped Gemini evidence, and teacher-written trade-neutral marking instructions. Teacher demonstration video uploads are retired.
 
 on:
   push:
