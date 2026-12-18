@@ -88,7 +88,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
       {!isOnline && !offlineDismissed && (
         <div role="status" aria-live="polite" className="fixed bottom-4 left-4 right-4 z-[90] mx-auto flex max-w-xl items-center gap-3 rounded-xl border border-amber-400/30 bg-[#1C1C1F]/95 p-3 text-sm text-amber-100 shadow-2xl backdrop-blur">
           <WifiOff className="h-5 w-5 shrink-0 text-amber-300" />
-          <p className="min-w-0 flex-1"><strong>You're offline.</strong> Previously opened syllabus pages and saved learning progress remain available. Publishing, new submissions and refreshing marks require internet.</p>
+          <p className="min-w-0 flex-1"><strong>You're offline.</strong> Previously opened syllabus pages, saved learning progress and cached marks remain available. Publishing, new submissions and refreshing marks require internet.</p>
           <button type="button" aria-label="Dismiss offline notice" onClick={() => setOfflineDismissed(true)} className="rounded-lg p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
         </div>
       )}
