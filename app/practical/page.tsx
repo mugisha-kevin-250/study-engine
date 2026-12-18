@@ -6,7 +6,7 @@ import { getStoredSession } from "@/lib/auth";
 import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
 
 type TradeOption = { id: string; name: string };
-type Task = { _id: string; title: string; trade: string; level: string; software: string; instructions: string; status?: string; teacherDemo?: { filename?: string }; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
+type Task = { _id: string; durationMinutes?: number; title: string; trade: string; level: string; software: string; instructions: string; status?: string; teacherDemo?: { filename?: string }; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
 type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[] };
 
 async function requestHeaders(json = true) {
@@ -35,7 +35,7 @@ export default function PracticalAssessmentPage() {
   const [teacher, setTeacher] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [active, setActive] = useState<{ id: string; task: Task } | null>(null);
+  const [active, setActive] = useState<{ id: string; task: Task; deadlineAt: string } | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -45,6 +45,8 @@ export default function PracticalAssessmentPage() {
   const snapshotTimer = useRef<number | null>(null);
   const screenRef = useRef<MediaStream | null>(null);
   const sessionRef = useRef<string | null>(null);
+  const deadlineTimer = useRef<number | null>(null);
+  const uploadQueue = useRef<Promise<void>>(Promise.resolve());
 
   const load = useCallback(async () => {
     try {
@@ -131,21 +133,34 @@ export default function PracticalAssessmentPage() {
       screenRef.current = screen;
       const started = await post({ action: "start-session", taskId: task._id, rulesAcknowledged: true });
       sessionRef.current = started.sessionId;
-      setActive({ id: started.sessionId, task });
+      const deadlineAt = String(started.deadlineAt || new Date(Date.now() + (Number(task.durationMinutes) || 60) * 60000).toISOString());
+      setActive({ id: started.sessionId, task, deadlineAt });
       await post({ action: "event", sessionId: started.sessionId, event: { type: "recording-started", detail: "Student granted screen-share permission" } });
       const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
       const media = new MediaRecorder(screen, { mimeType, videoBitsPerSecond: 1500000 });
       recorder.current = media;
-      media.ondataavailable = async event => {
+      media.ondataavailable = event => {
         if (!event.data.size || !sessionRef.current) return;
-        try {
-          const form = new FormData();
-          form.append("action", "recording-chunk");
-          form.append("sessionId", sessionRef.current);
-          form.append("file", event.data, `capture-${Date.now()}.webm`);
-          const response = await fetch("/api/practical", { method: "POST", headers: await requestHeaders(false), body: form });
-          if (!response.ok) setMessage("A recording segment failed to upload. Check your internet connection.");
-        } catch { setMessage("Recording upload interrupted. Keep this page open until reconnected."); }
+        const sessionId = sessionRef.current;
+        uploadQueue.current = uploadQueue.current.catch(() => {}).then(async () => {
+          let lastError: unknown = null;
+          for (let attempt = 0; attempt < 4; attempt++) {
+            try {
+              const form = new FormData();
+              form.append("action", "recording-chunk");
+              form.append("sessionId", sessionId);
+              form.append("file", event.data, `capture-${Date.now()}.webm`);
+              const response = await fetch("/api/practical", { method: "POST", headers: await requestHeaders(false), body: form });
+              if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Recording upload failed (HTTP ${response.status})`);
+              return;
+            } catch (error) {
+              lastError = error;
+              await new Promise(resolve => window.setTimeout(resolve, 1000 * (attempt + 1)));
+            }
+          }
+          throw lastError instanceof Error ? lastError : new Error("Recording segment could not be uploaded.");
+        });
+        void uploadQueue.current.catch(error => setMessage(error instanceof Error ? error.message : "Recording upload failed. Do not close this page."));
       };
       media.start(10000);
       const preview = document.createElement("video");
@@ -177,7 +192,13 @@ export default function PracticalAssessmentPage() {
       snapshotTimer.current = window.setInterval(captureSnapshot, 15000);
       screen.getVideoTracks()[0].addEventListener("ended", () => { void stopRecording(true); });
       setRecording(true);
-      setMessage("Screen recording is active with your permission. Keep sharing enabled until submission.");
+      const remainingMs = Math.max(0, new Date(deadlineAt).getTime() - Date.now());
+      if (deadlineTimer.current !== null) window.clearTimeout(deadlineTimer.current);
+      deadlineTimer.current = window.setTimeout(() => {
+        setMessage("The teacher-set time limit has ended. Your recording is being finalized and submitted for Gemini assessment.");
+        void submit(true);
+      }, remainingMs);
+      setMessage("Screen recording is active with your permission. The teacher-set timer is enforced by the server.");
     } catch (error) {
       screenRef.current?.getTracks().forEach(track => track.stop());
       setMessage(error instanceof Error ? error.message : "Unable to start recording");
@@ -194,19 +215,22 @@ export default function PracticalAssessmentPage() {
       });
     }
     screenRef.current?.getTracks().forEach(track => track.stop());
+    await uploadQueue.current;
     setRecording(false);
     if (sessionRef.current) void sendEvent(screenEnded ? "screen-share-ended" : "recording-stopped", screenEnded ? "Screen share ended" : "Student stopped recording");
   };
 
-  const submit = async () => {
+  const submit = async (timeExpired = false) => {
     if (!active) return;
     setBusy(true);
     try {
       await stopRecording();
-      await post({ action: "submit", sessionId: active.id, note: "Student submitted practical work for teacher review." });
+      if (deadlineTimer.current !== null) { window.clearTimeout(deadlineTimer.current); deadlineTimer.current = null; }
+      const result = await post({ action: "submit", sessionId: active.id, note: timeExpired ? "Time limit reached; recording finalized and submitted automatically." : "Student submitted practical work for Gemini assessment and teacher review." });
+      if (result.assessment) setAssessment(result.assessment);
       setActive(null);
       sessionRef.current = null;
-      setMessage("Submission received. Your teacher can review your recording and evidence.");
+      setMessage(result.gradingStatus === "complete" ? "Submission received. Gemini has completed a provisional assessment; your teacher must approve the final mark." : result.gradingStatus === "failed" ? `Submission saved, but Gemini could not complete marking: ${result.gradingError || "retry required"}. Your teacher can retry.` : "Submission received and queued for teacher review.");
       await load();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Submission failed"); }
     finally { setBusy(false); }
@@ -233,7 +257,7 @@ export default function PracticalAssessmentPage() {
       }).filter(item => item.criterion && item.points > 0);
       await post({
         action: "create-task", title: form.get("title"), trade: form.get("trade"), level: form.get("level"),
-        software: form.get("software"), instructions: form.get("instructions"), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split(String.fromCharCode(10)).map(value => value.replace(/\r/g, "").trim()).filter(Boolean), publish: false,
+        software: form.get("software"), instructions: form.get("instructions"), durationMinutes: Number(form.get("durationMinutes") || 60), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split(String.fromCharCode(10)).map(value => value.replace(/\r/g, "").trim()).filter(Boolean), publish: false,
       });
       setMessage("Assessment saved privately as a draft. Upload the teacher demonstration and complete its marking guide before publishing.");
       await load();
@@ -376,7 +400,7 @@ export default function PracticalAssessmentPage() {
             <div className="text-red-300">● LIVE PRACTICAL SESSION</div>
             <h2 className="text-xl font-semibold">{active.task.title}</h2>
             <p className="whitespace-pre-wrap text-sm text-[#C4C4BE]">{active.task.instructions}</p>
-            <p className="text-xs text-[#A5A5A0]">Your selected screen is being recorded. Complete the task in the required desktop application and save your work. Keep the Entire Screen selected so desktop activity is visible.</p>
+            <p className="text-xs text-[#A5A5A0]">Your selected screen is being recorded. Complete the task in the required desktop application and save your work. Keep Entire Screen sharing enabled. Time limit: {active.task.durationMinutes || 60} minutes · Deadline: {new Date(active.deadlineAt).toLocaleTimeString()}.</p>
             <div className="flex flex-wrap gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm">
                 <FileUp size={16}/> Upload saved work
@@ -400,7 +424,7 @@ export default function PracticalAssessmentPage() {
               {tasks.length ? tasks.map(task => (
                 <article key={task._id} className="space-y-3 rounded-2xl border border-white/10 bg-white/[.035] p-5">
                   <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{task.title}</h3><span className="text-xs text-[#A5A5A0]">{trades.find(trade => trade.id === task.trade)?.name || task.trade} · {task.level}</span></div>
-                  <p className="text-sm text-[#B8B8B2]">{task.software}</p>
+                  <p className="text-sm text-[#B8B8B2]">{task.software} · {task.durationMinutes || 60} minutes allowed</p>
                   <p className="whitespace-pre-wrap text-sm">{task.instructions}</p>
                   <p className="text-xs text-[#A5A5A0]">Rubric: {task.rubric.map(item => `${item.criterion} (${item.points})`).join(" · ")}</p>
                   <button disabled={busy} onClick={() => { setSelectedTask(task); setRulesAccepted(false); }} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/> Start supervised task</button>
@@ -468,7 +492,7 @@ export default function PracticalAssessmentPage() {
               <input name="software" placeholder="VS Code, Notepad, Sage, QuickBooks..." className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
               <textarea name="instructions" required rows={5} placeholder="Task instructions and required saved output" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/>
               <textarea name="deliverables" rows={3} placeholder="Required saved files / outputs (one per line)" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2"/><select name="aiPolicy" className="rounded-lg border border-white/10 bg-[#202024] p-3 text-sm"><option>No AI assistance permitted</option><option>AI assistance permitted with citations</option><option>AI assistance permitted for explanations only</option></select><textarea name="rubric" required rows={4} defaultValue={"Correct result and accuracy|40\nRequired workflow and steps|25\nSaved files and organization|20\nProfessional practice and explanation|15"} className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm md:col-span-2" placeholder="Criterion|Points (one per line)"/>
-              <input name="dueAt" type="datetime-local" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
+              <label className="text-xs text-[#A5A5A0]">Exam duration (minutes)<input name="durationMinutes" type="number" min="1" max="480" defaultValue="60" required className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/></label><input name="dueAt" type="datetime-local" className="rounded-lg border border-white/10 bg-black/20 p-3 text-sm"/>
               <button disabled={busy} className="rounded-lg bg-[#EAEAE6] px-4 py-3 text-sm font-semibold text-[#141416]">Save assessment as draft</button>
             </form>
             <div className="space-y-3">
@@ -476,7 +500,7 @@ export default function PracticalAssessmentPage() {
               {tasks.length ? tasks.map(task => (
                 <article key={task._id} className="space-y-3 rounded-xl border border-white/10 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2"><div className="font-medium">{task.title}</div><span className="rounded-full border border-white/15 px-2 py-1 text-xs">{task.status || "draft"}</span></div>
-                  <p className="text-xs text-[#A5A5A0]">{task.trade} · {task.level} · {task.software}</p>
+                  <p className="text-xs text-[#A5A5A0]">{task.trade} · {task.level} · {task.software} · {task.durationMinutes || 60} min</p>
                   <p className="text-xs text-[#A5A5A0]">{task.teacherDemo?.filename ? `Teacher video: ${task.teacherDemo.filename}` : "Teacher demonstration not uploaded yet."}</p>
                   <p className="text-xs text-[#A5A5A0]">Marking guide: {task.aiMarkingGuideStatus || "not generated"}</p>
                   {task.aiMarkingGuide && (
