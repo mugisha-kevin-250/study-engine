@@ -1,6 +1,6 @@
 {
   "name": "study-engine-desktop",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "description": "SkillTrack Rwanda desktop application with native practical assessment monitoring",
   "main": "main.cjs",
