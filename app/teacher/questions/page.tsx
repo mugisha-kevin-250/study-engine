@@ -3,7 +3,8 @@ import { useEffect,useState } from "react";
 import { getAuth } from "firebase/auth";
 import Link from "next/link";
 type Q={question:string;type:string;options:string[];answer:string;explanation:string;marks:number};
-type Draft={_id?:string;title:string;topic:string;className:string;classLabel?:string;level:string;questions:Q[];status:string};\ntype TradeOption={id:string;name:string};
+type Draft={_id?:string;title:string;topic:string;className:string;classLabel?:string;level:string;questions:Q[];status:string};
+type TradeOption={id:string;name:string};
 async function authHeaders(){const a=getAuth();await a.authStateReady();const t=await a.currentUser?.getIdToken();if(!t)throw new Error("Sign in with your assigned teacher account.");return {Authorization:"Bearer "+t,"Content-Type":"application/json"};}
 export default function TeacherQuestionsPage(){
  const [classes,setClasses]=useState<string[]>([]),[levels,setLevels]=useState<string[]>([]),[classOptions,setClassOptions]=useState<TradeOption[]>([]),[isAdmin,setIsAdmin]=useState(false);
