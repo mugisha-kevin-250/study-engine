@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#141416">
+  <title>SkillTrack Rwanda · Connection</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#141416;color:#f2f2ed;font-family:Segoe UI,Arial,sans-serif}
+    main{width:min(560px,100%);padding:34px;border:1px solid #ffffff20;border-radius:22px;background:#1c1c1f;box-shadow:0 24px 70px #0008}
+    .mark{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#d6f36a;color:#171717;font-weight:900;font-size:22px}
+    h1{margin:24px 0 10px;font-size:27px}p{color:#b8b8b0;line-height:1.65}
+    button{width:100%;margin-top:20px;padding:14px 18px;border:0;border-radius:12px;background:#eaeae6;color:#141416;font-size:15px;font-weight:800;cursor:pointer}
+    small{display:block;margin-top:18px;color:#85857e;line-height:1.5}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="mark">S</div>
+    <h1>SkillTrack Rwanda</h1>
+    <p>The Study Engine website could not be reached. Connect this computer to the internet and try again. If you have opened the learning pages on this device before, your cached syllabus pages and saved marks may still be available from the website's offline mode.</p>
+    <button id="retry" type="button">Retry opening Study Engine</button>
+    <small>This desktop app connects to the official Study Engine website. Your login and online assessment submissions require a working connection.</small>
+  </main>
+  <script>
+    document.getElementById("retry").addEventListener("click",()=>{window.location.href="https://study-engine-w4fq.onrender.com/";});
+  </script>
+</body>
+</html>
