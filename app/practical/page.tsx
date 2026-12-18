@@ -227,8 +227,7 @@ export default function PracticalAssessmentPage() {
   const createTask = async (form: FormData) => {
     setBusy(true);
     try {
-      const rubric = String(form.get("rubric") || "").split("
-").map(line => {
+      const rubric = String(form.get("rubric") || "").split("\n").map(line => {
         const [criterion, points] = line.split("|");
         return { criterion: criterion?.trim(), points: Number(points) };
       }).filter(item => item.criterion && item.points > 0);
