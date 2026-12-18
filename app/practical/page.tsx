@@ -239,7 +239,7 @@ export default function PracticalAssessmentPage() {
       if (result.assessment) setAssessment(result.assessment);
       setActive(null);
       sessionRef.current = null;
-      setMessage(result.gradingStatus === "complete" ? "Submission received. Gemini has completed a provisional assessment; your teacher must approve the final mark." : result.gradingStatus === "failed" ? `Submission saved, but Gemini could not complete marking: ${result.gradingError || "retry required"}. Your teacher can retry.` : "Submission received and queued for teacher review.");
+      setMessage(result.gradingStatus === "complete" ? "Submission received. Gemini has completed a provisional assessment; your teacher must approve the final mark." : result.gradingStatus === "failed" ? `Submission saved, but Gemini could not complete marking: ${result.gradingError || "retry required"}. Your teacher can retry.` : result.gradingStatus === "in-progress" ? "Submission saved. Gemini is marking in the background; your teacher will see the provisional result when it finishes." : "Submission received and queued for teacher review.");
       await load();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Submission failed"); }
     finally { setBusy(false); }
@@ -347,7 +347,7 @@ export default function PracticalAssessmentPage() {
     try {
       const result = await post({ action: "grade", sessionId });
       setAssessment(result.assessment);
-      setMessage("Gemini produced a provisional assessment. Teacher review is required.");
+      setMessage(result.gradingStatus === "in-progress" ? "Gemini assessment started in the background. The teacher workspace will refresh when marking is complete." : "Gemini assessment request completed.");
       await load();
     } catch (error) { setMessage(error instanceof Error ? error.message : "AI assessment failed"); }
     finally { setBusy(false); }
