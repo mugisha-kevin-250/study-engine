@@ -95,3 +95,8 @@ export function canAccessTeacherAssignment(user: PracticalUser, trade: string, l
   return Array.isArray(assignment.classes) && assignment.classes.includes(trade) &&
     Array.isArray(assignment.levels) && assignment.levels.includes(level);
 }
+
+export function isPrimaryAdmin(user: PracticalUser): boolean {
+  return String(user.email || "").trim().toLowerCase() === "mugishaaimekevin@gmail.com" ||
+    user.admin === true || (user.roles || []).includes("admin");
+}
