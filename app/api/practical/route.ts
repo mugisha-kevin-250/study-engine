@@ -84,7 +84,7 @@ export async function GET(request:Request){
    const expiredSessions=await db.collection("practical_sessions").find({...filter,status:"recording",deadlineAt:{$lte:now}}).limit(20).toArray();
    for(const expired of expiredSessions){
     const deadline=expired.deadlineAt?new Date(expired.deadlineAt):now;
-    const claimed=await db.collection("practical_sessions").updateOne({_id:expired._id,status:"recording"},{$set:{status:"grading",submittedAt:deadline,autoSubmitted:true,submissionNote:"Teacher-set time limit expired. Session finalized by the server using the evidence already uploaded.",gradingStartedAt:now,updatedAt:now},$push:{events:{type:"time-limit-expired",at:now,detail:"Server detected the exam deadline and finalized the session."}}});
+    const claimed=await db.collection("practical_sessions").updateOne({_id:expired._id,status:"recording"},{$set:{status:"grading",submittedAt:deadline,autoSubmitted:true,submissionNote:"Teacher-set time limit expired. Session finalized by the server using the evidence already uploaded.",gradingStartedAt:now,updatedAt:now},$push:{events:{type:"time-limit-expired",at:now,detail:"Server detected the exam deadline and finalized the session."}} as never});
     if(claimed.modifiedCount) queuePracticalGrade(db,{...expired,status:"grading",submittedAt:deadline,submissionNote:"Teacher-set time limit expired. Session finalized by the server using the evidence already uploaded."},expired.studentUid||"system-time-limit");
    }
    const sessions=await db.collection("practical_sessions").find(filter).sort({startedAt:-1}).limit(100).toArray();
