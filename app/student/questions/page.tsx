@@ -1,9 +1,9 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
-import { getAuth } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 type Item={_id:string;title:string;topic:string;className:string;level:string;questions:{question:string;type:string;options:string[];marks:number}[]};
-async function requestHeaders(): Promise<Record<string,string>> { const a=getAuth(); await a.authStateReady(); const headers: Record<string,string> = { "Content-Type": "application/json" }; const token = await a.currentUser?.getIdToken(); if (token) headers.Authorization = "Bearer " + token; return headers; }
+async function requestHeaders(): Promise<Record<string,string>> { const headers: Record<string,string> = { "Content-Type": "application/json" }; if (!auth) return headers; await auth.authStateReady(); const token = await auth.currentUser?.getIdToken(); if (token) headers.Authorization = "Bearer " + token; return headers; }
 async function submit(id:string,answers:Record<string,string>){const payload=Object.fromEntries(Object.entries(answers).filter(([key])=>key.startsWith(id+"-")).map(([key,value])=>[key.slice(id.length+1),value]));const h=await requestHeaders();const r=await fetch("/api/teacher-questions",{method:"POST",headers:h,body:JSON.stringify({action:"student-submit",questionSetId:id,answers:payload})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Submission failed");return d;}
 export default function StudentQuestionsPage(){const [items,setItems]=useState<Item[]>([]),[answers,setAnswers]=useState<Record<string,string>>({}),[message,setMessage]=useState("Loading published questions…"),[submitting,setSubmitting]=useState("");
 useEffect(()=>{requestHeaders().then(headers=>fetch("/api/teacher-questions",{headers,cache:"no-store"})).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load questions");setItems(d.questions||[]);setMessage(d.questions?.length?"":"No published questions for your class yet.");}).catch(e=>setMessage(e.message));},[]);
