@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { extractPracticalEvidence, extractPracticalScreenshots } from "@/lib/server/practical-evidence";
+import { extractPracticalEvidence, extractPracticalScreenshots, selectPracticalScreenshotUploads } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
 import { isTeacher, requirePracticalUser, studentCookie, teacherCookie, canAccessTeacherAssignment } from "@/lib/server/practical-auth";
 
@@ -13,11 +13,12 @@ async function gradePracticalSession(db: any, session: any, assessorUid: string)
  const task=await db.collection("practical_tasks").findOne({_id:session.taskId});
  if(!task) throw new Error("Task not found for this practical session");
  const evidence=await extractPracticalEvidence(session.uploads||[]);
- const visualParts=await extractPracticalScreenshots(session.uploads||[]);
+ const screenshotUploads=selectPracticalScreenshotUploads(session.uploads||[]);
+ const visualParts=await extractPracticalScreenshots(screenshotUploads);
  const key=process.env.GEMINI_API_KEY;
  if(!key) throw new Error("GEMINI_API_KEY is not configured");
  const model=new GoogleGenerativeAI(key).getGenerativeModel({model:practicalGeminiModelName(),generationConfig:{responseMimeType:"application/json",temperature:0.1}});
- const prompt=`You are an assistant assessor for a Rwanda TVET practical examination. Assess only the supplied student evidence. Never claim to have watched video chunks: video recordings are retained for teacher playback, while the supplied periodic screenshots and extracted files are the AI-visible evidence. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence, evidenceLimitations. Apply this rubric proportionally and do not invent evidence. Never infer cheating solely from focus loss or an application name. Teacher approval is required before marks become final.
+ const prompt=`You are an expert assistant assessor for Rwanda TVET practical examinations across every trade and programme. Assess only the supplied timestamped screen snapshots and permitted submitted work files. No video is uploaded or analysed. The screenshots are samples, not continuous observation. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence, evidenceLimitations. Apply this rubric proportionally and do not invent evidence. Never infer cheating solely from focus loss or an application name. Teacher approval is required before marks become final.
 TASK: ${task.title}
 TRADE: ${task.trade}
 LEVEL: ${task.level}
@@ -27,11 +28,11 @@ AI MARKING INSTRUCTIONS PROVIDED BY THE TEACHER: ${task.markingInstructions||tas
 RUBRIC: ${JSON.stringify(task.rubric)}
 OPTIONAL STRUCTURED MARKING CHECKPOINTS: ${JSON.stringify(task.aiMarkingGuide||{})}
 EVENTS: ${JSON.stringify(session.events||[])}
-SCREENSHOT TIMELINE (chronological metadata for captured screen samples): ${JSON.stringify((session.uploads||[]).filter((item:any)=>item.kind==="screenshot").map((item:any)=>({filename:item.filename,capturedAt:item.uploadedAt||null})).sort((a:any,b:any)=>new Date(a.capturedAt||0).getTime()-new Date(b.capturedAt||0).getTime()))}
+SCREENSHOT TIMELINE (chronological metadata for the samples sent to you): ${JSON.stringify(screenshotUploads.map((item:any)=>({filename:item.filename,capturedAt:item.uploadedAt||null})).sort((a:any,b:any)=>new Date(a.capturedAt||0).getTime()-new Date(b.capturedAt||0).getTime()))}
 SUBMISSION: ${session.submissionNote||""}
 EXTRACTED EVIDENCE: ${JSON.stringify(evidence)}
 REQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}
-This assessment engine must work across ALL Rwanda TVET trades, including practical, technical, service, business, agriculture, construction, hospitality, ICT and creative trades. Do not assume the task is software-based. Follow the teacher-provided AI MARKING INSTRUCTIONS as the authoritative standard. Compare the timestamped screen snapshots in sequence with the required procedure, checkpoints, quality standards, safety requirements and deliverables. Use only what is visibly evidenced on screen and any submitted task files. Screen recording is retained for teacher playback; do not claim that you continuously watched the recording. If a trade requires physical actions, materials, measurements, equipment or work outside the captured screen, clearly identify that evidence limitation and do not invent observations. Allocate points only against the supplied rubric, explain each score, and lower confidence when evidence is incomplete. Teacher approval is required before marks become final.`;
+This assessment engine serves ALL Rwanda TVET trades: agriculture, animal production, construction, electrical, plumbing, automotive, manufacturing, hospitality, tourism, food production, fashion, beauty, business, accounting, ICT, media, creative arts, and any other registered trade. Never assume that a task is software-based. The teacher-written AI MARKING INSTRUCTIONS are the primary assessment standard; apply the exact task-specific steps, sequence, tolerances, quality requirements, safety/hygiene rules and deliverables. Compare the selected timestamped screen snapshots chronologically. Match every rubric criterion and its point maximum; return one score and evidence-based feedback for every criterion, and ensure the total is mathematically consistent with the rubric. Do not invent actions or award points for work that is not visible. A screen-only monitor cannot verify physical actions, workmanship, measurements, safety practices or objects outside the shared display; list these as evidence limitations and request in-person teacher verification rather than guessing. Never treat inactivity, focus changes or application names alone as proof of misconduct. Return a provisional mark, confidence and clear evidence limitations. Teacher approval is required before marks become final.`;
  const generated=await model.generateContent([{text:prompt},...visualParts]);
  const raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
  let assessment:any;
@@ -254,13 +255,15 @@ export async function POST(request:Request){
   const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(sessionId)});
   if(!session||(session.studentUid!==user.uid&&!isTeacher(user,request)))throw new Error("Session not found");
   const file=form.get("file");if(!(file instanceof File))throw new Error("File is required");
-  const isRecording=action==="recording-chunk",isSnapshot=action==="screen-snapshot";if(!isRecording&&!isSnapshot&&action!=="evidence-file")throw new Error("Invalid upload action");
-  const maxMb=isRecording?8:isSnapshot?3:20;if(file.size>maxMb*1024*1024)throw new Error(`Upload must be ${maxMb} MB or smaller`);
-  const bucket=await recordingsBucket(),filename=isRecording?`session-${sessionId}-${Date.now()}.webm`:file.name.slice(0,180);
-  const upload=bucket.openUploadStream(filename,{metadata:{sessionId,studentUid:user.uid,kind:isRecording?"recording":isSnapshot?"screenshot":"evidence",contentType:file.type||(isRecording?"video/webm":"application/octet-stream")}});
+  const isSnapshot=action==="screen-snapshot",isEvidence=action==="evidence-file";if(!isSnapshot&&!isEvidence)throw new Error("Video recording uploads are disabled. Only timestamped screen snapshots and optional non-video work files are accepted.");
+  const filename=String(file.name||"screen-evidence").slice(0,180);
+  if(isEvidence&&(/^video\//i.test(file.type)||/\.(mp4|mov|webm|mkv|avi|mpeg|mpg)$/i.test(filename)))throw new Error("Video uploads are disabled. Gemini uses the timestamped screen snapshots and your written marking instructions.");
+  const maxMb=isSnapshot?3:20;if(file.size>maxMb*1024*1024)throw new Error(`Upload must be ${maxMb} MB or smaller`);
+  const bucket=await recordingsBucket();
+  const upload=bucket.openUploadStream(filename,{metadata:{sessionId,studentUid:user.uid,kind:isSnapshot?"screenshot":"evidence",contentType:file.type||"application/octet-stream"}});
   const bytes=Buffer.from(await file.arrayBuffer());
   await new Promise<void>((resolve,reject)=>{upload.once("error",reject);upload.once("finish",resolve);upload.end(bytes);});
-  const item={fileId:upload.id,filename,size:file.size,contentType:file.type,kind:isRecording?"recording":isSnapshot?"screenshot":"evidence",uploadedAt:new Date()};
+  const item={fileId:upload.id,filename,size:file.size,contentType:file.type,kind:isSnapshot?"screenshot":"evidence",uploadedAt:new Date()};
   await db.collection("practical_sessions").updateOne({_id:session._id},{$push:{uploads:item} as never,$set:{updatedAt:new Date()}});
   return NextResponse.json({uploaded:true,fileId:String(upload.id)});
   }catch(error){return fail(error);}
