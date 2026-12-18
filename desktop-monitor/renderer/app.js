@@ -2,7 +2,7 @@ const API = "/api/practical";
 const $ = id => document.getElementById(id);
 const panels = ["loginPanel","tasksPanel","consentPanel","screenPanel","activePanel","donePanel"];
 let tasks = [], chosenTask = null, sessionId = null, stream = null, recorder = null;
-let selectedScreen = null, snapshotTimer = null, appTimer = null, startedAt = 0, clockTimer = null;
+let selectedScreen = null, snapshotTimer = null, appTimer = null, startedAt = 0, deadlineAt = 0, clockTimer = null;
 let pendingUploads = Promise.resolve(), segmentCount = 0, lastApp = "", stopping = false;
 
 function show(panel) { panels.forEach(id => $(id).classList.toggle("hidden", id !== panel)); }
@@ -83,6 +83,7 @@ $("startMonitoring").addEventListener("click", async () => {
     stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 12 }, audio: false });
     const started = await api(API, "POST", { action: "start-session", taskId: chosenTask._id, rulesAcknowledged: true, monitorSource: "desktop", monitorPlatform: window.studyMonitor.platform });
     sessionId = started.sessionId;
+    deadlineAt = new Date(started.deadlineAt).getTime();
     recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm", videoBitsPerSecond: 1400000 });
     recorder.addEventListener("dataavailable", event => { if (event.data.size && sessionId) void queueUpload("recording-chunk", event.data, "desktop-recording.webm"); });
     recorder.start(10000);
@@ -98,7 +99,8 @@ $("startMonitoring").addEventListener("click", async () => {
     stream.getVideoTracks()[0].addEventListener("ended", () => { if (!stopping) { message("Screen sharing stopped. Submit your work or restart monitoring with teacher assistance."); void stopAndSubmit(true); } });
     startedAt = Date.now(); segmentCount = 0; $("segmentCount").textContent = "0"; $("recordStatus").textContent = "Recording";
     $("activeTitle").textContent = chosenTask.title; show("activePanel");
-    clockTimer = setInterval(() => $("timer").textContent = formatTime(Date.now()-startedAt),1000);
+    clockTimer = setInterval(() => { const remaining=Math.max(0,deadlineAt-Date.now()); $("timer").textContent=formatTime(remaining); if(remaining<=0&&!stopping) void stopAndSubmit(false,true); },1000);
+    $("timer").textContent = formatTime(Math.max(0,deadlineAt-Date.now()));
     appTimer = setInterval(async () => {
       try {
         const active = await window.studyMonitor.activeApp(); $("activeApplication").textContent = active.name || "Unknown";
@@ -118,7 +120,7 @@ $("startMonitoring").addEventListener("click", async () => {
     sessionId = null; message(error.message || "Could not start monitoring."); button.disabled = false;
   } finally { button.textContent = "Start monitoring"; }
 });
-async function stopAndSubmit(screenEnded = false) {
+async function stopAndSubmit(screenEnded = false, timeExpired = false) {
   if (stopping || !sessionId) return; stopping = true;
   $("submitExam").disabled = true; $("submitExam").textContent = "Uploading final evidence…";
   try {
@@ -126,9 +128,9 @@ async function stopAndSubmit(screenEnded = false) {
     if (recorder && recorder.state !== "inactive") await new Promise(resolve => { recorder.addEventListener("stop",resolve,{once:true}); recorder.stop(); });
     if (stream) stream.getTracks().forEach(track=>track.stop());
     await pendingUploads;
-    await api(API,"POST",{action:"event",sessionId,event:{type:screenEnded?"desktop-screen-share-ended":"desktop-monitor-stopped",detail:"Student stopped desktop monitoring and submitted."}});
-    await api(API,"POST",{action:"submit",sessionId,note:"Submitted from Study Engine PC Monitor. Desktop recording, periodic snapshots and foreground application events are attached."});
-    sessionId = null; $("connection").textContent = "Submission complete"; show("donePanel"); message("Your practical work has been submitted.",false);
+    await api(API,"POST",{action:"event",sessionId,event:{type:screenEnded?"desktop-screen-share-ended":"desktop-monitor-stopped",detail:timeExpired?"Teacher-set time limit reached; desktop recording finalized automatically.":"Student stopped desktop monitoring and submitted."}});
+    const result=await api(API,"POST",{action:"submit",sessionId,note:timeExpired?"Teacher-set time limit reached. Automatically submitted from Study Engine PC Monitor with recording, snapshots and activity evidence.":"Submitted from Study Engine PC Monitor. Desktop recording, periodic snapshots and foreground application events are attached."});
+    sessionId = null; $("connection").textContent = "Submission complete"; show("donePanel"); message(result.gradingStatus==="complete"?"Your work was submitted and Gemini completed a provisional mark. Your teacher must approve the final result.":result.gradingStatus==="failed"?"Your work was submitted, but Gemini marking needs a teacher retry: "+(result.gradingError||"unknown error"):"Your practical work has been submitted.",false);
   } catch (error) {
     message("Submission is not confirmed: "+error.message+". Keep this app open and retry.");
     $("submitExam").disabled = false; $("submitExam").textContent = "Retry submission"; stopping = false;
