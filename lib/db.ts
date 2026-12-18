@@ -1090,41 +1090,40 @@ export async function deleteTrade(id: string): Promise<boolean> {
 }
 
 export async function getStudentProgressMap(userId: string): Promise<Record<string, boolean>> {
+  const readLocal = (): Record<string, boolean> => {
+    if (typeof window === "undefined") return {};
+    try { return JSON.parse(localStorage.getItem(`${PROGRESS_KEY}_${userId}`) || "{}"); }
+    catch { return {}; }
+  };
+  // Offline reads must never wait for a network timeout.
+  if (!isDeviceOnline()) return readLocal();
   if (isFirebaseConfigured && db) {
     try {
-      const docRef = doc(db, "userProgress", userId);
-      const docSnap = await getDoc(docRef);
+      const docSnap = await getDoc(doc(db, "userProgress", userId));
       if (docSnap.exists()) {
-        return docSnap.data().progressMap || {};
+        const progress = docSnap.data().progressMap || {};
+        try { localStorage.setItem(`${PROGRESS_KEY}_${userId}`, JSON.stringify(progress)); } catch {}
+        return progress;
       }
-    } catch (err) {
-      console.warn("Firestore progress fetch error:", err);
-    }
+    } catch (err) { console.warn("Firestore progress fetch error; using device cache:", err); }
   }
-
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(`${PROGRESS_KEY}_${userId}`);
-    return raw ? JSON.parse(raw) : {};
-  } catch (e) {
-    return {};
-  }
+  return readLocal();
 }
 
 export async function saveStudentProgressMap(userId: string, progressMap: Record<string, boolean>): Promise<void> {
-  if (isFirebaseConfigured && db) {
-    try {
-      await setDoc(doc(db, "userProgress", userId), { progressMap, updatedAt: new Date().toISOString() }, { merge: true });
-    } catch (err) {
-      console.warn("Firestore progress save error:", err);
-    }
+  if (typeof window !== "undefined") {
+    try { localStorage.setItem(`${PROGRESS_KEY}_${userId}`, JSON.stringify(progressMap)); }
+    catch (e) { console.error("Error saving progress map locally:", e); }
   }
-
-  if (typeof window === "undefined") return;
+  if (!isDeviceOnline() || !isFirebaseConfigured || !db) {
+    queueOfflineProgress({ userId, syllabusId: "all", progressMap });
+    return;
+  }
   try {
-    localStorage.setItem(`${PROGRESS_KEY}_${userId}`, JSON.stringify(progressMap));
-  } catch (e) {
-    console.error("Error saving progress map locally:", e);
+    await setDoc(doc(db, "userProgress", userId), { progressMap, updatedAt: new Date().toISOString() }, { merge: true });
+  } catch (err) {
+    console.warn("Firestore progress save queued for retry:", err);
+    queueOfflineProgress({ userId, syllabusId: "all", progressMap });
   }
 }
 
