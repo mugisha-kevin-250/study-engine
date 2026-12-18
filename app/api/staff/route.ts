@@ -15,7 +15,9 @@ export async function GET(request: Request) {
     const db = await practicalDb();
     if (admin(user)) {
       const teachers = await db.collection("staff").find({ role: "teacher", status: { $ne: "deleted" } }).sort({ createdAt: -1 }).limit(500).toArray();
-      return NextResponse.json({ teachers });
+      const classes = [...new Set(teachers.flatMap((item: any) => item.classes || []))];
+      const assignedLevels = [...new Set(teachers.flatMap((item: any) => item.levels || []))];
+      return NextResponse.json({ teachers, classes, levels: assignedLevels });
     }
     const teacher = await db.collection("staff").findOne({ uid: user.uid, role: "teacher", status: "active" });
     if (!teacher) return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
