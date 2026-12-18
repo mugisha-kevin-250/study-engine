@@ -30,7 +30,7 @@ async function apiRequest(route, options = {}) {
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440, height: 920, minWidth: 900, minHeight: 650,
-    title: "Study Engine", backgroundColor: "#141416",
+    title: "SkillTrack Rwanda · Study Engine", backgroundColor: "#141416",
     autoHideMenuBar: false,
     webPreferences: {
       contextIsolation: true, nodeIntegration: false, sandbox: true
@@ -125,7 +125,7 @@ app.whenReady().then(() => {
       callback(null);
     }
   });
-  app.setName("Study Engine");
+  app.setName("SkillTrack Rwanda");
   installApplicationMenu();
   createWindow();
   app.on("activate", () => { if (!mainWindow || mainWindow.isDestroyed()) createWindow(); });
