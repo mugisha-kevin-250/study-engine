@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { practicalDb } from "@/lib/server/practical-db";
-import { isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
+import { isTeacher, isPrimaryAdmin, requirePracticalUser } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,6 +33,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const user = await authorize(request);
+    if (!isPrimaryAdmin(user)) return NextResponse.json({ error: "ADMIN_REQUIRED" }, { status: 403 });
     const body = await request.json();
     const action = String(body.action || "");
     const collection = (await practicalDb()).collection("academic_trades");
