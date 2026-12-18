@@ -37,8 +37,18 @@ export async function POST(request: Request) {
     const temporaryPassword = String(body.temporaryPassword || "");
     const classes = Array.isArray(body.classes) ? body.classes.map((v: unknown) => String(v).trim()).filter(Boolean).slice(0, 50) : [];
     const levelsAssigned = Array.isArray(body.levels) ? body.levels.map((v: unknown) => String(v)).filter((v: string) => levels.has(v)) : [];
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !fullName || !uid || !classes.length || !levelsAssigned.length) {
-      return NextResponse.json({ error: "Provide teacher name, valid email, Firebase user ID, at least one class and level." }, { status: 400 });
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !fullName || !classes.length || !levelsAssigned.length) {
+      return NextResponse.json({ error: "Provide teacher name, valid email, at least one class and level." }, { status: 400 });
+    }
+    if (!uid) {
+      const auth = adminAuth();
+      try {
+        uid = (await auth.getUserByEmail(email)).uid;
+      } catch (error: any) {
+        if (error?.code !== "auth/user-not-found") throw error;
+        if (temporaryPassword.length < 10) return NextResponse.json({ error: "For a new teacher account, enter a temporary password of at least 10 characters." }, { status: 400 });
+        uid = (await auth.createUser({ email, password: temporaryPassword, displayName: fullName, emailVerified: false, disabled: false })).uid;
+      }
     }
     const db = await practicalDb();
     const record = { uid, email, fullName, role: "teacher", classes, levels: [...new Set(levelsAssigned)], status: "active", updatedAt: new Date() };
