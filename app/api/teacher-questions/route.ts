@@ -65,6 +65,14 @@ export async function POST(request: Request) {
     const className = String(body.className || "").trim();
     const level = String(body.level || "").trim();
     if (!className || !level || !permitted(teacher, className, level)) return NextResponse.json({ error: "This class or level is not assigned to your teacher account." }, { status: 403 });
+    if (action === "chat") {
+      const prompt = String(body.prompt || "").trim();
+      if (!prompt || prompt.length > 4000) return NextResponse.json({ error: "Enter a message up to 4,000 characters." }, { status: 400 });
+      if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: "GEMINI_API_KEY is not configured." }, { status: 503 });
+      const model = new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({ model: practicalGeminiModelName(), generationConfig: { temperature: 0.45 } });
+      const result = await model.generateContent("You are SkillTrack Rwanda's teaching assistant for Rwanda TVET educators. Help teachers and administrators plan lessons, explain concepts, create assessment ideas and improve question wording. Do not claim to publish anything. If asked to create a full question set, tell the teacher to use Generate Questions so the draft can be reviewed and published. Context: class " + className + ", " + level + ". Teacher message: " + prompt);
+      return NextResponse.json({ reply: result.response.text() });
+    }
     if (action === "generate") {
       const topic = String(body.topic || "").trim();
       const count = Math.max(1, Math.min(20, Number(body.count) || 5));
