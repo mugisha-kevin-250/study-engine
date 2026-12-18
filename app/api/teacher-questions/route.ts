@@ -14,7 +14,12 @@ async function access(user: any, db: any, request: Request) {
   if (!teacher) throw new Error("TEACHER_ACCESS_REQUIRED");
   return { admin: false, teacher };
 }
-async function studentClassNames(student: any): Promise<string[]> {\n  const id = String(student.tradeId || "");\n  try { const trade = await adminDb().collection("trades").doc(id).get(); const name = String(trade.data()?.name || ""); return [...new Set([id, name].filter(Boolean))]; }\n  catch { return [id].filter(Boolean); }\n}\nfunction permitted(teacher: any, className: string, level: string) {
+async function studentClassNames(student: any): Promise<string[]> {
+  const id = String(student.tradeId || "");
+  try { const trade = await adminDb().collection("trades").doc(id).get(); const name = String(trade.data()?.name || ""); return [...new Set([id, name].filter(Boolean))]; }
+  catch { return [id].filter(Boolean); }
+}
+function permitted(teacher: any, className: string, level: string) {
   return !teacher || (teacher.classes || []).includes(className) && (teacher.levels || []).includes(level);
 }
 
@@ -24,7 +29,8 @@ export async function GET(request: Request) {
     const db = await practicalDb();
     const student = await db.collection("users").findOne({ uid: user.uid, role: "student", status: "approved" });
     if (student) {
-      const classNames = await studentClassNames(student);\n      const items = await db.collection("teacher_questions").find({ status: "published", className: { $in: classNames }, level: String(student.level || "") }).sort({ publishedAt: -1 }).limit(100).toArray();
+      const classNames = await studentClassNames(student);
+      const items = await db.collection("teacher_questions").find({ status: "published", className: { $in: classNames }, level: String(student.level || "") }).sort({ publishedAt: -1 }).limit(100).toArray();
       return NextResponse.json({ questions: items.map(({ answerKey, ...item }: any) => item) }, { headers: { "Cache-Control": "no-store" } });
     }
     const { admin, teacher } = await access(user, db, request);
@@ -48,7 +54,8 @@ export async function POST(request: Request) {
       if (!student) return NextResponse.json({ error: "APPROVED_STUDENT_REQUIRED" }, { status: 403 });
       const id = String(body.questionSetId || "");
       if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid question set." }, { status: 400 });
-      const classNames = await studentClassNames(student);\n      const set = await db.collection("teacher_questions").findOne({ _id: new ObjectId(id), status: "published", className: { $in: classNames }, level: String(student.level || "") });
+      const classNames = await studentClassNames(student);
+      const set = await db.collection("teacher_questions").findOne({ _id: new ObjectId(id), status: "published", className: { $in: classNames }, level: String(student.level || "") });
       if (!set) return NextResponse.json({ error: "Published question set not found for your class." }, { status: 404 });
       const answers = body.answers && typeof body.answers === "object" ? body.answers : {};
       await db.collection("teacher_question_submissions").insertOne({ questionSetId: set._id, studentUid: user.uid, studentName: student.fullName || "", answers, submittedAt: new Date(), status: "submitted" });
