@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { WifiOff, RefreshCw, Download, X } from "lucide-react";
-import { subscribeToGlobalClientRefresh } from "@/lib/auth";
+import { subscribeToGlobalClientRefresh } from "@/lib/auth";\nimport { getPendingOfflineProgress, onSyncStatusChange, syncPendingOfflineChanges } from "@/lib/sync";
 
 interface PWAContextType {
   isOnline: boolean;
@@ -21,14 +21,14 @@ const PWAContext = createContext<PWAContextType>({
 export function usePWA() { return useContext(PWAContext); }
 
 export default function PWAProvider({ children }: { children: React.ReactNode }) {
-  const [isOnline, setIsOnline] = useState(true);
+  const [isOnline, setIsOnline] = useState(true);\n  const [isSyncing, setIsSyncing] = useState(false);\n  const [pendingCount, setPendingCount] = useState(0);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [updateWorker, setUpdateWorker] = useState<ServiceWorker | null>(null);
   const [isForcingRefresh, setIsForcingRefresh] = useState(false);
   const [offlineDismissed, setOfflineDismissed] = useState(false);
 
   useEffect(() => {
-    setIsOnline(navigator.onLine);
+    setIsOnline(navigator.onLine);\n    setPendingCount(getPendingOfflineProgress().length);\n    const unsubscribeSync = onSyncStatusChange((status) => {\n      setIsOnline(status !== "offline");\n      setIsSyncing(status === "syncing");\n      if (status === "online") setPendingCount(getPendingOfflineProgress().length);\n    });
     const onOnline = () => { setIsOnline(true); setOfflineDismissed(false); };
     const onOffline = () => { setIsOnline(false); setOfflineDismissed(false); };
     const onInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); };
@@ -56,7 +56,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("beforeinstallprompt", onInstall);
-      unsubRefresh();
+      unsubRefresh();\n      unsubscribeSync();
     };
   }, []);
 
@@ -66,19 +66,19 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
     await installPrompt.userChoice;
     setInstallPrompt(null);
   };
-  const syncNow = async () => { window.location.reload(); };
+  const syncNow = async () => { setIsSyncing(true); try { await syncPendingOfflineChanges(); } finally { setPendingCount(getPendingOfflineProgress().length); setIsSyncing(false); } };
   const applyUpdate = () => {
     updateWorker?.postMessage({ type: "SKIP_WAITING" });
     setUpdateWorker(null);
   };
 
   return (
-    <PWAContext.Provider value={{ isOnline, isSyncing: false, pendingCount: 0, canInstall: Boolean(installPrompt), promptInstall, syncNow }}>
+    <PWAContext.Provider value={{ isOnline, isSyncing, pendingCount, canInstall: Boolean(installPrompt), promptInstall, syncNow }}>
       {children}
       {!isOnline && !offlineDismissed && (
         <div role="status" aria-live="polite" className="fixed bottom-4 left-4 right-4 z-[90] mx-auto flex max-w-xl items-center gap-3 rounded-xl border border-amber-400/30 bg-[#1C1C1F]/95 p-3 text-sm text-amber-100 shadow-2xl backdrop-blur">
           <WifiOff className="h-5 w-5 shrink-0 text-amber-300" />
-          <p className="min-w-0 flex-1"><strong>You're offline.</strong> New data and submissions need an internet connection. Previously loaded static files may remain available.</p>
+          <p className="min-w-0 flex-1"><strong>You're offline.</strong> Previously opened syllabus pages and saved learning progress remain available. Publishing, new submissions and refreshing marks require internet.</p>
           <button type="button" aria-label="Dismiss offline notice" onClick={() => setOfflineDismissed(true)} className="rounded-lg p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
         </div>
       )}
