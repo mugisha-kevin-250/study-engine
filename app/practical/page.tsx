@@ -415,7 +415,7 @@ export default function PracticalAssessmentPage() {
                 <FileUp size={16}/> Upload saved work
                 <input type="file" className="hidden" onChange={event => uploadEvidence(event.target.files?.[0]).catch(error => setMessage(error.message))}/>
               </label>
-              <button disabled={busy} onClick={submit} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop & submit</button>
+              <button disabled={busy} onClick={() => void submit(false)} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop & submit</button>
             </div>
           </section>
         ) : selectedTask ? (
