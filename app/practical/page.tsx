@@ -7,7 +7,7 @@ import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus,
 
 type TradeOption = { id: string; name: string };
 type Task = { _id: string; durationMinutes?: number; title: string; trade: string; level: string; software: string; instructions: string; markingInstructions?: string; status?: string; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
-type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[]; teacherFeedback?: string };
+type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[]; teacherFeedback?: string; gradingError?: string };
 
 async function requestHeaders(json = true) {
   const headers: Record<string, string> = {};
