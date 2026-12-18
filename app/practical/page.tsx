@@ -32,6 +32,7 @@ export default function PracticalAssessmentPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [trades, setTrades] = useState<TradeOption[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [myResults, setMyResults] = useState<Session[]>([]);
   const [teacher, setTeacher] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -74,6 +75,8 @@ export default function PracticalAssessmentPage() {
         if (taskResponse.ok) {
           const data = await taskResponse.json();
           setTasks(Array.isArray(data.tasks) ? data.tasks : []);
+          const resultsResponse = await fetch("/api/practical?view=student-results", { headers, cache: "no-store" });
+          if (resultsResponse.ok) setMyResults((await resultsResponse.json()).sessions || []);
           setMessage("");
         } else {
           const data = await taskResponse.json().catch(() => ({}));
