@@ -146,5 +146,6 @@ $("evidenceFile").addEventListener("change",async event=>{
   event.target.value="";
 });
 $("backHome").addEventListener("click",async()=>{stopping=false;chosenTask=null;show("tasksPanel");await loadTasks();});
+$("viewResults").addEventListener("click",()=>void window.studyMonitor.openExternal("https://study-engine-w4fq.onrender.com/practical"));
 $("logoutButton").addEventListener("click",async()=>{await window.studyMonitor.logout();sessionId=null;show("loginPanel");$("connection").textContent="Not connected";message("Signed out.",false);});
 $("websiteLink").addEventListener("click",event=>{event.preventDefault();void window.studyMonitor.openExternal("https://mugisha-aime-kevin.web.app/");});
