@@ -54,9 +54,21 @@ export async function extractPracticalEvidence(uploads: Array<{fileId: ObjectId|
   return output;
 }
 
+export function selectPracticalScreenshotUploads<T extends {kind:string;uploadedAt?:Date|string;filename?:string}>(uploads:T[],maxSamples=24):T[] {
+  const sorted=uploads.filter(item=>item.kind==="screenshot").slice().sort((a,b)=>new Date(a.uploadedAt||0).getTime()-new Date(b.uploadedAt||0).getTime());
+  if(sorted.length<=maxSamples)return sorted;
+  const selected:T[]=[];
+  for(let index=0;index<maxSamples;index++){
+    const sourceIndex=Math.round(index*(sorted.length-1)/(maxSamples-1));
+    const item=sorted[sourceIndex];
+    if(item&&!selected.includes(item))selected.push(item);
+  }
+  return selected;
+}
+
 export async function extractPracticalScreenshots(uploads: Array<{fileId:ObjectId|string;kind:string;size:number}>) {
   const parts: Array<{inlineData:{data:string;mimeType:string}}> = [];
-  for (const item of uploads.filter(upload=>upload.kind==="screenshot").slice(-12)) {
+  for (const item of uploads.filter(upload=>upload.kind==="screenshot")) {
     try {
       if (item.size > 2 * 1024 * 1024) continue;
       const id=item.fileId instanceof ObjectId?item.fileId:new ObjectId(String(item.fileId));
