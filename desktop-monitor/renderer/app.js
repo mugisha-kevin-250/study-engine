@@ -1,7 +1,7 @@
 const API = "/api/practical";
 const $ = id => document.getElementById(id);
 const panels = ["loginPanel","tasksPanel","consentPanel","screenPanel","activePanel","donePanel"];
-let tasks = [], chosenTask = null, sessionId = null, stream = null;
+let tasks = [], chosenTask = null, sessionId = null, stream = null, recorder = null;
 let selectedScreen = null, snapshotTimer = null, appTimer = null, startedAt = 0, deadlineAt = 0, clockTimer = null;
 let pendingUploads = Promise.resolve(), snapshotCount = 0, lastApp = "", stopping = false;
 
@@ -64,7 +64,7 @@ function queueUpload(action, blob, filename) {
       try {
         await upload(action, blob, filename);
         if (action === "screen-snapshot") { snapshotCount++; $("segmentCount").textContent = String(snapshotCount); }
-        $("uploadNotice").textContent = "Screen evidence is saved securely for Gemini assessment. No video file is uploaded.";
+        $("uploadNotice").textContent = "Screen evidence is saved securely for Gemini assessment. No teacher demonstration video is required.";
         return;
       } catch (error) {
         $("uploadNotice").textContent = "Upload interrupted: " + error.message + ". Retrying automatically; keep the app open and connected.";
@@ -84,6 +84,10 @@ $("startMonitoring").addEventListener("click", async () => {
     const started = await api(API, "POST", { action: "start-session", taskId: chosenTask._id, rulesAcknowledged: true, monitorSource: "desktop", monitorPlatform: window.studyMonitor.platform });
     sessionId = started.sessionId;
     deadlineAt = new Date(started.deadlineAt).getTime();
+    const recorderMime = ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type => MediaRecorder.isTypeSupported(type));
+    recorder = recorderMime ? new MediaRecorder(stream, { mimeType: recorderMime, videoBitsPerSecond: 1200000 }) : new MediaRecorder(stream, { videoBitsPerSecond: 1200000 });
+    recorder.addEventListener("dataavailable", event => { if (event.data.size && sessionId) void queueUpload("recording-chunk",event.data,"student-screen-recording.webm"); });
+    recorder.start(10000);
     const preview = document.createElement("video"); preview.muted = true; preview.srcObject = stream; await preview.play();
     const snapshot = () => {
       if (!preview.videoWidth || !sessionId) return;
@@ -109,8 +113,9 @@ $("startMonitoring").addEventListener("click", async () => {
       } catch {}
     },5000);
     await api(API,"POST",{action:"event",sessionId,event:{type:"desktop-monitor-started",detail:"Student consented and selected entire screen in Study Engine PC Monitor on "+window.studyMonitor.platform+"."}});
-    $("connection").textContent = "Exam monitoring"; message("Screen monitoring is active. Gemini will assess periodic screenshots against the teacher’s written marking instructions. No video file is uploaded.",false);
+    $("connection").textContent = "Exam monitoring"; message("Screen monitoring and automatic student screen recording are active. Gemini assesses periodic screenshots against the teacher’s written marking instructions; the recording is retained for teacher playback. No teacher demonstration video is required.",false);
   } catch (error) {
+    if (recorder && recorder.state !== "inactive") recorder.stop();
     if (stream) stream.getTracks().forEach(track=>track.stop());
     if (sessionId) { try { await api(API,"POST",{action:"event",sessionId,event:{type:"desktop-monitor-start-failed",detail:String(error.message||error).slice(0,180)}}); } catch {} }
     sessionId = null; message(error.message || "Could not start monitoring."); button.disabled = false;
@@ -121,9 +126,10 @@ async function stopAndSubmit(screenEnded = false, timeExpired = false) {
   $("submitExam").disabled = true; $("submitExam").textContent = "Submitting screen evidence…";
   try {
     if (snapshotTimer) clearInterval(snapshotTimer); if (appTimer) clearInterval(appTimer); if (clockTimer) clearInterval(clockTimer);
+    if (recorder && recorder.state !== "inactive") await new Promise(resolve => { recorder.addEventListener("stop",resolve,{once:true}); recorder.stop(); });
     if (stream) stream.getTracks().forEach(track=>track.stop());
     await pendingUploads;
-    await api(API,"POST",{action:"event",sessionId,event:{type:screenEnded?"desktop-screen-share-ended":"desktop-monitor-stopped",detail:timeExpired?"Teacher-set time limit reached; timestamped screen evidence finalized automatically.":"Student stopped desktop monitoring and submitted."}});
+    await api(API,"POST",{action:"event",sessionId,event:{type:screenEnded?"desktop-screen-share-ended":"desktop-monitor-stopped",detail:timeExpired?"Teacher-set time limit reached; timestamped screen evidence finalized automatically.":"Student stopped desktop monitoring and submitted with screen recording and timestamped screenshots."}});
     const result=await api(API,"POST",{action:"submit",sessionId,note:timeExpired?"Teacher-set time limit reached. Automatically submitted with timestamped screen snapshots and activity evidence.":"Submitted from Study Engine PC Monitor with timestamped screen snapshots and foreground application events. No video file was uploaded."});
     sessionId = null; $("connection").textContent = "Submission complete"; show("donePanel"); message(result.gradingStatus==="complete"?"Your work was submitted and Gemini completed a provisional mark. Your teacher must approve the final result.":result.gradingStatus==="failed"?"Your work was submitted, but Gemini marking needs a teacher retry: "+(result.gradingError||"unknown error"):result.gradingStatus==="in-progress"?"Your work was submitted. Gemini is marking in the background; your teacher will see the result when ready.":"Your practical work has been submitted.",false);
   } catch (error) {
