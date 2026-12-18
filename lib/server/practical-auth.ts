@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { DecodedIdToken } from "firebase-admin/auth";\nimport { practicalDb } from "@/lib/server/practical-db";
 
 function ensureAdminApp() {
   if (!getApps().length) {
@@ -43,7 +43,18 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (token) {
     try {
-      return await adminAuth().verifyIdToken(token) as PracticalUser;
+      const decoded = await adminAuth().verifyIdToken(token) as PracticalUser;
+      // Enrich staff tokens from MongoDB so newly assigned teachers receive
+      // scoped teacher permissions without granting administrator access.
+      if (String(decoded.email || "").toLowerCase() !== "mugishaaimekevin@gmail.com" && !decoded.admin && !(decoded.roles || []).includes("admin")) {
+        try {
+          const staff = await (await practicalDb()).collection("staff").findOne({ uid: decoded.uid, role: "teacher", status: "active" });
+          if (staff) return { ...decoded, role: "teacher", staffAssignments: { classes: staff.classes || [], levels: staff.levels || [] } } as PracticalUser;
+        } catch (staffLookupError) {
+          console.warn("[auth] staff assignment lookup unavailable", staffLookupError);
+        }
+      }
+      return decoded;
     } catch (tokenError) {
       // A stale Firebase token must not block a student who already has a
       // valid, signed Mongo-backed practical-session cookie.
