@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
-import { isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
+import { isTeacher, requirePracticalUser, canAccessTeacherAssignment } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     if (!file.type.startsWith("video/")) throw new Error("Upload a screen-recording video file.");
     const db = await practicalDb();
     const task = await db.collection("practical_tasks").findOne({ _id: new ObjectId(taskId) });
-    if (!task) throw new Error("Practical examination not found.");
+    if (!task) throw new Error("Practical examination not found.");\n    if (!canAccessTeacherAssignment(user, String(task.trade || ""), String(task.level || ""))) throw new Error("This practical assessment is outside your assigned classes or levels.");
     const bucket = await recordingsBucket();
     const filename = `teacher-demo-${taskId}-${Date.now()}.webm`;
     const bytes = Buffer.from(await file.arrayBuffer());
