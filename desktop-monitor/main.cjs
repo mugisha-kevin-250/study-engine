@@ -44,7 +44,7 @@ function createWindow() {
     return { action: "deny" };
   });
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith("https://study-engine-w4fq.onrender.com/")) {
+    if (!url.startsWith(WEBSITE_URL)) {
       event.preventDefault();
       if (url.startsWith("https://")) shell.openExternal(url);
     }
