@@ -36,6 +36,7 @@ export default function PracticalAssessmentPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [active, setActive] = useState<{ id: string; task: Task; deadlineAt: string } | null>(null);
+  const activeRef = useRef<{ id: string; task: Task; deadlineAt: string } | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -143,7 +144,9 @@ export default function PracticalAssessmentPage() {
       const started = await post({ action: "start-session", taskId: task._id, rulesAcknowledged: true });
       sessionRef.current = started.sessionId;
       const deadlineAt = String(started.deadlineAt || new Date(Date.now() + (Number(task.durationMinutes) || 60) * 60000).toISOString());
-      setActive({ id: started.sessionId, task, deadlineAt });
+      const currentActive = { id: started.sessionId, task, deadlineAt };
+      activeRef.current = currentActive;
+      setActive(currentActive);
       await post({ action: "event", sessionId: started.sessionId, event: { type: "recording-started", detail: "Student granted screen-share permission" } });
       const mimeType = ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type => MediaRecorder.isTypeSupported(type));
       const media = mimeType ? new MediaRecorder(screen, { mimeType, videoBitsPerSecond: 1500000 }) : new MediaRecorder(screen, { videoBitsPerSecond: 1500000 });
@@ -230,14 +233,16 @@ export default function PracticalAssessmentPage() {
   };
 
   const submit = async (timeExpired = false) => {
-    if (!active) return;
+    const currentActive = activeRef.current;
+    if (!currentActive) return;
     setBusy(true);
     try {
       await stopRecording();
       if (deadlineTimer.current !== null) { window.clearTimeout(deadlineTimer.current); deadlineTimer.current = null; }
-      const result = await post({ action: "submit", sessionId: active.id, note: timeExpired ? "Time limit reached; recording finalized and submitted automatically." : "Student submitted practical work for Gemini assessment and teacher review." });
+      const result = await post({ action: "submit", sessionId: currentActive.id, note: timeExpired ? "Time limit reached; recording finalized and submitted automatically." : "Student submitted practical work for Gemini assessment and teacher review." });
       if (result.assessment) setAssessment(result.assessment);
       setActive(null);
+      activeRef.current = null;
       sessionRef.current = null;
       setMessage(result.gradingStatus === "complete" ? "Submission received. Gemini has completed a provisional assessment; your teacher must approve the final mark." : result.gradingStatus === "failed" ? `Submission saved, but Gemini could not complete marking: ${result.gradingError || "retry required"}. Your teacher can retry.` : result.gradingStatus === "in-progress" ? "Submission saved. Gemini is marking in the background; your teacher will see the provisional result when it finishes." : "Submission received and queued for teacher review.");
       await load();
