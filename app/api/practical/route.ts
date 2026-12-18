@@ -3,7 +3,7 @@ import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { extractPracticalEvidence, extractPracticalScreenshots } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
-import { isTeacher, requirePracticalUser, studentCookie, teacherCookie } from "@/lib/server/practical-auth";
+import { isTeacher, requirePracticalUser, studentCookie, teacherCookie, canAccessTeacherAssignment } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,12 +21,12 @@ export async function GET(request:Request){
   const user=await requirePracticalUser(request),db=await practicalDb();
   if(new URL(request.url).searchParams.get("view")==="teacher-tasks"){
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
-   const tasks=await db.collection("practical_tasks").find({}).sort({createdAt:-1}).limit(100).toArray();
+   const assignments=(user as any).staffAssignments;\n   const filter=assignments?{trade:{$in:assignments.classes},level:{$in:assignments.levels}}:{};\n   const tasks=await db.collection("practical_tasks").find(filter).sort({createdAt:-1}).limit(100).toArray();
    return NextResponse.json({tasks});
   }
   if(new URL(request.url).searchParams.get("view")==="sessions"){
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
-   const sessions=await db.collection("practical_sessions").find({}).sort({startedAt:-1}).limit(100).toArray();
+   const assignments=(user as any).staffAssignments;\n   const filter=assignments?{trade:{$in:assignments.classes}}:{};\n   const sessions=await db.collection("practical_sessions").find(filter).sort({startedAt:-1}).limit(100).toArray();
    return NextResponse.json({sessions});
   }
   // Accept legacy capitalization/whitespace variants so an already
@@ -59,7 +59,7 @@ export async function POST(request:Request){
    if(body.action==="create-task"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
     const title=String(body.title||"").trim(),instructions=String(body.instructions||"").trim(),trade=String(body.trade||"").trim(),rubric=Array.isArray(body.rubric)?body.rubric:[];
-    if(!title||!trade||!instructions||!rubric.length)throw new Error("Title, trade, instructions and rubric are required");
+    if(!title||!trade||!instructions||!rubric.length)throw new Error("Title, trade, instructions and rubric are required");\n    if(!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4")))throw new Error("This class or level is not assigned to your teacher account.");
     const task={title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4"),software:String(body.software||"Any"),instructions:instructions.slice(0,12000),dueAt:body.dueAt?new Date(body.dueAt):null,
      rubric:rubric.slice(0,20).map((r:{criterion?:string;points?:number})=>({criterion:String(r.criterion||"").slice(0,300),points:Math.max(0,Math.min(100,Number(r.points)||0))})).filter((r:{criterion:string;points:number})=>r.criterion&&r.points>0),
      requiredDeliverables:Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).slice(0,300)).filter(Boolean).slice(0,20):[],
