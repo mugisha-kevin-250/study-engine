@@ -28,7 +28,8 @@ export async function GET(request: Request) {
   try {
     const user = await requirePracticalUser(request);
     const db = await practicalDb();
-    const student = await db.collection("users").findOne({ uid: user.uid, role: "student", status: "approved" });
+    const assignedTeacher = await db.collection("staff").findOne({ uid: user.uid, role: "teacher", status: "active" });
+    const student = assignedTeacher ? null : await db.collection("users").findOne({ uid: user.uid, role: "student", status: "approved" });
     if (student) {
       const classNames = await studentClassNames(student);
       const items = await db.collection("teacher_questions").find({ status: "published", className: { $in: classNames }, level: String(student.level || "") }).sort({ publishedAt: -1 }).limit(100).toArray();
