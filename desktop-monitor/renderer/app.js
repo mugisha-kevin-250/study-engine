@@ -117,7 +117,7 @@ async function stopAndSubmit(screenEnded = false, timeExpired = false) {
   try {
     if (snapshotTimer) clearInterval(snapshotTimer); if (appTimer) clearInterval(appTimer); if (clockTimer) clearInterval(clockTimer);
     if (stream) stream.getTracks().forEach(track=>track.stop());
-    await api(API,"POST",{action:"event",sessionId,event:{type:screenEnded?"desktop-screen-share-ended":"desktop-monitor-stopped",detail:timeExpired?"Teacher-set time limit reached; timestamped screen evidence finalized automatically.":"Student stopped desktop monitoring and submitted timestamped screenshots."}});
+    await api(API,"POST",{action:"event",sessionId,event:{type:screenEnded?"desktop-screen-share-ended":"desktop-monitor-stopped",detail:timeExpired?"Teacher-set time limit reached; Gemini live assessment finalized automatically.":"Student stopped live screen monitoring after Gemini had assessed the work."}});
     if (liveFrameBusy) await new Promise(resolve => { const wait = setInterval(() => { if (!liveFrameBusy) { clearInterval(wait); resolve(); } }, 200); });
     const result=await api("/api/practical/live","POST",{action:"finish",sessionId});
     sessionId = null; $("connection").textContent = "Assessment marked"; show("donePanel");
