@@ -230,6 +230,15 @@ function LoginForm() {
 
             <div className="pt-2">
               <Link
+                href="/teacher/login"
+                prefetch={false}
+                className="font-mono text-[11px] text-emerald-300 hover:underline"
+              >
+                Teacher sign in
+              </Link>
+            </div>
+            <div className="pt-2">
+              <Link
                 href="/admin"
                 prefetch={false}
                 className="inline-flex items-center space-x-1.5 text-xs text-[#A1A1AA] hover:text-white transition-colors"
