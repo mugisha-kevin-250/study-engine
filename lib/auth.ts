@@ -408,17 +408,20 @@ export async function logoutStudent(user?: UserProfile | null, isAutoTimeout: bo
 // STUDENT AUTHENTICATION
 // ----------------------------------------------------
 export async function loginUser(identifier: string, password: string): Promise<{ success: boolean; user?: UserProfile; message?: string }> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 25000);
   try {
-    const response = await fetch("/api/students", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", identifier, password }), cache: "no-store" });
+    const response = await fetch("/api/students", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", identifier, password }), cache: "no-store", signal: controller.signal });
     const result = await response.json();
     if (!response.ok) return { success: false, message: result.error || "Login failed. Please try again." };
+    if (!result.user?.uid) return { success: false, message: "The server did not return a valid account session. Please try again." };
     const user = result.user as UserProfile;
     saveStoredSession(user);
     return { success: true, user };
   } catch (error) {
     console.error("[AUTH] MongoDB student login failed:", error);
-    return { success: false, message: "Unable to reach the server. Check your internet connection and try again." };
-  }
+    return { success: false, message: error instanceof DOMException && error.name === "AbortError" ? "Sign-in timed out while contacting the server. Please try again." : "Unable to reach the server. Check your internet connection and try again." };
+  } finally { window.clearTimeout(timeout); }
 }
 
 export async function registerStudent(data: { fullName: string; email?: string; username: string; tradeId: string; level: StudentLevel; password: string }): Promise<{ success: boolean; user?: UserProfile; message?: string }> {
@@ -486,109 +489,32 @@ export async function checkUsernameAvailability(username: string): Promise<{ ava
 // ----------------------------------------------------
 // PASSWORD RECOVERY & RESET CODE FLOW
 // ----------------------------------------------------
-const MASTER_TEACHER_RESET_PASSCODE = "998877"; // Emergency offline bypass for classroom teachers
-
-export async function requestPasswordReset(
-  identifier: string
-): Promise<{ success: boolean; message: string; recoveryCode?: string }> {
+export async function requestPasswordReset(identifier: string): Promise<{ success: boolean; message: string; recoveryCode?: string }> {
   const trimmed = identifier.trim().toLowerCase();
-  if (!trimmed) {
-    return { success: false, message: "Please enter your username or email." };
-  }
-
-  const users = await getAllUserProfiles();
-  const found = users.find(
-    u => u.email.toLowerCase() === trimmed || u.username.toLowerCase() === trimmed
-  );
-
-  if (!found) {
-    return { success: false, message: "No account found matching that username or email." };
-  }
-
-  // Generate 6-digit recovery code
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = Date.now() + 30 * 60 * 1000; // 30 minutes
-
-  found.recoveryCode = code;
-  found.recoveryCodeExpiresAt = expiresAt;
-  found.resetRequested = true;
-  found.resetRequestedAt = new Date().toISOString();
-
-  await registerUserProfile(found);
-
-  await logActivity({
-    userId: found.uid,
-    userName: found.fullName,
-    userEmail: found.email || `${found.username} (No Email)`,
-    userLevel: found.level,
-    action: "PASSWORD_RESET_REQUESTED",
-    details: `Password recovery code generated for ${found.username} (valid 30 mins)`,
-  });
-
-  return { 
-    success: true, 
-    message: "Password recovery code generated. Share this with your instructor or enter it below.",
-    recoveryCode: code
-  };
+  if (!trimmed) return { success: false, message: "Please enter your username or email." };
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 25000);
+  try {
+    const response = await fetch("/api/students", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "request-password-reset", identifier: trimmed }), cache: "no-store", signal: controller.signal });
+    const result = await response.json();
+    return response.ok ? { success: true, message: result.message || "Recovery code generated.", recoveryCode: result.recoveryCode } : { success: false, message: result.error || "Could not generate a recovery code." };
+  } catch (error) {
+    return { success: false, message: error instanceof DOMException && error.name === "AbortError" ? "Recovery request timed out. Please try again." : "Unable to reach the server. Check your connection and try again." };
+  } finally { window.clearTimeout(timeout); }
 }
 
-export async function resetPasswordWithRecoveryCode(
-  identifier: string,
-  recoveryCode: string,
-  newPassword: string
-): Promise<{ success: boolean; message: string }> {
-  const trimmedId = identifier.trim().toLowerCase();
-  const trimmedCode = recoveryCode.trim();
-
-  if (!trimmedId || !trimmedCode || !newPassword) {
-    return { success: false, message: "Please fill in all fields." };
-  }
-
-  if (newPassword.length < 6) {
-    return { success: false, message: "New password must be at least 6 characters long." };
-  }
-
-  const users = await getAllUserProfiles();
-  const found = users.find(
-    u => u.email.toLowerCase() === trimmedId || u.username.toLowerCase() === trimmedId
-  );
-
-  if (!found) {
-    return { success: false, message: "Account not found." };
-  }
-
-  // Allow either active 6-digit recovery code or the master teacher emergency bypass
-  const isMasterBypass = trimmedCode === MASTER_TEACHER_RESET_PASSCODE;
-  const isCodeValid = found.recoveryCode && 
-    found.recoveryCode === trimmedCode && 
-    (!found.recoveryCodeExpiresAt || Date.now() <= found.recoveryCodeExpiresAt);
-
-  if (!isMasterBypass && !isCodeValid) {
-    return { success: false, message: "Invalid or expired recovery code. Please request a new one." };
-  }
-
-  // Update password & clear recovery flags
-  found.passwordHash = newPassword;
-  found.recoveryCode = undefined;
-  found.recoveryCodeExpiresAt = undefined;
-  found.resetRequested = false;
-  found.resetRequestedAt = undefined;
-
-  await registerUserProfile(found);
-
-  await logActivity({
-    userId: found.uid,
-    userName: found.fullName,
-    userEmail: found.email || `${found.username} (No Email)`,
-    userLevel: found.level,
-    action: "PASSWORD_RESET_COMPLETED",
-    details: `Password successfully updated via recovery code verification (${isMasterBypass ? 'Teacher Override' : 'Student Code'}).`,
-  });
-
-  return { success: true, message: "Password reset successful! You can now log in." };
+export async function resetPasswordWithRecoveryCode(identifier: string, recoveryCode: string, newPassword: string): Promise<{ success: boolean; message: string }> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 25000);
+  try {
+    const response = await fetch("/api/students", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reset-password", identifier: identifier.trim().toLowerCase(), recoveryCode: recoveryCode.trim(), newPassword }), cache: "no-store", signal: controller.signal });
+    const result = await response.json();
+    return response.ok ? { success: true, message: result.message || "Password reset successful." } : { success: false, message: result.error || "Could not reset password." };
+  } catch (error) {
+    return { success: false, message: error instanceof DOMException && error.name === "AbortError" ? "Password reset timed out. Please try again." : "Unable to reach the server. Check your connection and try again." };
+  } finally { window.clearTimeout(timeout); }
 }
 
-// ----------------------------------------------------
 // REMEMBERED STUDENT CREDENTIALS / ONE-TAP SWITCHER
 // ----------------------------------------------------
 const REMEMBERED_STUDENT_KEY = "syllabus_platform_remembered_student_v1";
