@@ -3,11 +3,13 @@ const $ = id => document.getElementById(id);
 const panels = ["loginPanel","tasksPanel","consentPanel","screenPanel","activePanel","donePanel"];
 let tasks = [], chosenTask = null, sessionId = null, stream = null;
 let selectedScreen = null, snapshotTimer = null, appTimer = null, startedAt = 0, deadlineAt = 0, clockTimer = null;
-let liveFrameBusy = false, snapshotCount = 0, lastApp = "", stopping = false;
+let liveFrameBusy = false, snapshotCount = 0, lastApp = "", stopping = false, busyCount = 0;
+function beginBusy(title = "Please wait…", detail = "Working securely") { busyCount++; $("appBusyTitle").textContent = title; $("appBusyDetail").textContent = detail; $("appBusy").classList.remove("hidden"); }
+function endBusy() { busyCount = Math.max(0, busyCount - 1); if (!busyCount) $("appBusy").classList.add("hidden"); }
 
 function show(panel) { panels.forEach(id => $(id).classList.toggle("hidden", id !== panel)); }
 function message(text, error = true) { $("message").textContent = text || ""; $("message").style.color = error ? "#ffcf8c" : "#8cf0bd"; }
-function api(path, method = "GET", body) { return window.studyMonitor.api({ path, method, body }); }
+async function api(path, method = "GET", body) { beginBusy("Connecting…", "Loading secure assessment data"); try { return await window.studyMonitor.api({ path, method, body }); } finally { endBusy(); } }
 function formatTime(ms) { const seconds = Math.floor(ms / 1000); return String(Math.floor(seconds / 60)).padStart(2,"0") + ":" + String(seconds % 60).padStart(2,"0"); }
 
 async function loadTasks() {
@@ -25,16 +27,18 @@ async function loadTasks() {
 }
 $("loginForm").addEventListener("submit", async event => {
   event.preventDefault(); message("");
+  beginBusy("Signing in…", "Verifying your student account");
   const button = $("loginButton"); button.disabled = true; button.textContent = "Signing in…";
   try {
     const result = await window.studyMonitor.login({ identifier: $("identifier").value.trim(), password: $("password").value });
     $("password").value = ""; $("studentName").textContent = result.student.fullName || "Your practical tasks";
     $("connection").textContent = "Connected securely"; show("tasksPanel"); await loadTasks();
   } catch (error) { message(error.message || "Sign-in failed."); }
-  finally { button.disabled = false; button.textContent = "Sign in"; }
+  finally { button.disabled = false; button.textContent = "Sign in"; endBusy(); }
 });
 $("consentCheck").addEventListener("change", () => { $("continueScreens").disabled = !$("consentCheck").checked; });
 $("continueScreens").addEventListener("click", async () => {
+  beginBusy("Finding displays…", "Preparing secure screen selection");
   try {
     const screens = await window.studyMonitor.screens(); $("screenList").replaceChildren(); selectedScreen = null; $("startMonitoring").disabled = true;
     if (!screens.length) throw new Error("No display was detected. Connect a monitor and try again.");
@@ -50,6 +54,7 @@ $("continueScreens").addEventListener("click", async () => {
     });
     show("screenPanel"); message("");
   } catch (error) { message(error.message); }
+  finally { endBusy(); }
 });
 $("backTasks").addEventListener("click", () => show("tasksPanel"));
 $("backConsent").addEventListener("click", () => show("consentPanel"));
@@ -77,7 +82,7 @@ async function sendLiveFrame(preview) {
   }
 }
 $("startMonitoring").addEventListener("click", async () => {
-  const button = $("startMonitoring"); button.disabled = true; button.textContent = "Starting…";
+  const button = $("startMonitoring"); button.disabled = true; button.textContent = "Starting…"; beginBusy("Starting monitoring…", "Requesting screen permission and connecting to Gemini");
   try {
     await window.studyMonitor.selectScreen(selectedScreen.id);
     stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 12 }, audio: false });
@@ -109,11 +114,11 @@ $("startMonitoring").addEventListener("click", async () => {
     if (stream) stream.getTracks().forEach(track=>track.stop());
     if (sessionId) { try { await api(API,"POST",{action:"event",sessionId,event:{type:"desktop-monitor-start-failed",detail:String(error.message||error).slice(0,180)}}); } catch {} }
     sessionId = null; message(error.message || "Could not start monitoring."); button.disabled = false;
-  } finally { button.textContent = "Start monitoring"; }
+  } finally { button.textContent = "Start monitoring"; endBusy(); }
 });
 async function stopAndSubmit(screenEnded = false, timeExpired = false) {
   if (stopping || !sessionId) return; stopping = true;
-  $("submitExam").disabled = true; $("submitExam").textContent = "Finalizing Gemini mark…";
+  $("submitExam").disabled = true; $("submitExam").textContent = "Finalizing Gemini mark…"; beginBusy("Finalizing assessment…", "Waiting for Gemini to calculate your final mark");
   try {
     if (snapshotTimer) clearInterval(snapshotTimer); if (appTimer) clearInterval(appTimer); if (clockTimer) clearInterval(clockTimer);
     if (stream) stream.getTracks().forEach(track=>track.stop());
@@ -126,17 +131,19 @@ async function stopAndSubmit(screenEnded = false, timeExpired = false) {
   } catch (error) {
     message("Submission is not confirmed: "+error.message+". Keep this app open and retry.");
     $("submitExam").disabled = false; $("submitExam").textContent = "Retry submission"; stopping = false;
-  }
+  } finally { endBusy(); }
 }
 $("submitExam").addEventListener("click",()=>void stopAndSubmit(false));
 $("evidenceFile").addEventListener("change",async event=>{
   const file=event.target.files?.[0]; if(!file||!sessionId)return;
   if(file.size>20*1024*1024){message("Maximum evidence file size is 20 MB.");return;}
+  beginBusy("Uploading evidence…", "Sending the file securely");
   try { await window.studyMonitor.upload({ action:"evidence-file", sessionId, filename:file.name, contentType:file.type, bytes:new Uint8Array(await file.arrayBuffer()) }); message("Uploaded "+file.name,false); }
   catch(error){message(error.message);}
+  finally { endBusy(); }
   event.target.value="";
 });
 $("backHome").addEventListener("click",async()=>{stopping=false;chosenTask=null;show("tasksPanel");await loadTasks();});
 $("viewResults").addEventListener("click",()=>void window.studyMonitor.openExternal("https://study-engine-w4fq.onrender.com/practical"));
-$("logoutButton").addEventListener("click",async()=>{await window.studyMonitor.logout();sessionId=null;show("loginPanel");$("connection").textContent="Not connected";message("Signed out.",false);});
+$("logoutButton").addEventListener("click",async()=>{beginBusy("Signing out…","Closing your student session");try{await window.studyMonitor.logout();sessionId=null;show("loginPanel");$("connection").textContent="Not connected";message("Signed out.",false);}catch(error){message(error.message||"Could not sign out.");}finally{endBusy();}});
 $("websiteLink").addEventListener("click",event=>{event.preventDefault();void window.studyMonitor.openExternal("https://mugisha-aime-kevin.web.app/");});
