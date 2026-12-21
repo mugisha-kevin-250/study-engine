@@ -107,7 +107,7 @@ export async function POST(request: Request) {
         "Questions must be clear, curriculum-relevant, non-duplicative, age-appropriate, and factually sound. Do not invent official syllabus claims."
       ].join("\\n");
       const { result, model } = await generateWithPracticalGemini(prompt, { responseMimeType: "application/json", temperature: 0.35 });
-      const raw = result.response.text().replace(/^\\`\\`\\`json\\s*/i, "").replace(/\\s*\\`\\`\\`$/, "");
+      const raw = result.response.text().trim().replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "");
       const parsed = JSON.parse(raw);
       const generatedQuestions = Array.isArray(parsed) ? parsed : parsed.questions;
       const practicalTasks = Array.isArray(parsed?.practicalTasks) ? parsed.practicalTasks : [];
