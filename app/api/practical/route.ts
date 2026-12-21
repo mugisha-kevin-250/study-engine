@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { generateWithPracticalGemini } from "@/lib/server/practical-gemini";
 import { extractPracticalEvidence, extractPracticalScreenshots, selectPracticalScreenshotUploads } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
 import { isTeacher, requirePracticalUser, studentCookie, teacherCookie, canAccessTeacherAssignment } from "@/lib/server/practical-auth";
@@ -15,9 +14,7 @@ async function gradePracticalSession(db: any, session: any, assessorUid: string)
  const evidence=await extractPracticalEvidence((session.uploads||[]) as any);
  const screenshotUploads=selectPracticalScreenshotUploads(session.uploads||[]);
  const visualParts=await extractPracticalScreenshots(screenshotUploads);
- const key=process.env.GEMINI_API_KEY;
- if(!key) throw new Error("GEMINI_API_KEY is not configured");
- const model=new GoogleGenerativeAI(key).getGenerativeModel({model:practicalGeminiModelName(),generationConfig:{responseMimeType:"application/json",temperature:0.1}});
+ if(!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
  const prompt=`You are an expert assistant assessor for Rwanda TVET practical examinations across every trade and programme. Assess only the supplied timestamped screen snapshots and permitted submitted work files. Student screen recordings are retained for teacher playback but are not sent to Gemini for video analysis. The screenshots are samples, not continuous observation. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback}], strengths, improvements, integrityFlags [{flag,severity,explanation}], confidence, evidenceLimitations. Apply this rubric proportionally and do not invent evidence. Never infer cheating solely from focus loss or an application name. Teacher approval is required before marks become final.
 TASK: ${task.title}
 TRADE: ${task.trade}
@@ -33,7 +30,7 @@ SUBMISSION: ${session.submissionNote||""}
 EXTRACTED EVIDENCE: ${JSON.stringify(evidence)}
 REQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}
 This assessment engine serves ALL Rwanda TVET trades: agriculture, animal production, construction, electrical, plumbing, automotive, manufacturing, hospitality, tourism, food production, fashion, beauty, business, accounting, ICT, media, creative arts, and any other registered trade. Never assume that a task is software-based. The teacher-written AI MARKING INSTRUCTIONS are the primary assessment standard; apply the exact task-specific steps, sequence, tolerances, quality requirements, safety/hygiene rules and deliverables. Compare the selected timestamped screen snapshots chronologically. Match every rubric criterion and its point maximum; return one score and evidence-based feedback for every criterion. Calculate the overall mark as (total points earned ÷ total rubric points available) × 100, rounded to one decimal place; ensure the criterion scores and overall mark are mathematically consistent. Do not invent actions or award points for work that is not visible. A screen-only monitor cannot verify physical actions, workmanship, measurements, safety practices or objects outside the shared display; list these as evidence limitations and request in-person teacher verification rather than guessing. Never treat inactivity, focus changes or application names alone as proof of misconduct. Return a provisional mark, confidence and clear evidence limitations. Teacher approval is required before marks become final.`;
- const generated=await model.generateContent([{text:prompt},...visualParts]);
+ const { result: generated }=await generateWithPracticalGemini([{text:prompt},...visualParts],{responseMimeType:"application/json",temperature:0.1});
  const raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
  let assessment:any;
  try { assessment=JSON.parse(raw); } catch { throw new Error("Gemini returned invalid JSON; teacher must retry AI assessment."); }
