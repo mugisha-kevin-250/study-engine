@@ -99,9 +99,21 @@ export async function GET(request:Request){
    const sessions=await db.collection("practical_sessions").find(filter).sort({startedAt:-1}).limit(100).toArray();
    return NextResponse.json({sessions});
   }
-  // Accept legacy capitalization/whitespace variants so an already
-  // published exam is not hidden by inconsistent historical status values.
-  const tasks=await db.collection("practical_tasks").find({status:{ $regex:/^\s*published\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
+  // Student task feeds must be scoped to the authenticated student's trade and level.
+  if (!isTeacher(user,request)) {
+   const student=await db.collection("users").findOne({uid:user.uid,role:"student",status:"approved"},{projection:{_id:0,tradeId:1,level:1}});
+   if(!student) return NextResponse.json({tasks:[]},{headers:{"Cache-Control":"no-store, max-age=0"}});
+   const trade=await db.collection("academic_trades").findOne({id:String(student.tradeId||"")},{projection:{_id:0,name:1}});
+   const tradeValues=[String(student.tradeId||""),String(trade?.name||"")].filter(Boolean);
+   const tasks=await db.collection("practical_tasks").find({
+    status:{ $regex:/^\\s*published\\s*$/i },trade:{$in:tradeValues},level:String(student.level||"")
+   }).sort({createdAt:-1}).limit(100).toArray();
+   const studentTasks=tasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
+   return NextResponse.json({tasks:studentTasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
+  }
+  const tasks=await db.collection("practical_tasks").find({status:{ $regex:/^\\s*published\\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
+  const studentTasks=tasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
+  return NextResponse.json({tasks:studentTasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
   const studentTasks=tasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
   return NextResponse.json({tasks:studentTasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
  }catch(error){return fail(error);}
