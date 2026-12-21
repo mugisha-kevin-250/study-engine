@@ -365,7 +365,7 @@ export async function loginAdmin(
       "auth/invalid-api-key": "Firebase Authentication configuration is invalid.",
       "AUTH_TIMEOUT": "Administrator sign-in timed out. Check your connection and try again.",
     };
-    return { success: false, message: messages[error?.code] || "Unable to sign in. Check your email, password and Firebase Authentication settings." };
+    return { success: false, message: messages[error?.code] || messages[error?.message] || "Unable to sign in. Check your email, password and Firebase Authentication settings." };
   }
 }
 
