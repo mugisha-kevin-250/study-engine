@@ -59,12 +59,21 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
     } catch (tokenError) {
       // A stale Firebase token must not block a student who already has a
       // valid, signed Mongo-backed practical-session cookie.
-      const session = readSignedCookie(request, "practical_student_session");
-      if (session?.role === "student") {
-        return { uid: session.uid, email: session.email || "", role: "student" } as PracticalUser;
+      const teacherSession = readSignedCookie(request, "practical_teacher_session");
+      if (teacherSession?.role === "teacher") {
+        const staff = await (await practicalDb()).collection("staff").findOne({ uid: teacherSession.uid, role: "teacher", status: "active" });
+        if (staff) return { uid: staff.uid, email: staff.email || teacherSession.email || "", role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as PracticalUser;
       }
+      const session = readSignedCookie(request, "practical_student_session");
+      if (session?.role === "student") return { uid: session.uid, email: session.email || "", role: "student" } as PracticalUser;
       throw tokenError;
     }
+  }
+  const teacherSession = readSignedCookie(request, "practical_teacher_session");
+  if (teacherSession?.role === "teacher") {
+    const staff = await (await practicalDb()).collection("staff").findOne({ uid: teacherSession.uid, role: "teacher", status: "active" });
+    if (!staff) throw new Error("TEACHER_ACCESS_REQUIRED");
+    return { uid: staff.uid, email: staff.email || teacherSession.email || "", role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as PracticalUser;
   }
   const session = readSignedCookie(request, "practical_student_session");
   if (!session || session.role !== "student") throw new Error("AUTH_REQUIRED");
@@ -84,6 +93,9 @@ export function isTeacher(user: PracticalUser, request?: Request) {
 const cookieOptions = "HttpOnly; Secure; SameSite=Strict; Path=/api";
 export function teacherCookie(uid: string) {
   return "practical_teacher_session=" + encodeURIComponent(signPayload({ uid, role: "teacher", exp: Date.now() + 30 * 60 * 1000 })) + "; " + cookieOptions + "; Max-Age=1800";
+}
+export function teacherCookie(uid: string, email: string) {
+  return "practical_teacher_session=" + encodeURIComponent(signPayload({ uid, email, role: "teacher", exp: Date.now() + 8 * 60 * 60 * 1000 })) + "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800";
 }
 export function studentCookie(uid: string, email: string) {
   return "practical_student_session=" + encodeURIComponent(signPayload({ uid, email, role: "student", exp: Date.now() + 12 * 60 * 60 * 1000 })) + "; " + cookieOptions + "; Max-Age=43200";
