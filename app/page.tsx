@@ -65,6 +65,7 @@ export default function CatalogPage() {
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(() => getLocalSyllabi().length === 0);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [navigatingSyllabusId, setNavigatingSyllabusId] = useState<string | null>(null);
 
   // Auth requirement modal for unauthenticated viewers
@@ -197,10 +198,13 @@ export default function CatalogPage() {
   }, []);
 
   const handleLogout = async () => {
-    if (currentUser) {
-      await logoutStudent(currentUser, false);
-    }
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    // logoutStudent clears local auth immediately; remote presence/audit work
+    // continues in the background and cannot block the user's exit.
+    await logoutStudent(currentUser, false);
     setCurrentUser(null);
+    setIsLoggingOut(false);
   };
 
   const handleSaveEmail = async (e: React.FormEvent) => {
@@ -341,11 +345,13 @@ export default function CatalogPage() {
 
           <div className="pt-2">
             <button
+              type="button"
               onClick={handleLogout}
-              className="inline-flex w-full items-center justify-center space-x-2 rounded-full bg-rose-500/15 py-3 text-xs font-bold text-rose-300 hover:bg-rose-500 hover:text-white transition-all border border-rose-500/40"
+              disabled={isLoggingOut}
+              className="inline-flex w-full items-center justify-center space-x-2 rounded-full bg-rose-500/15 py-3 text-xs font-bold text-rose-300 hover:bg-rose-500 hover:text-white transition-all border border-rose-500/40 disabled:opacity-70"
             >
-              <LogOut className="h-4 w-4" />
-              <span>Log Out</span>
+              {isLoggingOut ? <span className="st-button-spinner" aria-hidden="true" /> : <LogOut className="h-4 w-4" />}
+              <span>{isLoggingOut ? "Signing out..." : "Log Out"}</span>
             </button>
           </div>
         </div>
@@ -455,11 +461,13 @@ export default function CatalogPage() {
                       </span>
                     </div>
                     <button
+                      type="button"
                       onClick={handleLogout}
-                      className="inline-flex items-center space-x-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 px-3 py-1.5 text-xs font-bold hover:bg-rose-500 hover:text-white transition-all"
+                      disabled={isLoggingOut}
+                      className="inline-flex items-center space-x-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 px-3 py-1.5 text-xs font-bold hover:bg-rose-500 hover:text-white transition-all disabled:opacity-70"
                     >
-                      <LogOut className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Logout</span>
+                      {isLoggingOut ? <span className="st-button-spinner" aria-hidden="true" /> : <LogOut className="h-3.5 w-3.5" />}
+                      <span className="hidden sm:inline">{isLoggingOut ? "Signing out..." : "Logout"}</span>
                     </button>
                   </div>
                 ) : (

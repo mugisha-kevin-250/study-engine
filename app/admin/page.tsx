@@ -88,6 +88,7 @@ export default function AdminDashboardPage() {
     return 0;
   });
   const [loading, setLoading] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [geminiReady, setGeminiReady] = useState<boolean | null>(null);
   const [geminiModel, setGeminiModel] = useState("Gemini service");
 
@@ -213,8 +214,13 @@ export default function AdminDashboardPage() {
   }, [router]);
 
   const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
     await logoutAdmin();
-    router.push("/admin/login");
+    // Give React one frame to display the progress indicator, then perform a
+    // full navigation so no stale dashboard state remains mounted.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    window.location.replace("/admin/login");
   };
 
   const handleRevokeAll = async () => {
@@ -574,14 +580,15 @@ export default function AdminDashboardPage() {
 
                 <button
                   type="button"
+                  disabled={isLoggingOut}
                   onClick={() => {
                     setAccountMenuOpen(false);
-                    handleLogout();
+                    void handleLogout();
                   }}
-                  className="w-full flex items-center space-x-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#EAEAE6] hover:bg-[#1C1C1F] hover:text-white transition-colors text-left"
+                  className="w-full flex items-center space-x-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#EAEAE6] hover:bg-[#1C1C1F] hover:text-white transition-colors text-left disabled:opacity-70"
                 >
-                  <LogOut className="h-3.5 w-3.5 text-rose-400 shrink-0" />
-                  <span>Logout</span>
+                  {isLoggingOut ? <span className="st-button-spinner text-rose-400" aria-hidden="true" /> : <LogOut className="h-3.5 w-3.5 text-rose-400 shrink-0" />}
+                  <span>{isLoggingOut ? "Signing out..." : "Logout"}</span>
                 </button>
               </div>
             )}

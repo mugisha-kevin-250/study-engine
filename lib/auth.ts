@@ -365,37 +365,43 @@ export async function loginAdmin(
 }
 
 export async function logoutAdmin() {
-  if (auth) {
-    try {
-      await signOut(auth);
-    } catch (e) {}
-  }
+  // Remove the browser session first so a slow Firebase request can never
+  // leave the user appearing authenticated on this device.
   saveAdminSession(null);
+  if (auth) {
+    void signOut(auth).catch((error) => {
+      console.warn("Firebase admin sign-out cleanup failed:", error);
+    });
+  }
 }
 
 export async function logoutStudent(user?: UserProfile | null, isAutoTimeout: boolean = false) {
   const current = user || getStoredSession();
-  if (current) {
-    try {
-      const { updateStudentPresence } = await import("./presence");
-      await updateStudentPresence(current.uid, current.fullName, "offline");
 
-      await logActivity({
-        userId: current.uid,
-        userName: current.fullName,
-        userEmail: current.email || `${current.username} (No Email)`,
-        userLevel: current.level,
-        action: isAutoTimeout ? "AUTO_TIMEOUT_LOGOUT" : "STUDENT_LOGOUT",
-        details: isAutoTimeout
-          ? "Student session automatically logged out after 5 minutes of inactivity."
-          : "Student logged out of their session.",
-      });
-    } catch (e) {
-      console.warn("Logout presence / audit update error:", e);
-    }
-  }
-
+  // Local logout is authoritative for this browser and must not wait for
+  // presence/audit network calls. Those updates are best-effort background work.
   saveStoredSession(null);
+
+  if (current) {
+    void (async () => {
+      try {
+        const { updateStudentPresence } = await import("./presence");
+        await updateStudentPresence(current.uid, current.fullName, "offline");
+        await logActivity({
+          userId: current.uid,
+          userName: current.fullName,
+          userEmail: current.email || `${current.username} (No Email)`,
+          userLevel: current.level,
+          action: isAutoTimeout ? "AUTO_TIMEOUT_LOGOUT" : "STUDENT_LOGOUT",
+          details: isAutoTimeout
+            ? "Student session automatically logged out after 5 minutes of inactivity."
+            : "Student logged out of their session.",
+        });
+      } catch (e) {
+        console.warn("Background logout presence / audit update error:", e);
+      }
+    })();
+  }
 }
 
 // ----------------------------------------------------
