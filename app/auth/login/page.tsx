@@ -5,6 +5,7 @@ import { loginUser, getRememberedStudent, saveRememberedStudent, RememberedStude
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import PasswordRecoveryModal from "@/components/common/PasswordRecoveryModal";
+import AuthLoadingOverlay from "@/components/common/AuthLoadingOverlay";
 import { 
   LogIn, 
   Eye, 
@@ -59,6 +60,7 @@ function LoginForm() {
     }
 
     setSubmitting(true);
+    let navigating = false;
     try {
       const res = await loginUser(identifier, password);
 
@@ -74,12 +76,13 @@ function LoginForm() {
             lastLogin: Date.now()
           });
         }
+        navigating = true;
         router.push("/");
       }
     } catch (err: any) {
       triggerErrorShake(err.message || "An unexpected error occurred.");
     } finally {
-      setSubmitting(false);
+      if (!navigating) setSubmitting(false);
     }
   };
 
@@ -92,6 +95,7 @@ function LoginForm() {
 
   return (
     <>
+      {submitting && <AuthLoadingOverlay title="Signing in to SkillTrack Rwanda" detail="Verifying your account, creating your secure session and opening your dashboard…" />}
       <div className={`w-full max-w-md rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-7 sm:p-8 shadow-2xl transition-all ${
         shakeError ? "animate-shake border-rose-500/60" : ""
       }`}>
