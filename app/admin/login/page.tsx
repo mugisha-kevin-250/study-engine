@@ -6,6 +6,7 @@ import type { UserProfile } from "@/types/auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck, Eye, EyeOff, AlertCircle, ArrowLeft, Lock, UserCheck } from "lucide-react";
+import AuthLoadingOverlay from "@/components/common/AuthLoadingOverlay";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -54,10 +55,12 @@ export default function AdminLoginPage() {
       return;
     }
     setSubmitting(true);
+    let navigating = false;
     try {
       const result = await loginAdmin(email, password);
       if (result.success) {
         localStorage.removeItem("syllabus_admin_login_lockout");
+        navigating = true;
         router.replace("/admin");
         return;
       }
@@ -72,13 +75,14 @@ export default function AdminLoginPage() {
     } catch (error: any) {
       setErrorMsg(error?.message || "Authentication error.");
     } finally {
-      setSubmitting(false);
+      if (!navigating) setSubmitting(false);
     }
   };
 
   const locked = Boolean(lockoutUntil && Date.now() < lockoutUntil);
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#141416] p-4 text-[#EAEAE6]">
+      {submitting && <AuthLoadingOverlay title="Opening administrator workspace" detail="Checking administrator credentials and preparing dashboard data…" />}
       <section className="relative w-full max-w-md rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-7 shadow-2xl sm:p-8">
         <header className="mb-7 flex items-center justify-between border-b border-[#2E2E34] pb-4">
           <Link href="/" prefetch={false} className="inline-flex items-center gap-1.5 rounded-full border border-[#323238] bg-[#141416] px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white">
