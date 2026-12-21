@@ -532,14 +532,14 @@ export default function AdminDashboardPage() {
               <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#EAEAE6]/20 text-[10px] font-mono font-extrabold text-[#EAEAE6] border border-[#EAEAE6]/30">
                 JM
               </span>
-              <span className="hidden md:inline max-w-[110px] truncate">Josef Marie</span>
+              <span className="hidden md:inline max-w-[110px] truncate">Mugisha Aime Kevin</span>
               <ChevronDown className={`h-3.5 w-3.5 text-[#A1A1AA] transition-transform ${accountMenuOpen ? "rotate-180" : ""}`} />
             </button>
 
             {accountMenuOpen && (
               <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-[#2E2E34] bg-[#141416]/95 backdrop-blur-xl p-2 shadow-2xl z-50 space-y-1">
                 <div className="px-3 py-2 border-b border-[#2E2E34]/70">
-                  <p className="text-xs font-extrabold text-white">Josef Marie</p>
+                  <p className="text-xs font-extrabold text-white">Mugisha Aime Kevin</p>
                   <p className="text-[11px] font-mono text-[#A1A1AA] truncate">
                     {adminUser?.email || "Instructor Admin"}
                   </p>
