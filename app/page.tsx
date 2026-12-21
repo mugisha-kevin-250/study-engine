@@ -439,7 +439,7 @@ export default function CatalogPage() {
                 </nav>
               ) : (
                 <div className="hidden md:flex items-center space-x-2 text-[11px] font-mono text-[#A1A1AA]">
-                  <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">Software Development</span>
+                  <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">All Trades</span>
                   <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">Level 3</span>
                   <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">Level 4</span>
                   <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">Level 5</span>
@@ -457,7 +457,7 @@ export default function CatalogPage() {
                     <div className="hidden sm:flex flex-col text-right leading-tight">
                       <span className="text-xs font-bold text-[#EAEAE6]">{currentUser.fullName}</span>
                       <span className="text-[10px] font-mono text-[#A1A1AA]">
-                        {currentUser.role === 'teacher' ? 'Instructor' : `${currentUser.level} • Software Dev`}
+                        {currentUser.role === 'teacher' ? 'Instructor' : `${currentUser.level} • Student`}
                       </span>
                     </div>
                     <button
@@ -609,7 +609,7 @@ export default function CatalogPage() {
                           Academic Progress Overview
                         </span>
                         <h3 className="text-xl font-extrabold text-[#EAEAE6] mt-1">
-                          {currentUser.level} • {tradesMap[currentUser.tradeId] || "Software Development"}
+                          {currentUser.level} • {tradesMap[currentUser.tradeId] || "Your Trade"}
                         </h3>
                       </div>
                       <span className="rounded-full bg-[#EAEAE6] text-[#141416] px-3 py-1 text-xs font-mono font-extrabold">
@@ -652,10 +652,10 @@ export default function CatalogPage() {
                     <div className="flex items-start justify-between">
                       <div>
                         <span className="text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">
-                          Curriculum Architecture
+                          Trade Curriculum Structure
                         </span>
                         <h3 className="text-xl font-extrabold text-[#EAEAE6] mt-1">
-                          Software Development Track
+                          Trade-Based Learning Pathways
                         </h3>
                       </div>
                       <span className="rounded-full border border-[#323238] bg-[#1C1C1F] px-3 py-1 text-[10px] font-mono text-[#EAEAE6]">
@@ -665,9 +665,9 @@ export default function CatalogPage() {
 
                     <div className="grid grid-cols-3 gap-2.5 my-4">
                       {[
-                        { lvl: "Level 3", desc: "Programming & Web Basics" },
-                        { lvl: "Level 4", desc: "DSA, Logic & Databases" },
-                        { lvl: "Level 5", desc: "React, Mobile & Systems" },
+                        { lvl: "Level 3", desc: "Foundational Occupational Skills" },
+                        { lvl: "Level 4", desc: "Intermediate Technical Skills" },
+                        { lvl: "Level 5", desc: "Advanced Occupational Skills" },
                       ].map((item) => (
                         <div key={item.lvl} className="rounded-2xl bg-[#1C1C1F] border border-[#2E2E34] p-3">
                           <span className="block text-xs font-extrabold text-[#EAEAE6]">{item.lvl}</span>
@@ -937,7 +937,7 @@ export default function CatalogPage() {
 
                             <div className="rounded-2xl bg-[#18181B] text-[#EAEAE6] p-5 min-h-[120px] flex flex-col justify-between mb-3.5 group-hover:bg-[#141416] transition-colors">
                               <div className="flex items-center justify-between text-[10px] font-mono text-[#A1A1AA]">
-                                <span>Software Development</span>
+                                <span>Trade Curriculum</span>
                                 <span>{syl.learningOutcomes?.length || 0} Outcomes</span>
                               </div>
                               <h4 className="text-base font-extrabold text-white leading-snug mt-3">
