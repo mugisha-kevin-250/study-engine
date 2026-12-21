@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { practicalGeminiModelName } from "@/lib/server/practical-gemini";
+import { generateWithPracticalGemini } from "@/lib/server/practical-gemini";
 import { practicalDb, ObjectId } from "@/lib/server/practical-db";
 import { requirePracticalUser } from "@/lib/server/practical-auth";
 
@@ -77,31 +76,70 @@ export async function POST(request: Request) {
         role: item.role === "model" ? "model" : "user",
         parts: [{ text: String(item.text || "").slice(0, 4000) }]
       })) : [];
-      const model = new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({ model: practicalGeminiModelName(), systemInstruction: "You are SkillTrack Rwanda's teaching assistant for Rwanda TVET teachers and administrators. Help plan lessons, explain topics, create practical activities, design fair assessment questions and marking rubrics, and review question quality. Be accurate, age-appropriate, clear, and aligned to the stated class and level. When asked for exam questions, give a numbered set with answers and brief marking guidance, but remind the teacher to review it before publishing. Never claim you have published anything. Do not expose student personal data." });
-      const result = await model.generateContent({ contents: [...history, { role: "user", parts: [{ text: "Class: " + className + "; level: " + level + ". Teacher/admin request: " + message }] }] });
+      const systemInstruction = "You are SkillTrack Rwanda's teaching assistant for Rwanda TVET teachers and administrators. Help plan lessons, explain topics, create practical activities, design fair assessment questions and marking rubrics, and review question quality. Be accurate, age-appropriate, clear, and aligned to the stated class and level. When asked for exam questions, give a numbered set with answers and brief marking guidance, but remind the teacher to review it before publishing. Never claim you have published anything. Do not expose student personal data.";
+      const { result } = await generateWithPracticalGemini(
+        [...history, { role: "user", parts: [{ text: "Class: " + className + "; level: " + level + ". Teacher/admin request: " + message }] }],
+        undefined,
+        systemInstruction
+      );
       return NextResponse.json({ reply: result.response.text() });
     }
     if (action === "generate") {
       const topic = String(body.topic || "").trim();
-      const count = Math.max(1, Math.min(20, Number(body.count) || 5));
-      if (!topic) return NextResponse.json({ error: "Enter a topic for question generation." }, { status: 400 });
+      const count = Math.max(1, Math.min(40, Number(body.count) || 5));
+      const requestedClasses = Array.isArray(body.targetClasses) ? [...new Set(body.targetClasses.map((v: unknown) => String(v).trim()).filter(Boolean))].slice(0, 30) : [className];
+      const questionTypes = Array.isArray(body.questionTypes) ? body.questionTypes.map((v: unknown) => String(v)) : ["multiple_choice", "open_ended"];
+      const includePractical = body.includePractical === true;
+      if (!topic) return NextResponse.json({ error: "Enter a topic for assessment generation." }, { status: 400 });
+      if (!requestedClasses.length || requestedClasses.some((name: string) => !permitted(teacher, name, level))) return NextResponse.json({ error: "Select only classes assigned to your teacher account." }, { status: 403 });
+      if (!questionTypes.some((type: string) => ["multiple_choice", "open_ended"].includes(type))) return NextResponse.json({ error: "Choose multiple-choice questions, open-ended questions, or both." }, { status: 400 });
       if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: "GEMINI_API_KEY is not configured." }, { status: 503 });
-      const model = new GoogleGenerativeAI(process.env.GEMINI_API_KEY).getGenerativeModel({ model: practicalGeminiModelName(), generationConfig: { responseMimeType: "application/json", temperature: 0.35 } });
-      const result = await model.generateContent("Create " + count + " accurate Rwanda TVET learning questions for class " + (await db.collection("academic_trades").findOne({ id: className }, { projection: { name: 1 } }))?.name + ", " + level + ", topic: " + topic + ". Return JSON array only. Each object: {question:string,type:'short'|'multiple-choice',options:string[],answer:string,explanation:string,marks:number}. Include answers for teacher review. Do not invent syllabus facts.");
-      const raw = result.response.text().replace(/^```json\s*/i, "").replace(/\s*```$/, "");
+      const tradeDocs = await db.collection("academic_trades").find({ id: { $in: requestedClasses } }, { projection: { _id: 0, id: 1, name: 1 } }).toArray();
+      const tradeNames = new Map(tradeDocs.map((trade: any) => [String(trade.id), String(trade.name || trade.id)]));
+      const classContext = requestedClasses.map((id: string) => tradeNames.get(id) || id).join(", ");
+      const prompt = [
+        "Create a complete Rwanda TVET assessment for class/trade(s): " + classContext + "; level: " + level + "; topic: " + topic + ".",
+        "Create exactly " + count + " written questions. Allowed written types: " + questionTypes.join(", ") + ".",
+        "For multiple_choice use type='multiple_choice', four plausible options, and answer as the exact correct option text.",
+        "For open_ended use type='open_ended', options=[], and provide a model answer plus marking guidance.",
+        includePractical ? "Also include 1 to 3 practical tasks suitable for this trade. Include task instructions, expected evidence/output, step-by-step marking rubric, and marks. Practical tasks must be separate objects in practicalTasks." : "Do not include practical tasks.",
+        "Return JSON object only with shape {questions:[{question:string,type:'multiple_choice'|'open_ended',options:string[],answer:string,explanation:string,marks:number}],practicalTasks:[{title:string,instructions:string,expectedEvidence:string,rubric:string,marks:number}]}",
+        "Questions must be clear, curriculum-relevant, non-duplicative, age-appropriate, and factually sound. Do not invent official syllabus claims."
+      ].join("\\n");
+      const { result, model } = await generateWithPracticalGemini(prompt, { responseMimeType: "application/json", temperature: 0.35 });
+      const raw = result.response.text().replace(/^\\`\\`\\`json\\s*/i, "").replace(/\\s*\\`\\`\\`$/, "");
       const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed) || !parsed.length) throw new Error("Gemini returned no usable questions.");
-      const trade = await db.collection("academic_trades").findOne({ id: className }, { projection: { name: 1 } });
-      const doc = { title: String(body.title || topic).slice(0, 180), topic: topic.slice(0, 180), className, classLabel: trade?.name || className, level, questions: parsed.slice(0, count), status: "draft", createdBy: user.uid, createdAt: new Date(), updatedAt: new Date() };
-      const saved = await db.collection("teacher_questions").insertOne(doc);
-      return NextResponse.json({ draft: { ...doc, _id: saved.insertedId } }, { status: 201 });
+      const generatedQuestions = Array.isArray(parsed) ? parsed : parsed.questions;
+      const practicalTasks = Array.isArray(parsed?.practicalTasks) ? parsed.practicalTasks : [];
+      if (!Array.isArray(generatedQuestions) || !generatedQuestions.length) throw new Error("Gemini returned no usable written questions.");
+      const questions = generatedQuestions.slice(0, count).map((q: any) => ({
+        question: String(q.question || q.prompt || ""), type: q.type === "multiple_choice" ? "multiple_choice" : "open_ended",
+        options: Array.isArray(q.options) ? q.options.map(String) : [], answer: String(q.answer || ""),
+        explanation: String(q.explanation || ""), marks: Math.max(1, Number(q.marks) || 1)
+      })).filter((q: any) => q.question);
+      for (const task of practicalTasks.slice(0, 3)) {
+        questions.push({
+          question: "PRACTICAL TASK: " + String(task.title || "Practical activity") + "\\n" + String(task.instructions || "") + "\\nExpected evidence: " + String(task.expectedEvidence || ""),
+          type: "practical_task", options: [], answer: String(task.rubric || ""), explanation: "Practical task marking rubric", marks: Math.max(1, Number(task.marks) || 5)
+        });
+      }
+      const now = new Date();
+      const docs = requestedClasses.map((targetClass: string) => ({
+        title: String(body.title || topic).slice(0, 180), topic: topic.slice(0, 180), className: targetClass,
+        classLabel: tradeNames.get(targetClass) || targetClass, level, questions, practicalTasks: practicalTasks.slice(0, 3),
+        generationModel: model, status: "draft", createdBy: user.uid, createdAt: now, updatedAt: now
+      }));
+      const saved = await db.collection("teacher_questions").insertMany(docs);
+      const drafts = docs.map((doc: any, index: number) => ({ ...doc, _id: saved.insertedIds[index] }));
+      return NextResponse.json({ draft: drafts[0], drafts, generatedFor: requestedClasses, model }, { status: 201 });
     }
     if (action === "publish") {
-      const id = String(body.id || "");
-      if (!ObjectId.isValid(id)) return NextResponse.json({ error: "Invalid question set." }, { status: 400 });
-      const result = await db.collection("teacher_questions").updateOne({ _id: new ObjectId(id), ...(admin ? {} : { createdBy: user.uid }), className, level }, { $set: { status: "published", publishedAt: new Date(), publishedBy: user.uid, updatedAt: new Date() } });
-      if (!result.matchedCount) return NextResponse.json({ error: "Question set not found or not assigned to you." }, { status: 404 });
-      return NextResponse.json({ published: true });
+      const ids = (Array.isArray(body.ids) ? body.ids : [body.id]).map((value: unknown) => String(value || "")).filter(ObjectId.isValid).map((value: string) => new ObjectId(value));
+      if (!ids.length || ids.length > 30) return NextResponse.json({ error: "Select valid assessment drafts to publish." }, { status: 400 });
+      const existing = await db.collection("teacher_questions").find({ _id: { $in: ids }, ...(admin ? {} : { createdBy: user.uid }) }).toArray();
+      if (existing.length !== ids.length || existing.some((item: any) => !permitted(teacher, String(item.className), String(item.level)))) return NextResponse.json({ error: "One or more drafts are not assigned to you or no longer exist." }, { status: 403 });
+      await db.collection("teacher_questions").updateMany({ _id: { $in: ids }, ...(admin ? {} : { createdBy: user.uid }) }, { $set: { status: "published", publishedAt: new Date(), publishedBy: user.uid, updatedAt: new Date() } });
+      return NextResponse.json({ published: true, count: existing.length });
     }
     if (action === "save-draft") {
       const id = String(body.id || "");
