@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { practicalDb } from "@/lib/server/practical-db";
-import { isTeacher, isPrimaryAdmin, requirePracticalUser, studentCookie } from "@/lib/server/practical-auth";
+import { isTeacher, isPrimaryAdmin, requirePracticalUser, studentCookie, teacherCookie } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -148,14 +148,15 @@ export async function POST(request: Request) {
     if (action === "login") {
       const identifier = String(body.identifier || "").trim().toLowerCase();
       const password = String(body.password || "");
-      const student = await collection.findOne({ $or: [{ username: identifier }, { email: identifier }] });
-      if (!student || !verifyPassword(password, student.passwordHash || "")) return NextResponse.json({ error: "Incorrect username/email or password." }, { status: 401 });
-      if (student.status === "pending_approval") return NextResponse.json({ error: "Your registration is pending approval by your teacher." }, { status: 403 });
-      if (student.status === "rejected" || student.status === "deleted") return NextResponse.json({ error: student.suspensionReason || "Your account is not active. Contact your teacher." }, { status: 403 });
-      if (!String(student.passwordHash || "").startsWith("scrypt$")) await collection.updateOne({ uid: student.uid }, { $set: { passwordHash: hashPassword(password) } });
-      await (await practicalDb()).collection("activity_logs").insertOne({ userId: student.uid, userName: student.fullName, userEmail: student.email, userLevel: student.level, action: "STUDENT_LOGIN", details: "Student logged in under " + student.level, createdAt: new Date().toISOString() });
-      const response = NextResponse.json({ success: true, user: publicStudent(student) });
-      response.headers.append("Set-Cookie", studentCookie(student.uid, student.email || ""));
+      const account = await collection.findOne({ $or: [{ username: identifier }, { email: identifier }] });
+      if (!account || !verifyPassword(password, account.passwordHash || "")) return NextResponse.json({ error: "Incorrect username/email or password." }, { status: 401 });
+      if (account.status === "pending_approval") return NextResponse.json({ error: "Your registration is pending approval by your teacher." }, { status: 403 });
+      if (account.status === "rejected" || account.status === "deleted") return NextResponse.json({ error: account.suspensionReason || "Your account is not active. Contact your teacher." }, { status: 403 });
+      if (!String(account.passwordHash || "").startsWith("scrypt$")) await collection.updateOne({ uid: account.uid }, { $set: { passwordHash: hashPassword(password) } });
+      const staff = await (await practicalDb()).collection("staff").findOne({ uid: account.uid, email: String(account.email || "").toLowerCase(), role: "teacher", status: "active" });
+      const response = NextResponse.json({ success: true, user: staff ? { ...publicStudent(account), role: "teacher" } : publicStudent(account), teacher: Boolean(staff) });
+      if (staff) response.headers.append("Set-Cookie", teacherCookie(account.uid, account.email || ""));
+      else response.headers.append("Set-Cookie", studentCookie(account.uid, account.email || ""));
       return response;
     }
 
