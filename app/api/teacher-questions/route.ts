@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     if (student) {
       const classNames = await studentClassNames(student);
       const items = await db.collection("teacher_questions").find({ status: "published", className: { $in: classNames }, level: String(student.level || "") }).sort({ publishedAt: -1 }).limit(100).toArray();
-      return NextResponse.json({ questions: items.map(({ answerKey, practicalTaskIds, ...item }: any) => ({ ...item, questions: (item.questions || []).map(({ answer, explanation, ...question }: any) => question) })) }, { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ questions: items.map(({ answerKey, practicalTaskIds, practicalTasks, ...item }: any) => ({ ...item, questions: (item.questions || []).map(({ answer, explanation, ...question }: any) => question) })) }, { headers: { "Cache-Control": "no-store" } });
     }
     const { admin, teacher } = await access(user, db, request);
     const filter = admin ? {} : { className: { $in: teacher.classes }, level: { $in: teacher.levels } };
@@ -143,7 +143,7 @@ export async function POST(request: Request) {
       }
       const docs = requestedClasses.map((targetClass: string) => ({
         title: String(body.title || topic).slice(0, 180), topic: topic.slice(0, 180), className: targetClass,
-        classLabel: tradeNames.get(targetClass) || targetClass, level, questions,
+        classLabel: tradeNames.get(targetClass) || targetClass, level, questions, practicalTasks: practicalTasks.slice(0, 3),
         practicalTaskIds: practicalTaskIdsByClass.get(targetClass) || [],
         generationModel: model, status: "draft", createdBy: user.uid, createdAt: now, updatedAt: now
       }));
