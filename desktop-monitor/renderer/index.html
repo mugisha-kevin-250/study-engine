@@ -27,8 +27,8 @@
     <section id="consentPanel" class="panel hidden">
       <div class="eyebrow">EXAMINATION CONSENT</div><h1 id="examTitle">Practical examination</h1><p id="examInstructions"></p>
       <div id="examRules" class="notice"><strong>Teacher examination rules</strong><ul id="rulesList"></ul></div>
-      <div class="notice"><strong>What will be collected</strong><ul><li>Periodic timestamped screenshots for Gemini marking. No screen video is recorded or stored.</li><li>Screenshot frequency is adjusted to the exam duration, with representative samples selected across the whole session for Gemini.</li><li>Application focus changes and monitoring interruptions, where supported by your operating system.</li><li>Monitoring start/stop and connectivity events.</li><li>Files you choose to submit.</li></ul><p>Screen monitoring is visible and limited to this exam session. Passwords, keystrokes, clipboard contents, window text, webcam and microphone are not collected. Application detection is best-effort and depends on operating-system permissions and desktop environment. Alerts are review signals, not proof of misconduct or automatic penalties.</p></div>
-      <label class="check"><input id="consentCheck" type="checkbox"> I understand and consent to visible screen monitoring, periodic screenshots and activity evidence for this practical examination.</label>
+      <div class="notice"><strong>What will be collected</strong><ul><li>Live visual frames sent transiently to Gemini while you work. No screenshot files or screen video are saved.</li><li>Gemini reviews the shared screen approximately every 10 seconds and updates the provisional mark as work progresses.</li><li>Application focus changes and monitoring interruptions, where supported by your operating system.</li><li>Monitoring start/stop and connectivity events.</li><li>Files you choose to submit.</li></ul><p>Screen monitoring is visible and limited to this exam session. Passwords, keystrokes, clipboard contents, window text, webcam and microphone are not collected. Application detection is best-effort and depends on operating-system permissions and desktop environment. Alerts are review signals, not proof of misconduct or automatic penalties.</p></div>
+      <label class="check"><input id="consentCheck" type="checkbox"> I understand and consent to visible screen monitoring, live screen monitoring and activity events for this practical examination.</label>
       <div class="actions"><button class="quiet" id="backTasks">Back</button><button class="primary" id="continueScreens" disabled>Continue to screen selection</button></div>
     </section>
     <section id="screenPanel" class="panel hidden">
@@ -39,13 +39,13 @@
     <section id="activePanel" class="panel hidden">
       <div class="live"><span class="live-dot"></span> MONITORING ACTIVE <span id="timer">00:00</span></div>
       <h1 id="activeTitle">Practical assessment</h1><p>Keep this application running and screen sharing active until you submit. You may minimize it while using your desktop applications.</p>
-      <div class="stats"><div><small>Screen monitoring</small><strong id="recordStatus">Starting…</strong></div><div><small>Active application</small><strong id="activeApplication">Detecting…</strong></div><div><small>Screenshots sent</small><strong id="segmentCount">0</strong></div></div>
-      <div id="uploadNotice" class="notice">Timestamped screenshots are uploaded for Gemini marking. No screen video is created or stored.</div>
+      <div class="stats"><div><small>Screen monitoring</small><strong id="recordStatus">Starting…</strong></div><div><small>Active application</small><strong id="activeApplication">Detecting…</strong></div><div><small>Live Gemini checks</small><strong id="segmentCount">0</strong></div></div>
+      <div id="uploadNotice" class="notice">Live screen frames are sent transiently to Gemini. No screenshot files or screen video are saved.</div>
       <label class="file-label">Add optional non-video work evidence<input id="evidenceFile" type="file" accept=".pdf,.xlsx,.csv,.txt,.md,.docx,.png,.jpg,.jpeg"></label>
       <div class="actions"><button class="danger" id="submitExam">Stop monitoring & submit</button></div>
     </section>
     <section id="donePanel" class="panel hidden">
-      <div class="success-mark">✓</div><h1>Submission received</h1><p>Your teacher can review timestamped screenshots and activity events in the Study Engine practical workspace. No screen video was recorded or stored. Gemini provides a provisional mark after submission; your final approved mark appears in your student results.</p><div class="actions"><button class="primary" id="backHome">Return to tasks</button><button class="quiet" id="viewResults">View my results online</button></div>
+      <div class="success-mark">✓</div><h1>Submission received</h1><p>Gemini observes your shared screen during the assessment and automatically calculates your mark. No screenshot files or screen video are saved.</p><div class="actions"><button class="primary" id="backHome">Return to tasks</button><button class="quiet" id="viewResults">View my results online</button></div>
     </section>
     <div id="message" role="status" aria-live="polite"></div>
     <footer>SkillTrack Rwanda · Consent-based practical assessment · <a id="websiteLink" href="#">Mugisha Aime Kevin.com</a></footer>
