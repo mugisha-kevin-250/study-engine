@@ -321,7 +321,11 @@ export async function loginAdmin(
   if (!password) return { success: false, message: "Enter your password." };
 
   try {
-    const credential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+    let authTimeout: ReturnType<typeof setTimeout> | undefined;
+    const credential = await Promise.race([
+      signInWithEmailAndPassword(auth, cleanEmail, password),
+      new Promise<never>((_, reject) => { authTimeout = setTimeout(() => reject(new Error("AUTH_TIMEOUT")), 20000); }),
+    ]).finally(() => { if (authTimeout) clearTimeout(authTimeout); });
     const adminProfile: UserProfile = {
       uid: credential.user.uid,
       fullName: credential.user.displayName || "Mugisha Aime Kevin",
@@ -338,7 +342,7 @@ export async function loginAdmin(
     saveAdminSession(adminProfile);
     saveStoredSession(null);
     try {
-      await logActivity({
+      void logActivity({
         userId: adminProfile.uid,
         userName: adminProfile.fullName,
         userEmail: adminProfile.email,
@@ -359,6 +363,7 @@ export async function loginAdmin(
       "auth/too-many-requests": "Too many attempts. Wait a while and try again.",
       "auth/network-request-failed": "Network error. Check your internet connection.",
       "auth/invalid-api-key": "Firebase Authentication configuration is invalid.",
+      "AUTH_TIMEOUT": "Administrator sign-in timed out. Check your connection and try again.",
     };
     return { success: false, message: messages[error?.code] || "Unable to sign in. Check your email, password and Firebase Authentication settings." };
   }
