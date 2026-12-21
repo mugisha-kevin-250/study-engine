@@ -88,8 +88,8 @@ export async function POST(request: Request) {
     if (action === "generate") {
       const topic = String(body.topic || "").trim();
       const count = Math.max(1, Math.min(40, Number(body.count) || 5));
-      const requestedClasses = Array.isArray(body.targetClasses) ? [...new Set(body.targetClasses.map((v: unknown) => String(v).trim()).filter(Boolean))].slice(0, 30) : [className];
-      const questionTypes = Array.isArray(body.questionTypes) ? body.questionTypes.map((v: unknown) => String(v)) : ["multiple_choice", "open_ended"];
+      const requestedClasses: string[] = Array.isArray(body.targetClasses) ? Array.from(new Set<string>(body.targetClasses.map((v: unknown) => String(v).trim()).filter((v: string) => Boolean(v)))).slice(0, 30) : [className];
+      const questionTypes: string[] = Array.isArray(body.questionTypes) ? body.questionTypes.map((v: unknown) => String(v)) : ["multiple_choice", "open_ended"];
       const includePractical = body.includePractical === true;
       if (!topic) return NextResponse.json({ error: "Enter a topic for assessment generation." }, { status: 400 });
       if (!requestedClasses.length || requestedClasses.some((name: string) => !permitted(teacher, name, level))) return NextResponse.json({ error: "Select only classes assigned to your teacher account." }, { status: 403 });
