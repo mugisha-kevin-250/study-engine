@@ -503,16 +503,9 @@ export default function CatalogPage() {
                   </Link>
                 )}
 
-                {(currentUser || adminUser) && (
-                  <Link
-                    href="/practical"
-                    prefetch={false}
-                    className="inline-flex items-center space-x-1.5 rounded-full border border-violet-400/40 bg-violet-400/15 px-3 py-1.5 text-xs font-bold text-violet-200 hover:bg-violet-400 hover:text-[#141416] transition-all"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>Practical Exam</span>
-                  </Link>
-                )}
+                <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe" className="inline-flex items-center space-x-1.5 rounded-full border border-cyan-400/40 bg-cyan-400/15 px-3 py-1.5 text-xs font-bold text-cyan-200 hover:bg-cyan-400 hover:text-[#141416] transition-all" aria-label="Download SkillTrack Rwanda installer">
+                  <span>Download Installer</span>
+                </a>
               </div>
             </header>
 
