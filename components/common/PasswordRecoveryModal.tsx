@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { requestPasswordReset, resetPasswordWithRecoveryCode } from "@/lib/auth";
 import PasswordStrengthMeter from "./PasswordStrengthMeter";
+import AuthLoadingOverlay from "./AuthLoadingOverlay";
 import { 
   KeyRound, 
   X, 
@@ -116,6 +117,7 @@ export default function PasswordRecoveryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in duration-200">
+      {loading && <AuthLoadingOverlay title={step === "request" ? "Generating recovery code" : "Resetting your password"} detail="Saving and verifying your account information securely in MongoDB…" />}
       <div 
         className="w-full max-w-md rounded-3xl border border-[#EAEAE6]/40 bg-[#1C1C1F]/90 backdrop-blur-2xl p-6 sm:p-7 shadow-2xl shadow-cyan-950/40 relative overflow-hidden"
         onClick={(e) => e.stopPropagation()}
