@@ -4,6 +4,7 @@ import PWAProvider from "@/components/common/PWAProvider";
 import ToastProvider from "@/components/common/ToastProvider";
 import CommandPalette from "@/components/common/CommandPalette";
 import ThemeToggle from "@/components/common/ThemeToggle";
+import NavigationLoader from "@/components/common/NavigationLoader";
 
 export const viewport: Viewport = {
   themeColor: "#0B2B62",
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <ToastProvider>
             <CommandPalette />
             <ThemeToggle />
+            <NavigationLoader />
             {children}
           </ToastProvider>
         </PWAProvider>
