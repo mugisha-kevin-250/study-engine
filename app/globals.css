@@ -473,91 +473,73 @@ code, pre, .font-mono {
   :where(button, a[role="button"]) { touch-action: manipulation; }
 }
 
-
-/* --------------------------------------------------------------------------
-   SkillTrack Rwanda — refined institutional interface layer
-   Keeps existing layouts and component behavior; replaces the harsh charcoal
-   surfaces with a restrained, readable academic SaaS palette.
-   -------------------------------------------------------------------------- */
+/* ==========================================================================
+   SkillTrack Rwanda: white / royal blue / black, with original charcoal dark.
+   ========================================================================== */
 :root {
   color-scheme: light;
-  --st-page: #f4f6fa;
-  --st-surface: #ffffff;
-  --st-surface-soft: #f8fafc;
-  --st-border: #e2e8f0;
-  --st-ink: #17243a;
-  --st-body: #334155;
-  --st-muted: #64748b;
-  --st-primary: #315fbd;
-  --st-primary-hover: #264f9f;
-  --st-success: #16856d;
-  --st-radius: 12px;
-  --st-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px rgba(15, 23, 42, .045);
+  --st-page:#f5f7fb; --st-panel:#fff; --st-panel-muted:#f8faff;
+  --st-line:#e1e7f0; --st-ink:#101828; --st-copy:#344054; --st-muted:#667085;
+  --st-blue:#2457c5; --st-blue-hover:#1947a8; --st-blue-soft:#eaf1ff;
+  --st-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.045);
 }
-html, body {
-  background: var(--st-page);
-  color: var(--st-body);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  letter-spacing: -0.012em;
+html:not(.dark),html:not(.dark) body{background:var(--st-page);color:var(--st-copy)}
+html:not(.dark) body{font-family:'Plus Jakarta Sans',Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.012em}
+html:not(.dark) body [class*="bg-[#141416]"]:not(.visual-word-sheet):not(.visual-editor),
+html:not(.dark) body [class*="bg-[#141416]/"]:not(.visual-word-sheet):not(.visual-editor){background-color:var(--st-page)!important}
+html:not(.dark) body [class*="bg-[#1C1C1F]"]:not(.visual-word-sheet):not(.visual-editor),
+html:not(.dark) body [class*="bg-[#1C1C1F]/"]:not(.visual-word-sheet):not(.visual-editor){background-color:var(--st-panel)!important}
+html:not(.dark) body [class*="border-[#2E2E34]"]{border-color:var(--st-line)!important}
+html:not(.dark) body [class*="text-[#EAEAE6]"]{color:var(--st-ink)!important}
+html:not(.dark) body [class*="text-[#A1A1AA]"]{color:var(--st-muted)!important}
+html:not(.dark) body [class~="text-white"]:not([class*="bg-"]){color:var(--st-ink)!important}
+html:not(.dark) body :is([class*="bg-blue-"],[class*="bg-indigo-"],[class*="bg-sky-"],[class*="bg-emerald-"],[class*="bg-rose-"],[class*="bg-violet-"]) [class~="text-white"],
+html:not(.dark) body :is(button,a)[class*="bg-blue-"] [class~="text-white"],
+html:not(.dark) body :is(button,a)[class*="bg-indigo-"] [class~="text-white"]{color:#fff!important}
+html:not(.dark) body [class*="hover:bg-[#141416]"]:hover,
+html:not(.dark) body [class*="hover:bg-[#1C1C1F]"]:hover{background:#edf2fa!important}
+html:not(.dark) body [class*="hover:text-white"]:hover{color:var(--st-ink)!important}
+html:not(.dark) body .lo-active{background:var(--st-blue-soft)!important;border-left-color:var(--st-blue)!important;color:var(--st-blue)!important}
+html:not(.dark) body :where(input,select,textarea){background:#fff;color:var(--st-ink);border-color:var(--st-line);border-radius:9px}
+html:not(.dark) body :where(input,select,textarea)::placeholder{color:#98a2b3}
+html:not(.dark) body :where(button,a){-webkit-tap-highlight-color:transparent;transition:color .16s ease,background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+html:not(.dark) body :where(button:not(:disabled)):active{transform:translateY(1px)}
+html:not(.dark) body :where(button:disabled){cursor:wait;opacity:.68}
+html:not(.dark) body :where(button,a,input,select,textarea,[tabindex]:not([tabindex="-1"])):focus-visible{outline:2px solid rgba(36,87,197,.65);outline-offset:2px}
+html:not(.dark) body :where(table){border-collapse:separate;border-spacing:0}
+html:not(.dark) body :where(th){color:#475467;font-weight:650}
+html:not(.dark) body :where(td,th){border-color:var(--st-line)}
+html:not(.dark) body :where(.rounded-2xl,.rounded-\\[28px\\]){box-shadow:var(--st-shadow)}
+html:not(.dark) body .glow-border::before,html:not(.dark) body .glow-border::after{display:none}
+html:not(.dark) body .glow-border{isolation:auto}
+.visual-word-sheet,.visual-editor [contenteditable="true"]{background:#fff!important;color:#000!important}
+html.dark{color-scheme:dark;--st-page:#141416;--st-panel:#1C1C1F;--st-line:#2E2E34;--st-ink:#fff;--st-copy:#EAEAE6;--st-muted:#A1A1AA}
+html.dark,html.dark body{background:#141416;color:#EAEAE6}
+html.dark body :where(input,select,textarea){background:#1C1C1F;color:#EAEAE6;border-color:#2E2E34}
+html.dark body :where(input,select,textarea)::placeholder{color:#8b8b95}
+html.dark body :where(button,a,input,select,textarea):focus-visible{outline:2px solid #EAEAE6;outline-offset:2px}
+html.dark body .glow-border::before,html.dark body .glow-border::after{display:initial}
+.st-button-spinner{display:inline-block;width:14px;height:14px;flex:0 0 14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:st-spin .7s linear infinite}
+@keyframes st-spin{to{transform:rotate(360deg)}}
+html,body{min-height:100%;max-width:100%;overflow-x:clip}
+*,*::before,*::after{box-sizing:border-box}
+img,video,canvas,svg{max-width:100%}
+@media(max-width:768px){
+ body{padding-bottom:max(env(safe-area-inset-bottom),8px);-webkit-text-size-adjust:100%}
+ main,[role="main"]{min-width:0}
+ :where(button,a[role="button"]){touch-action:manipulation}
+ :where(input,select,textarea){max-width:100%;font-size:16px}
+ :where(table){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .citations-sheet{max-height:min(82dvh,720px);overflow-y:auto}
 }
-body { min-height: 100vh; }
-::selection { background: rgba(49, 95, 189, .16); color: var(--st-ink); }
+@media(max-width:480px){.text-h1{font-size:1.25rem}:where(button,a[role="button"]){min-height:40px}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ .st-button-spinner{animation-duration:1.8s}
+}
 
-/* Translate the existing app's legacy dark surface utility classes without
-   touching document-paper editors, code editors, or practical capture canvases. */
-body [class*="bg-[#141416]"]:not(.visual-word-sheet):not(.visual-editor),
-body [class*="bg-[#141416]/"]:not(.visual-word-sheet):not(.visual-editor) {
-  background-color: var(--st-page) !important;
-}
-body [class*="bg-[#1C1C1F]"]:not(.visual-word-sheet):not(.visual-editor),
-body [class*="bg-[#1C1C1F]/"]:not(.visual-word-sheet):not(.visual-editor) {
-  background-color: var(--st-surface) !important;
-}
-body [class*="border-[#2E2E34]"] { border-color: var(--st-border) !important; }
-body [class*="text-[#EAEAE6]"] { color: var(--st-ink) !important; }
-body [class*="text-[#A1A1AA]"] { color: var(--st-muted) !important; }
-body [class~="text-white"] { color: var(--st-ink) !important; }
-body [class*="hover:bg-[#141416]"]:hover,
-body [class*="hover:bg-[#1C1C1F]"]:hover { background-color: #edf2f8 !important; }
-body [class*="hover:text-white"]:hover { color: var(--st-ink) !important; }
-
-/* Keep white labels legible on intentional saturated action/status surfaces. */
-body [class*="bg-emerald-"] [class~="text-white"],
-body [class*="bg-rose-"] [class~="text-white"],
-body [class*="bg-blue-"] [class~="text-white"],
-body [class*="bg-indigo-"] [class~="text-white"],
-body [class*="bg-violet-"] [class~="text-white"],
-body [class*="bg-sky-"] [class~="text-white"] { color: #fff !important; }
-
-/* Consistent controls: clear focus, measured radius, and predictable feedback. */
-body :where(button, input, select, textarea) { font-family: inherit; }
-body :where(input, select, textarea) {
-  border-color: var(--st-border);
-  border-radius: 9px;
-}
-body :where(button, a) { transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease; }
-body :where(button:not(:disabled)):active { transform: translateY(1px); }
-body :where(button:disabled) { cursor: wait; opacity: .68; }
-body :where(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid rgba(49, 95, 189, .55);
-  outline-offset: 2px;
-}
-body :where(table) { border-collapse: separate; border-spacing: 0; }
-body :where(th) { color: #475569; font-weight: 650; }
-body :where(td, th) { border-color: var(--st-border); }
-body :where(.rounded-2xl, .rounded-\[28px\]) { box-shadow: var(--st-shadow); }
-body :where(.glow-border)::before, body :where(.glow-border)::after { display: none; }
-body :where(.glow-border) { isolation: auto; }
-.st-button-spinner {
-  display: inline-block; width: 14px; height: 14px; flex: 0 0 14px;
-  border: 2px solid currentColor; border-right-color: transparent;
-  border-radius: 50%; animation: st-spin .7s linear infinite;
-}
-@keyframes st-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .st-button-spinner { animation-duration: 1.8s; }
-}
-@media (max-width: 640px) {
-  body { padding-bottom: max(env(safe-area-inset-bottom), 8px); }
-  body :where(button, a[role="button"]) { min-height: 40px; }
-}
+.st-theme-toggle{position:fixed;top:12px;right:14px;z-index:80;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 11px;border:1px solid rgba(148,163,184,.42);border-radius:999px;background:rgba(255,255,255,.95);color:#17243a;font-size:12px;font-weight:650;box-shadow:0 3px 12px rgba(15,23,42,.09);backdrop-filter:blur(12px)}
+.st-theme-toggle:hover{background:#edf3ff;border-color:#2457c5}
+html.dark .st-theme-toggle{background:rgba(28,28,31,.95);color:#eaeae6;border-color:#3b3b43;box-shadow:0 3px 14px rgba(0,0,0,.28)}
+html.dark .st-theme-toggle:hover{background:#27272d;border-color:#777783}
+@media(max-width:640px){.st-theme-toggle{top:max(env(safe-area-inset-top),8px);right:8px;min-height:34px;padding:0 9px}}

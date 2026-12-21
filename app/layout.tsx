@@ -4,6 +4,7 @@ import PWAProvider from "@/components/common/PWAProvider";
 import ToastProvider from "@/components/common/ToastProvider";
 import CommandPalette from "@/components/common/CommandPalette";
 import PracticalLauncher from "@/components/practical/PracticalLauncher";
+import ThemeToggle from "@/components/common/ThemeToggle";
 
 export const viewport: Viewport = {
   themeColor: "#0B2B62",
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <head>
         <meta name="theme-color" content="#0B2B62" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <PWAProvider>
           <ToastProvider>
             <CommandPalette />
+            <ThemeToggle />
             {children}
             <PracticalLauncher />
           </ToastProvider>
