@@ -551,15 +551,15 @@ export default function CatalogPage() {
               <div className="lg:col-span-6 rounded-[24px] bg-[#EAEAE6] text-[#141416] p-6 sm:p-7 flex flex-col justify-between min-h-[230px]">
                 <div>
                   <div className="inline-flex items-center space-x-2 rounded-full bg-[#141416] text-[#EAEAE6] px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider mb-4">
-                    <span>Software Development</span>
+                    <span>All Trades</span>
                     <span>•</span>
                     <span>{currentUser?.role === "student" ? currentUser.level : "Levels 3 – 5"}</span>
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-[#141416]">
-                    {currentUser ? `Welcome back, ${currentUser.fullName.split(" ")[0]}.` : "Software Development Learning Hub."}
+                    {currentUser ? `Welcome back, ${currentUser.fullName.split(" ")[0]}.` : "Learning &amp; Skills Development Hub."}
                   </h2>
                   <p className="mt-2.5 text-xs sm:text-sm text-[#3F3F46] leading-relaxed max-w-lg">
-                    Structured course syllabi, class assignments, collaborative study groups, and timed assessments designed for focused mastery.
+                    A learning and assessment hub for all trades in Rwanda. Access trade-specific course materials, class assignments, collaborative study groups, and timed theory and practical assessments.
                   </p>
                 </div>
 
