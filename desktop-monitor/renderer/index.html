@@ -18,7 +18,7 @@
         <label>Password<input id="password" type="password" autocomplete="current-password" required maxlength="256"></label>
         <button class="primary" id="loginButton">Sign in</button>
       </form>
-      <p class="muted">This companion captures timestamped screen snapshots only during an exam after you review the notice and explicitly start monitoring. It does not create or save screen video.</p>
+      <p class="muted">This companion sends temporary visual frames to Gemini during an exam after you review the notice and explicitly start monitoring. It does not save screen images or create screen video.</p>
     </section>
     <section id="tasksPanel" class="hidden">
       <div class="welcome"><div><div class="eyebrow">STUDENT WORKSPACE</div><h1 id="studentName">Your practical tasks</h1><p>Choose a published assessment to continue.</p></div><button class="quiet" id="logoutButton">Sign out</button></div>
@@ -28,7 +28,7 @@
       <div class="eyebrow">EXAMINATION CONSENT</div><h1 id="examTitle">Practical examination</h1><p id="examInstructions"></p>
       <div id="examRules" class="notice"><strong>Teacher examination rules</strong><ul id="rulesList"></ul></div>
       <div class="notice"><strong>What will be collected</strong><ul><li>Live visual frames sent transiently to Gemini while you work. No screenshot files or screen video are saved.</li><li>Gemini reviews the shared screen approximately every 10 seconds and updates the provisional mark as work progresses.</li><li>Application focus changes and monitoring interruptions, where supported by your operating system.</li><li>Monitoring start/stop and connectivity events.</li><li>Files you choose to submit.</li></ul><p>Screen monitoring is visible and limited to this exam session. Passwords, keystrokes, clipboard contents, window text, webcam and microphone are not collected. Application detection is best-effort and depends on operating-system permissions and desktop environment. Alerts are review signals, not proof of misconduct or automatic penalties.</p></div>
-      <label class="check"><input id="consentCheck" type="checkbox"> I understand and consent to visible screen monitoring, live screen monitoring and activity events for this practical examination.</label>
+      <label class="check"><input id="consentCheck" type="checkbox"> I understand and consent to visible screen monitoring and temporary transmission of screen frames to Gemini for automatic marking during this practical examination.</label>
       <div class="actions"><button class="quiet" id="backTasks">Back</button><button class="primary" id="continueScreens" disabled>Continue to screen selection</button></div>
     </section>
     <section id="screenPanel" class="panel hidden">
