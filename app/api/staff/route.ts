@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const email = String(body.email || "").trim().toLowerCase();
     const fullName = String(body.fullName || "").trim();
-    const requestedClasses = Array.isArray(body.classes) ? body.classes.map((v: unknown) => String(v).trim()).filter(Boolean).slice(0, 50) : [];
+    const requestedClasses: string[] = Array.isArray(body.classes) ? body.classes.map((v: unknown) => String(v).trim()).filter((v: string) => Boolean(v)).slice(0, 50) : [];
     const levelsAssigned: string[] = Array.isArray(body.levels) ? Array.from(new Set<string>(body.levels.map((v: unknown) => String(v).trim()).filter((v: string) => Boolean(v)))) : [];
     if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || !fullName || !requestedClasses.length || !levelsAssigned.length) {
       return NextResponse.json({ error: "Enter the teacher name and email, then select at least one class/trade and level." }, { status: 400 });
