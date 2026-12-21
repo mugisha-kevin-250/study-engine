@@ -65,7 +65,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
         if (staff) return { uid: staff.uid, email: staff.email || teacherSession.email || "", role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
       }
       const session = readSignedCookie(request, "practical_student_session");
-      if (session?.role === "student") return { uid: session.uid, email: session.email || "", role: "student" } as PracticalUser;
+      if (session?.role === "student") return { uid: session.uid, email: session.email || "", role: "student" } as unknown as PracticalUser;
       throw tokenError;
     }
   }
@@ -73,11 +73,11 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
   if (teacherSession?.role === "teacher") {
     const staff = await (await practicalDb()).collection("staff").findOne({ uid: teacherSession.uid, role: "teacher", status: "active" });
     if (!staff) throw new Error("TEACHER_ACCESS_REQUIRED");
-    return { uid: staff.uid, email: staff.email || teacherSession.email || "", role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as PracticalUser;
+    return { uid: staff.uid, email: staff.email || teacherSession.email || "", role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
   }
   const session = readSignedCookie(request, "practical_student_session");
   if (!session || session.role !== "student") throw new Error("AUTH_REQUIRED");
-  return { uid: session.uid, email: session.email || "", role: "student" } as PracticalUser;
+  return { uid: session.uid, email: session.email || "", role: "student" } as unknown as PracticalUser;
 }
 export function isTeacher(user: PracticalUser, request?: Request) {
   const roles = [user.role, ...(user.roles || [])].filter(Boolean).map(value => String(value).toLowerCase());
