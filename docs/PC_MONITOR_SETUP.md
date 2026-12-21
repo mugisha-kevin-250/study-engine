@@ -9,7 +9,7 @@
 Advanced mode is still consent-based. Students sign in with the existing approved Study Engine account, select a published task, read the notice, explicitly consent, and choose the entire display before recording starts.
 
 During an active session the companion:
-- Records the selected full display as 10-second WebM segments.
+- Captures periodic timestamped JPEG screenshots from the explicitly selected display; no screen video is created or stored.
 - Uploads periodic JPEG screen snapshots every 10 seconds.
 - Checks the foreground application process every 5 seconds where supported (Windows via foreground process APIs, macOS via System Events/osascript, Linux via X11 xprop/ps).
 - Logs application changes, recording start/stop and interruption events.
