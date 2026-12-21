@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const RETIRED_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-pro"]);
-const FALLBACK_MODEL = "gemini-3-flash-preview";
+const FALLBACK_MODEL = (process.env.GEMINI_FALLBACK_MODEL || "gemini-3.8-flash").trim();
 
 export function practicalGeminiModelName() {
   const configured = (process.env.GEMINI_MODEL || "").trim();
