@@ -163,7 +163,7 @@ function LoginForm() {
               required
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="josef.marie@school.edu or josef_m"
+              placeholder="mugisha.aime.kevin@school.edu or mugisha"
               className="mt-1 w-full rounded-xl border border-[#2E2E34] bg-[#141416] p-3 text-xs text-[#EAEAE6] placeholder-[#71717A] focus:border-[#EAEAE6] focus:ring-2 focus:ring-[#EAEAE6]/15 focus:outline-none transition-all shadow-inner"
             />
           </div>
