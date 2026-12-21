@@ -106,12 +106,12 @@ export async function GET(request:Request){
    const trade=await db.collection("academic_trades").findOne({id:String(student.tradeId||"")},{projection:{_id:0,name:1}});
    const tradeValues=[String(student.tradeId||""),String(trade?.name||"")].filter(Boolean);
    const tasks=await db.collection("practical_tasks").find({
-    status:{ $regex:/^\\s*published\\s*$/i },trade:{$in:tradeValues},level:String(student.level||"")
+    status:{ $regex:/^\s*published\\s*$/i },trade:{$in:tradeValues},level:String(student.level||"")
    }).sort({createdAt:-1}).limit(100).toArray();
    const studentTasks=tasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
    return NextResponse.json({tasks:studentTasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
   }
-  const tasks=await db.collection("practical_tasks").find({status:{ $regex:/^\\s*published\\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
+  const tasks=await db.collection("practical_tasks").find({status:{ $regex:/^\s*published\\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
   const studentTasks=tasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
   return NextResponse.json({tasks:studentTasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
   const studentTasks=tasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
