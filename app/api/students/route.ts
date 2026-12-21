@@ -117,6 +117,40 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, code });
     }
 
+    if (action === "request-password-reset") {
+      const identifier = String(body.identifier || "").trim().toLowerCase();
+      if (!identifier) return NextResponse.json({ error: "Enter your username or email." }, { status: 400 });
+      const account = await collection.findOne({ $or: [{ username: identifier }, { email: identifier }], role: "student", status: { $ne: "deleted" } });
+      if (!account) return NextResponse.json({ error: "No active account found matching that username or email." }, { status: 404 });
+      const code = String(randomBytes(4).readUInt32BE(0) % 900000 + 100000);
+      const expiresAt = Date.now() + 30 * 60 * 1000;
+      await collection.updateOne({ uid: account.uid }, { $set: { recoveryCode: code, recoveryCodeExpiresAt: expiresAt, resetRequested: true, resetRequestedAt: new Date().toISOString() } });
+      void practicalDb().then(database => database.collection("activity_logs").insertOne({
+        userId: account.uid, userName: account.fullName, userEmail: account.email || account.username,
+        userLevel: account.level, action: "PASSWORD_RESET_REQUESTED",
+        details: "Password recovery code generated (valid 30 minutes).", createdAt: new Date().toISOString()
+      })).catch(error => console.warn("[students-api] password recovery audit log failed:", error));
+      return NextResponse.json({ success: true, message: "Recovery code generated. Give the code to your instructor if assistance is required.", recoveryCode: code }, { headers: { "Cache-Control": "no-store" } });
+    }
+
+    if (action === "reset-password") {
+      const identifier = String(body.identifier || "").trim().toLowerCase();
+      const code = String(body.recoveryCode || "").trim();
+      const newPassword = String(body.newPassword || "");
+      if (!identifier || !code || newPassword.length < 6) return NextResponse.json({ error: "Enter your account, recovery code and a password of at least 6 characters." }, { status: 400 });
+      const account = await collection.findOne({ $or: [{ username: identifier }, { email: identifier }], role: "student", status: { $ne: "deleted" } });
+      if (!account) return NextResponse.json({ error: "Account not found." }, { status: 404 });
+      const valid = account.recoveryCode === code && Number(account.recoveryCodeExpiresAt || 0) >= Date.now();
+      if (!valid) return NextResponse.json({ error: "Invalid or expired recovery code. Request a new one." }, { status: 400 });
+      await collection.updateOne({ uid: account.uid }, { $set: { passwordHash: hashPassword(newPassword), updatedAt: new Date().toISOString(), resetRequested: false }, $unset: { recoveryCode: "", recoveryCodeExpiresAt: "", resetRequestedAt: "" } });
+      void practicalDb().then(database => database.collection("activity_logs").insertOne({
+        userId: account.uid, userName: account.fullName, userEmail: account.email || account.username,
+        userLevel: account.level, action: "PASSWORD_RESET_COMPLETED",
+        details: "Password successfully updated using a recovery code.", createdAt: new Date().toISOString()
+      })).catch(error => console.warn("[students-api] password reset audit log failed:", error));
+      return NextResponse.json({ success: true, message: "Password reset successful. You can now sign in." }, { headers: { "Cache-Control": "no-store" } });
+    }
+
     if (action === "register") {
       const fullName = String(body.fullName || "").trim();
       const email = String(body.email || "").trim().toLowerCase();
