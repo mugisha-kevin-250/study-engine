@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     if (student) {
       const classNames = await studentClassNames(student);
       const items = await db.collection("teacher_questions").find({ status: "published", className: { $in: classNames }, level: String(student.level || "") }).sort({ publishedAt: -1 }).limit(100).toArray();
-      return NextResponse.json({ questions: items.map(({ answerKey, ...item }: any) => ({ ...item, questions: (item.questions || []).map(({ answer, explanation, ...question }: any) => question) })) }, { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ questions: items.map(({ answerKey, practicalTaskIds, ...item }: any) => ({ ...item, questions: (item.questions || []).map(({ answer, explanation, ...question }: any) => question) })) }, { headers: { "Cache-Control": "no-store" } });
     }
     const { admin, teacher } = await access(user, db, request);
     const filter = admin ? {} : { className: { $in: teacher.classes }, level: { $in: teacher.levels } };
@@ -118,16 +118,33 @@ export async function POST(request: Request) {
         options: Array.isArray(q.options) ? q.options.map(String) : [], answer: String(q.answer || ""),
         explanation: String(q.explanation || ""), marks: Math.max(1, Number(q.marks) || 1)
       })).filter((q: any) => q.question);
-      for (const task of practicalTasks.slice(0, 3)) {
-        questions.push({
-          question: "PRACTICAL TASK: " + String(task.title || "Practical activity") + "\\n" + String(task.instructions || "") + "\\nExpected evidence: " + String(task.expectedEvidence || ""),
-          type: "practical_task", options: [], answer: String(task.rubric || ""), explanation: "Practical task marking rubric", marks: Math.max(1, Number(task.marks) || 5)
-        });
-      }
       const now = new Date();
+      const practicalTaskIdsByClass = new Map<string, string[]>();
+      for (const targetClass of requestedClasses) {
+        const taskIds: string[] = [];
+        for (const task of practicalTasks.slice(0, 3)) {
+          const taskTitle = String(task.title || "AI-generated practical assessment").slice(0, 180);
+          const taskInstructions = String(task.instructions || "").slice(0, 12000);
+          const markingInstructions = String(task.rubric || "Award marks only for observable evidence of the stated task.").slice(0, 16000);
+          const taskMarks = Math.max(1, Math.min(100, Number(task.marks) || 5));
+          const createdTask = await db.collection("practical_tasks").insertOne({
+            title: taskTitle, trade: targetClass, level,
+            software: String(task.software || "Any relevant software, tool or equipment").slice(0, 180),
+            instructions: taskInstructions, markingInstructions, durationMinutes: 60, dueAt: null,
+            rubric: [{ criterion: markingInstructions.slice(0, 300), points: taskMarks }],
+            requiredDeliverables: [String(task.expectedEvidence || "Completed practical work and required output").slice(0, 300)],
+            rules: [], aiPolicy: "Follow the teacher's assessment instructions. Submit only your own work.",
+            status: "draft", createdBy: user.uid, createdAt: now, updatedAt: now,
+            generatedByAI: true, generatedFromTopic: topic
+          });
+          taskIds.push(String(createdTask.insertedId));
+        }
+        practicalTaskIdsByClass.set(targetClass, taskIds);
+      }
       const docs = requestedClasses.map((targetClass: string) => ({
         title: String(body.title || topic).slice(0, 180), topic: topic.slice(0, 180), className: targetClass,
-        classLabel: tradeNames.get(targetClass) || targetClass, level, questions, practicalTasks: practicalTasks.slice(0, 3),
+        classLabel: tradeNames.get(targetClass) || targetClass, level, questions,
+        practicalTaskIds: practicalTaskIdsByClass.get(targetClass) || [],
         generationModel: model, status: "draft", createdBy: user.uid, createdAt: now, updatedAt: now
       }));
       const saved = await db.collection("teacher_questions").insertMany(docs);
@@ -140,6 +157,8 @@ export async function POST(request: Request) {
       const existing = await db.collection("teacher_questions").find({ _id: { $in: ids }, ...(admin ? {} : { createdBy: user.uid }) }).toArray();
       if (existing.length !== ids.length || existing.some((item: any) => !permitted(teacher, String(item.className), String(item.level)))) return NextResponse.json({ error: "One or more drafts are not assigned to you or no longer exist." }, { status: 403 });
       await db.collection("teacher_questions").updateMany({ _id: { $in: ids }, ...(admin ? {} : { createdBy: user.uid }) }, { $set: { status: "published", publishedAt: new Date(), publishedBy: user.uid, updatedAt: new Date() } });
+      const practicalTaskIds = [...new Set(existing.flatMap((item: any) => item.practicalTaskIds || []))].filter((id: string) => ObjectId.isValid(id)).map((id: string) => new ObjectId(id));
+      if (practicalTaskIds.length) await db.collection("practical_tasks").updateMany({ _id: { $in: practicalTaskIds } }, { $set: { status: "published", publishedAt: new Date(), publishedBy: user.uid, updatedAt: new Date() } });
       return NextResponse.json({ published: true, count: existing.length });
     }
     if (action === "save-draft") {
