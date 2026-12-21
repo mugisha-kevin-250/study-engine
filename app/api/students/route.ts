@@ -150,10 +150,10 @@ export async function POST(request: Request) {
       const password = String(body.password || "");
       const account = await collection.findOne({ $or: [{ username: identifier }, { email: identifier }] });
       if (!account || !verifyPassword(password, account.passwordHash || "")) return NextResponse.json({ error: "Incorrect username/email or password." }, { status: 401 });
-      if (account.status === "pending_approval") return NextResponse.json({ error: "Your registration is pending approval by your teacher." }, { status: 403 });
+      const staff = await (await practicalDb()).collection("staff").findOne({ uid: account.uid, email: String(account.email || "").toLowerCase(), role: "teacher", status: "active" });
+      if (!staff && account.status === "pending_approval") return NextResponse.json({ error: "Your registration is pending approval by your teacher." }, { status: 403 });
       if (account.status === "rejected" || account.status === "deleted") return NextResponse.json({ error: account.suspensionReason || "Your account is not active. Contact your teacher." }, { status: 403 });
       if (!String(account.passwordHash || "").startsWith("scrypt$")) await collection.updateOne({ uid: account.uid }, { $set: { passwordHash: hashPassword(password) } });
-      const staff = await (await practicalDb()).collection("staff").findOne({ uid: account.uid, email: String(account.email || "").toLowerCase(), role: "teacher", status: "active" });
       const response = NextResponse.json({ success: true, user: staff ? { ...publicStudent(account), role: "teacher" } : publicStudent(account), teacher: Boolean(staff) });
       if (staff) response.headers.append("Set-Cookie", teacherCookie(account.uid, account.email || ""));
       else response.headers.append("Set-Cookie", studentCookie(account.uid, account.email || ""));
