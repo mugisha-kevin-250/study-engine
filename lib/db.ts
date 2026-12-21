@@ -711,7 +711,7 @@ export async function deleteSyllabus(id: string): Promise<boolean> {
     try {
       await logActivity({
         userId: "admin",
-        userName: "Josef Marie",
+        userName: "Mugisha Aime Kevin",
         userEmail: "admin@platform.local",
         action: "DELETE_SYLLABUS",
         details: `Permanently deleted syllabus "${existing.title}" (${existing.courseCode || "N/A"})`,
@@ -1331,14 +1331,14 @@ export async function sendNotificationToStudent(
   if (typeof studentUidOrNotification === 'string') {
     notificationData = {
       userId: studentUidOrNotification,
-      senderName: (!senderNameArg || senderNameArg === "Teacher Admin") ? "Josef Marie" : senderNameArg,
+      senderName: (!senderNameArg || senderNameArg === "Teacher Admin") ? "Mugisha Aime Kevin" : senderNameArg,
       message: messageArg || "",
       read: false,
     };
   } else {
     notificationData = {
       ...studentUidOrNotification,
-      senderName: (!studentUidOrNotification.senderName || studentUidOrNotification.senderName === "Teacher Admin") ? "Josef Marie" : studentUidOrNotification.senderName,
+      senderName: (!studentUidOrNotification.senderName || studentUidOrNotification.senderName === "Teacher Admin") ? "Mugisha Aime Kevin" : studentUidOrNotification.senderName,
       read: false,
     };
   }
@@ -1387,7 +1387,7 @@ export async function getStudentNotifications(studentUid: string): Promise<Stude
       snapshot.forEach((docSnap) => {
         const item = { id: docSnap.id, ...docSnap.data() } as StudentNotification;
         if (!item.senderName || item.senderName === "Teacher Admin") {
-          item.senderName = "Josef Marie";
+          item.senderName = "Mugisha Aime Kevin";
         }
         items.push(item);
       });
@@ -1407,7 +1407,7 @@ export async function getStudentNotifications(studentUid: string): Promise<Stude
       .filter(n => n.userId === studentUid || (n as any).studentUid === studentUid)
       .map(n => ({
         ...n,
-        senderName: (!n.senderName || n.senderName === "Teacher Admin") ? "Josef Marie" : n.senderName
+        senderName: (!n.senderName || n.senderName === "Teacher Admin") ? "Mugisha Aime Kevin" : n.senderName
       }))
       .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   } catch (e) {
@@ -1451,7 +1451,7 @@ export function subscribeToStudentNotifications(
           snapshot.forEach((docSnap) => {
             const item = { id: docSnap.id, ...docSnap.data() } as StudentNotification;
             if (!item.senderName || item.senderName === "Teacher Admin") {
-              item.senderName = "Josef Marie";
+              item.senderName = "Mugisha Aime Kevin";
             }
             items.push(item);
           });
@@ -1595,9 +1595,9 @@ function normalizeActivityLog(raw: ActivityLog, docId?: string): ActivityLog {
   return {
     ...raw,
     id: docId || raw.id,
-    userName: raw.userName === "Teacher Admin" ? "Josef Marie" : (raw.userName || "Unknown User"),
+    userName: raw.userName === "Teacher Admin" ? "Mugisha Aime Kevin" : (raw.userName || "Unknown User"),
     userEmail: raw.userEmail || "",
-    details: (raw.details || "").replace(/Teacher Admin/g, "Josef Marie"),
+    details: (raw.details || "").replace(/Teacher Admin/g, "Mugisha Aime Kevin"),
   };
 }
 
@@ -1616,8 +1616,8 @@ export function getLocalActivityLogs(): ActivityLog[] {
 }
 
 export async function logActivity(entry: Omit<ActivityLog, 'id' | 'timestamp'>): Promise<ActivityLog> {
-  const cleanUserName = entry.userName === "Teacher Admin" ? "Josef Marie" : entry.userName;
-  const cleanDetails = (entry.details || "").replace(/Teacher Admin/g, "Josef Marie");
+  const cleanUserName = entry.userName === "Teacher Admin" ? "Mugisha Aime Kevin" : entry.userName;
+  const cleanDetails = (entry.details || "").replace(/Teacher Admin/g, "Mugisha Aime Kevin");
 
   const newLog: ActivityLog = {
     ...entry,
@@ -2486,7 +2486,7 @@ export async function recordAssignmentStudentReceipt(
 export async function forceAssignAssignmentToStudents(
   assignment: Assignment,
   targetStudents: UserProfile[],
-  instructorName: string = "Josef Marie"
+  instructorName: string = "Mugisha Aime Kevin"
 ): Promise<Assignment> {
   const newUids = targetStudents.map(s => s.uid).filter(Boolean);
   const mergedUids = Array.from(
@@ -2525,7 +2525,7 @@ export async function grantAssignmentStudentExtension(
   student: UserProfile,
   extendedDueDate: string,
   reason?: string,
-  instructorName: string = "Josef Marie"
+  instructorName: string = "Mugisha Aime Kevin"
 ): Promise<Assignment> {
   const extension: StudentDeadlineExtension = {
     studentUid: student.uid,
@@ -4610,7 +4610,7 @@ export async function replyToSuggestion(
     ...target,
     adminReply: reply.trim(),
     adminRepliedAt: new Date().toISOString(),
-    adminRepliedBy: adminName || "Josef Marie (Instructor)",
+    adminRepliedBy: adminName || "Mugisha Aime Kevin (Instructor)",
     status: newStatus || (target.status === "new" ? "in_review" : target.status),
     isPublic: isPublic !== undefined ? isPublic : !!target.isPublic,
     updatedAt: new Date().toISOString()
