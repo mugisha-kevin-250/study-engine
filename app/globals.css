@@ -543,3 +543,14 @@ img,video,canvas,svg{max-width:100%}
 html.dark .st-theme-toggle{background:rgba(28,28,31,.95);color:#eaeae6;border-color:#3b3b43;box-shadow:0 3px 14px rgba(0,0,0,.28)}
 html.dark .st-theme-toggle:hover{background:#27272d;border-color:#777783}
 @media(max-width:640px){.st-theme-toggle{top:max(env(safe-area-inset-top),8px);right:8px;min-height:34px;padding:0 9px}}
+
+
+/* Global web navigation and route loading indicators */
+.st-navigation-loader{position:fixed;inset:0;z-index:99999;pointer-events:none}
+.st-navigation-loader-track{position:absolute;top:0;left:0;right:0;height:3px;overflow:hidden;background:rgba(36,87,197,.12)}
+.st-navigation-loader-track span{display:block;width:35%;height:100%;background:#2457c5;box-shadow:0 0 12px rgba(36,87,197,.55);animation:st-loader-progress 1.05s ease-in-out infinite}
+.st-navigation-loader-card{position:absolute;top:18px;right:18px;display:flex;align-items:center;gap:10px;padding:11px 15px;border:1px solid var(--st-line,#dce3ee);border-radius:13px;background:var(--st-panel,#fff);color:var(--st-ink,#101828);box-shadow:0 10px 32px rgba(16,24,40,.16);font-size:13px;font-weight:650}
+.st-loader-spinner{width:17px;height:17px;border:2px solid rgba(36,87,197,.2);border-top-color:#2457c5;border-radius:50%;animation:st-loader-spin .7s linear infinite}
+@keyframes st-loader-spin{to{transform:rotate(360deg)}}
+@keyframes st-loader-progress{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+@media(prefers-reduced-motion:reduce){.st-loader-spinner,.st-navigation-loader-track span{animation:none}.st-navigation-loader-track span{width:100%}}
