@@ -429,7 +429,7 @@ export async function loginUser(identifier: string, password: string): Promise<{
   } finally { window.clearTimeout(timeout); }
 }
 
-export async function registerStudent(data: { fullName: string; email?: string; username: string; tradeId: string; level: StudentLevel; password: string }): Promise<{ success: boolean; user?: UserProfile; message?: string }> {
+export async function registerStudent(data: { fullName: string; email?: string; username: string; tradeId: string; level: StudentLevel; password: string; accountType?: "student" | "teacher" }): Promise<{ success: boolean; user?: UserProfile; message?: string }> {
   try {
     const response = await fetch("/api/students", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "register", ...data }), cache: "no-store" });
     const result = await response.json();
