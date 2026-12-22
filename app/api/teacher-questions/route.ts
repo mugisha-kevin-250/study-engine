@@ -130,11 +130,18 @@ export async function POST(request: Request) {
         parts: [{ text: String(item.text || "").slice(0, 4000) }]
       })) : [];
       const systemInstruction = "You are SkillTrack Rwanda teaching assistant for Rwanda TVET teachers. Help with lessons, explanations, fair assessments, uploaded files and teaching documents. Be accurate and aligned to the class and level. Give answers and marking guidance for exam questions. Never claim you published anything or expose student personal data. When asked for a file, template, report, letter or lesson plan, produce complete clean Markdown content ready to download.";
-      const { result } = await generateWithPracticalGemini(
-        [...history, { role: "user", parts: [{ text: "Class: " + (className || "General teacher support") + "; level: " + (level || "Not specified") + ". Teacher/admin request: " + message + (attachmentText ? "\n\nRead and use these uploaded files:\n" + attachmentText : "") + (createFile ? "\nReturn the complete requested document content, ready to save as a Markdown file." : "") }] }],
-        undefined,
-        systemInstruction
-      );
+      // Pass a single prompt string to the SDK. Passing Content[] here is
+      // interpreted as nested Part[] by this SDK overload and produces
+      // malformed contents[].parts[].role payloads.
+      const conversation = history.map((item: any) => (item.role === "model" ? "Assistant: " : "Teacher: ") + String(item.parts?.[0]?.text || "")).join("\n\n");
+      const currentPrompt = [
+        "Class: " + (className || "General teacher support") + "; level: " + (level || "Not specified") + ".",
+        conversation ? "Previous conversation:\n" + conversation : "",
+        "Teacher: " + message,
+        attachmentText ? "Read and use these uploaded files:\n" + attachmentText : "",
+        createFile ? "Return the complete requested document content, ready to save as a Markdown file." : ""
+      ].filter(Boolean).join("\n\n");
+      const { result } = await generateWithPracticalGemini(currentPrompt, undefined, systemInstruction);
       const reply = result.response.text();
       const chatId = String(body.chatId || "").slice(0, 100);
       const transcript = [...history, { role: "user", parts: [{ text: message }] }, { role: "model", parts: [{ text: reply }] }].slice(-30);
