@@ -39,6 +39,15 @@ function readSignedCookie(request: Request, name: string): { uid: string; email?
     return payload;
   } catch { return null; }
 }
+export async function findActiveTeacherRecord(db: any, uid: string, email: string) {
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  const emailPattern = normalizedEmail ? new RegExp("^" + normalizedEmail.replace(/[.*+?^$()|[\\]\\\\]/g, "\\\\export async function requirePracticalUser(request: Request): Promise<PracticalUser> {") + "$", "i") : null;
+  const alternatives: any[] = [];
+  if (uid) alternatives.push({ uid });
+  if (emailPattern) alternatives.push({ email: emailPattern });
+  if (!alternatives.length) return null;
+  return db.collection("staff").findOne({ role: /^teacher$/i, status: /^active$/i, $or: alternatives });
+}
 export async function requirePracticalUser(request: Request): Promise<PracticalUser> {
   const header = request.headers.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
@@ -49,7 +58,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
       // scoped teacher permissions without granting administrator access.
       if (String(decoded.email || "").toLowerCase() !== "mugishaaimekevin@gmail.com" && !decoded.admin && !(decoded.roles || []).includes("admin")) {
         try {
-          const staff = await (await practicalDb()).collection("staff").findOne({ role: "teacher", status: "active", $or: [{ uid: decoded.uid }, ...(decoded.email ? [{ email: String(decoded.email).trim().toLowerCase() }] : [])] });
+          const staff = await findActiveTeacherRecord(await practicalDb(), decoded.uid, String(decoded.email || ""));
           if (staff) return { ...decoded, role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
         } catch (staffLookupError) {
           console.warn("[auth] staff assignment lookup unavailable", staffLookupError);
@@ -61,7 +70,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
       // valid, signed Mongo-backed practical-session cookie.
       const teacherSession = readSignedCookie(request, "practical_teacher_session");
       if (teacherSession?.role === "teacher") {
-        const staff = await (await practicalDb()).collection("staff").findOne({ role: "teacher", status: "active", $or: [{ uid: teacherSession.uid }, ...(teacherSession.email ? [{ email: String(teacherSession.email).trim().toLowerCase() }] : [])] });
+        const staff = await findActiveTeacherRecord(await practicalDb(), teacherSession.uid, String(teacherSession.email || ""));
         if (staff) return { uid: staff.uid, email: staff.email || teacherSession.email || "", role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
       }
       const session = readSignedCookie(request, "practical_student_session");
