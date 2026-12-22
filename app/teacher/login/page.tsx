@@ -22,7 +22,7 @@ export default function TeacherLoginPage() {
       if (!response.ok) throw new Error(data.error || "Sign in failed.");
       if (!data.teacher) throw new Error("This SkillTrack account has not been assigned an active teacher role. Contact the administrator.");
       saveAdminSession({ ...data.user, role: "teacher", status: "approved", sessionIssuedAt: Date.now(), sessionExpiresAt: Date.now() + 8 * 60 * 60 * 1000 });
-      navigating = true; router.replace("/admin");
+      navigating = true; router.replace("/teacher/questions");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to sign in."); }
     finally { if (!navigating) setBusy(false); }
   }
