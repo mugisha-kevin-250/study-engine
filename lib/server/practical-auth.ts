@@ -46,7 +46,7 @@ export async function findActiveTeacherRecord(db: any, uid: string, email: strin
   if (uid) alternatives.push({ uid });
   if (emailPattern) alternatives.push({ email: emailPattern });
   if (!alternatives.length) return null;
-  return db.collection("staff").findOne({ role: /^teacher$/i, status: /^active$/i, $or: alternatives });
+  return db.collection("staff").findOne({ role: /^teacher$/i, status: /^\s*(active|approved)\s*$/i, $or: alternatives });
 }
 export async function findTeacherForRequest(db: any, user: PracticalUser, request: Request) {
   const session = readSignedCookie(request, "practical_teacher_session");
@@ -73,7 +73,7 @@ export async function findTeacherForRequest(db: any, user: PracticalUser, reques
     const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const staff = await db.collection("staff").findOne({
       role: /^teacher$/i,
-      status: /^\\s*(active|approved)\\s*$/i,
+      status: /^\s*(active|approved)\s*$/i,
       email: new RegExp("^" + escaped + "$", "i")
     });
     if (staff) return staff;
