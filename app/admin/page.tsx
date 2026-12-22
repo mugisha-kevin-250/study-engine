@@ -216,7 +216,7 @@ export default function AdminDashboardPage() {
     // Give React one frame to display the progress indicator, then perform a
     // full navigation so no stale dashboard state remains mounted.
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    window.location.replace("/admin/login");
+    window.location.replace(String(adminUser?.email || "").toLowerCase() === "mugishaaimekevin@gmail.com" ? "/admin/login" : "/teacher/login");
   };
 
   const handleRevokeAll = async () => {
