@@ -30,6 +30,22 @@ async function catalogue(db: any) {
   return { classOptions: trades, levelOptions: [...levels].filter(Boolean).sort() };
 }
 
+
+async function catalogue(db: any) {
+  const [trades, levelDocs, users, staff] = await Promise.all([
+    db.collection("academic_trades").find({}, { projection: { _id: 0, id: 1, name: 1, levels: 1 } }).sort({ name: 1 }).toArray(),
+    db.collection("academic_levels").find({}, { projection: { _id: 0, id: 1, name: 1, level: 1 } }).toArray().catch(() => []),
+    db.collection("users").find({ level: { $exists: true, $ne: "" } }, { projection: { _id: 0, level: 1 } }).toArray(),
+    db.collection("staff").find({ role: "teacher", status: { $ne: "deleted" } }, { projection: { _id: 0, levels: 1 } }).toArray(),
+  ]);
+  const levels = new Set<string>();
+  for (const item of levelDocs) levels.add(String(item.name || item.level || item.id || "").trim());
+  for (const trade of trades) for (const level of Array.isArray(trade.levels) ? trade.levels : []) levels.add(String(level).trim());
+  for (const account of users) if (account.level) levels.add(String(account.level).trim());
+  for (const teacher of staff) for (const level of teacher.levels || []) levels.add(String(level).trim());
+  return { classOptions: trades, levelOptions: [...levels].filter(Boolean).sort() };
+}
+
 function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   return "scrypt$" + salt + "$" + scryptSync(password, salt, 64).toString("hex");
