@@ -165,11 +165,12 @@ export default function StudentProgressManager() {
       if (results) {
         const [summaries, allTrades, livePresences, allSyllabi] = results;
         if (summaries) setStudents(isAssignedTeacher ? summaries.filter(belongsToTeacher) : summaries);
-        if (allTrades) setTrades(isAssignedTeacher ? allTrades.filter(t => assignedTradeIds.includes(String(t.id))) : allTrades);
+        if (allTrades) setTrades(isAssignedTeacher ? allTrades.filter((t: Trade) => assignedTradeIds.includes(String(t.id))) : allTrades);
         if (livePresences) {
           if (isAssignedTeacher) {
-            const allowedUids = new Set((summaries || []).filter(belongsToTeacher).map((student: any) => student.userId));
-            setPresences(Object.fromEntries(Object.entries(livePresences).filter(([uid]) => allowedUids.has(uid))));
+            const allowedUids = new Set<string>((summaries || []).filter(belongsToTeacher).map((student: any) => String(student.userId)));
+            const presenceEntries = Object.entries(livePresences as Record<string, StudentPresenceRecord>);
+            setPresences(Object.fromEntries(presenceEntries.filter(([uid]) => allowedUids.has(uid))) as Record<string, StudentPresenceRecord>);
           } else setPresences(livePresences);
         }
         if (allSyllabi) setSyllabi(isAssignedTeacher ? allSyllabi.filter((item: any) => assignedTradeIds.includes(String(item.tradeId)) && (!item.level || assignedLevels.includes(String(item.level)))) : allSyllabi);
