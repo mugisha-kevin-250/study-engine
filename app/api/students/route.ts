@@ -216,7 +216,7 @@ export async function POST(request: Request) {
       if (account.status === "rejected" || account.status === "deleted") return NextResponse.json({ error: account.suspensionReason || "Your account is not active. Contact your teacher." }, { status: 403 });
       if (!String(account.passwordHash || "").startsWith("scrypt$")) await collection.updateOne({ uid: account.uid }, { $set: { passwordHash: hashPassword(password) } });
       const response = NextResponse.json({ success: true, user: staff ? { ...publicStudent(account), role: "teacher" } : publicStudent(account), teacher: Boolean(staff) });
-      if (staff) response.headers.append("Set-Cookie", teacherCookie(account.uid, account.email || ""));
+      if (staff) response.headers.append("Set-Cookie", teacherCookie(String(staff.uid || account.uid), String(staff.email || account.email || "").trim().toLowerCase()));
       else response.headers.append("Set-Cookie", studentCookie(account.uid, account.email || ""));
       return response;
     }
