@@ -185,7 +185,7 @@ export default function TeacherRegisterPage() {
             </div>
             <h2 className="text-xl font-bold text-white">Registration Submitted!</h2>
             <p className="text-xs text-[#A1A1AA] leading-relaxed">
-              Your {accountType === "teacher" ? "teacher" : "student"} registration for <strong className="text-white">{level}</strong> is <span className="text-[#F59E0B] font-mono">pending administrator approval</span>. You can sign in after the administrator approves your account.
+              Your teacher registration for <strong className="text-white">{level}</strong> is <span className="text-[#F59E0B] font-mono">pending administrator approval</span>. You can sign in after the administrator approves your account.
             </p>
 
             <div className="pt-4">
@@ -222,10 +222,10 @@ export default function TeacherRegisterPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-mono text-[#A1A1AA]">Email Address {accountType === "teacher" ? "*" : "(Optional)"}</label>
+                <label className="text-xs font-mono text-[#A1A1AA]">Email Address *</label>
                 <input
                   type="email"
-                  required={accountType === "teacher"}
+                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@school.rw"
