@@ -47,7 +47,7 @@ function publicStudent(student: Student) {
   return safe;
 }
 
-async function teacherStudentScope(user: any, db: any) {
+async function teacherStudentScope(user: any, db: any): Promise<any> {
   if (isPrimaryAdmin(user)) return { role: "student" };
   const assignments = user.staffAssignments || {};
   const assignedIds = [...new Set([...(assignments.classes || []), ...(assignments.tradeIds || [])].map((v: unknown) => String(v).trim()).filter(Boolean))];
@@ -58,7 +58,7 @@ async function teacherStudentScope(user: any, db: any) {
   return { role: "student", tradeId: { $in: allowedTradeValues }, level: { $in: assignedLevels } };
 }
 
-async function assignedStudentFilter(user: any, db: any, uid: string) {
+async function assignedStudentFilter(user: any, db: any, uid: string): Promise<any> {
   const scope = await teacherStudentScope(user, db);
   return { ...scope, uid };
 }
