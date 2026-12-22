@@ -229,6 +229,7 @@ export default function RegisterPage() {
                 <label className="text-xs font-mono text-[#A1A1AA]">Email Address {accountType === "teacher" ? "*" : "(Optional)"}</label>
                 <input
                   type="email"
+                  required={accountType === "teacher"}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@school.rw"
