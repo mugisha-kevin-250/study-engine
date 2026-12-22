@@ -164,7 +164,7 @@ export async function POST(request: Request) {
       const password = String(body.password || "");
       const accountType = body.accountType === "teacher" ? "teacher" : "student";
       if (!fullName || !username || !tradeId || password.length < 6 || (accountType === "teacher" && !email)) return NextResponse.json({ error: accountType === "teacher" ? "Teachers must provide a valid email address and complete all required fields." : "Please complete all required fields." }, { status: 400 });
-      if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
       if (!/^[a-z0-9._-]{3,32}$/.test(username)) return NextResponse.json({ error: "Username must be 3–32 characters and use letters, numbers, dots, dashes or underscores." }, { status: 400 });
       if (!["Level 3", "Level 4", "Level 5"].includes(level)) return NextResponse.json({ error: "Choose a valid student level." }, { status: 400 });
       const duplicate = await collection.findOne({ $or: [{ username }, ...(email ? [{ email }] : [])] });
