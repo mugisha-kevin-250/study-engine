@@ -49,15 +49,28 @@ export async function findActiveTeacherRecord(db: any, uid: string, email: strin
   return db.collection("staff").findOne({ role: /^teacher$/i, status: /^active$/i, $or: alternatives });
 }
 export async function findTeacherForRequest(db: any, user: PracticalUser, request: Request) {
-  const direct = await findActiveTeacherRecord(db, String(user.uid || ""), String(user.email || ""));
-  if (direct) return direct;
-  // Teacher pages may carry a valid Firebase bearer token for the same email
-  // but a different UID from the Mongo-backed teacher session.
   const session = readSignedCookie(request, "practical_teacher_session");
-  if (session?.role !== "teacher") return null;
-  return findActiveTeacherRecord(db, String(session.uid || ""), String(session.email || user.email || ""));
+  const candidates = [
+    { uid: String(user.uid || ""), email: String(user.email || "") },
+    ...(session?.role === "teacher" ? [{ uid: String(session.uid || ""), email: String(session.email || user.email || "") }] : [])
+  ];
+  for (const candidate of candidates) {
+    const found = await findActiveTeacherRecord(db, candidate.uid, candidate.email);
+    if (found) return found;
+  }
+  // Accommodate older active staff records with mixed-case or padded status values.
+  // Suspended, deleted and pending teachers remain denied.
+  const email = String(session?.email || user.email || "").trim().toLowerCase();
+  if (email) {
+    const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return db.collection("staff").findOne({
+      role: /^teacher$/i,
+      status: /^\\s*(active|approved)\\s*$/i,
+      email: new RegExp("^" + escaped + "$", "i")
+    });
+  }
+  return null;
 }
-
 export async function requirePracticalUser(request: Request): Promise<PracticalUser> {
   const header = request.headers.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
