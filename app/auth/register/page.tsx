@@ -106,7 +106,7 @@ export default function RegisterPage() {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!fullName || !username || !tradeId || !password || !confirmPassword || (false && !email.trim())) {
+    if (!fullName || !username || !tradeId || !password || !confirmPassword || false) {
       setErrorMsg("Please fill in all required fields.");
       triggerShake();
       return;
@@ -184,7 +184,7 @@ export default function RegisterPage() {
             </div>
             <h2 className="text-xl font-bold text-white">Registration Submitted!</h2>
             <p className="text-xs text-[#A1A1AA] leading-relaxed">
-              Your {false ? "teacher" : "student"} registration for <strong className="text-white">{level}</strong> is <span className="text-[#F59E0B] font-mono">pending administrator approval</span>. You can sign in after the administrator approves your account.
+              Your student registration for <strong className="text-white">{level}</strong> is <span className="text-[#F59E0B] font-mono">pending administrator approval</span>. You can sign in after the administrator approves your account.
             </p>
 
             <div className="pt-4">
@@ -221,7 +221,7 @@ export default function RegisterPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-mono text-[#A1A1AA]">Email Address {false ? "*" : "(Optional)"}</label>
+                <label className="text-xs font-mono text-[#A1A1AA]">Email Address (Optional)</label>
                 <input
                   type="email"
                   required={false}
