@@ -150,8 +150,8 @@ export default function GroupManager({ syllabi, trades, adminEmail, adminUser }:
 
   const isAssignedTeacher = adminUser?.role === "teacher";
   const assignment = (adminUser as any)?.staffAssignments || { classes: (adminUser as any)?.classes || [], tradeIds: (adminUser as any)?.tradeIds || [], levels: (adminUser as any)?.levels || [] };
-  const assignedTradeIds: string[] = [...new Set([...(assignment.classes || []), ...(assignment.tradeIds || [])].map((v: unknown) => String(v)))];
-  const assignedLevels: string[] = [...new Set((assignment.levels || []).map((v: unknown) => String(v)))];
+  const assignedTradeIds: string[] = Array.from(new Set<string>([...(assignment.classes || []), ...(assignment.tradeIds || [])].map((v: unknown) => String(v))));
+  const assignedLevels: string[] = Array.from(new Set<string>((assignment.levels || []).map((v: unknown) => String(v))));
   const teacherTrades = isAssignedTeacher ? trades.filter(t => assignedTradeIds.includes(String(t.id))) : trades;
   const groupIsAssigned = (group: any) => !isAssignedTeacher || (assignedTradeIds.includes(String(group.tradeId)) && assignedLevels.includes(String(group.level)));
   const studentIsAssigned = (student: any) => !isAssignedTeacher || (assignedTradeIds.includes(String(student.tradeId)) && assignedLevels.includes(String(student.level)));
