@@ -49,7 +49,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
       // scoped teacher permissions without granting administrator access.
       if (String(decoded.email || "").toLowerCase() !== "mugishaaimekevin@gmail.com" && !decoded.admin && !(decoded.roles || []).includes("admin")) {
         try {
-          const staff = await (await practicalDb()).collection("staff").findOne({ uid: decoded.uid, role: "teacher", status: "active" });
+          const staff = await (await practicalDb()).collection("staff").findOne({ role: "teacher", status: "active", $or: [{ uid: decoded.uid }, ...(decoded.email ? [{ email: String(decoded.email).trim().toLowerCase() }] : [])] });
           if (staff) return { ...decoded, role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
         } catch (staffLookupError) {
           console.warn("[auth] staff assignment lookup unavailable", staffLookupError);
@@ -61,7 +61,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
       // valid, signed Mongo-backed practical-session cookie.
       const teacherSession = readSignedCookie(request, "practical_teacher_session");
       if (teacherSession?.role === "teacher") {
-        const staff = await (await practicalDb()).collection("staff").findOne({ uid: teacherSession.uid, role: "teacher", status: "active" });
+        const staff = await (await practicalDb()).collection("staff").findOne({ role: "teacher", status: "active", $or: [{ uid: teacherSession.uid }, ...(teacherSession.email ? [{ email: String(teacherSession.email).trim().toLowerCase() }] : [])] });
         if (staff) return { uid: staff.uid, email: staff.email || teacherSession.email || "", role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
       }
       const session = readSignedCookie(request, "practical_student_session");
