@@ -3,7 +3,6 @@ import "./globals.css";
 import PWAProvider from "@/components/common/PWAProvider";
 import ToastProvider from "@/components/common/ToastProvider";
 import CommandPalette from "@/components/common/CommandPalette";
-import ThemeToggle from "@/components/common/ThemeToggle";
 import NavigationLoader from "@/components/common/NavigationLoader";
 
 export const viewport: Viewport = {
@@ -38,7 +37,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <PWAProvider>
           <ToastProvider>
             <CommandPalette />
-            <ThemeToggle />
             <NavigationLoader />
             {children}
           </ToastProvider>
