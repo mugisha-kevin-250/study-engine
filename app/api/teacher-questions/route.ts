@@ -74,6 +74,17 @@ export async function POST(request: Request) {
     const className = String(body.className || "").trim();
     const level = String(body.level || "").trim();
     if (!className || !level || !permitted(teacher, className, level)) return NextResponse.json({ error: "This class or level is not assigned to your teacher account." }, { status: 403 });
+    if (action === "save-chat") {
+      const chatId = String(body.chatId || "").slice(0, 100);
+      const messages = Array.isArray(body.messages) ? body.messages.slice(-30).map((item: any) => ({ role: item.role === "ai" ? "model" : "user", parts: [{ text: String(item.text || "").slice(0, 4000) }] })) : [];
+      if (!chatId || !messages.length) return NextResponse.json({ error: "Chat details are required." }, { status: 400 });
+      await db.collection("teacher_ai_chats").updateOne(
+        { chatId, userUid: user.uid },
+        { $set: { chatId, userUid: user.uid, title: String(body.title || messages[0].parts[0].text).slice(0, 100), messages, updatedAt: new Date(), className, level }, $setOnInsert: { createdAt: new Date() } },
+        { upsert: true }
+      );
+      return NextResponse.json({ saved: true });
+    }
     if (action === "chat") {
       const message = String(body.message || "").trim().slice(0, 8000);
       if (!message) return NextResponse.json({ error: "Enter a message for the AI assistant." }, { status: 400 });
