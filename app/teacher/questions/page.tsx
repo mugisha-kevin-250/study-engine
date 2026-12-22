@@ -8,6 +8,7 @@ type Draft={_id?:string;title:string;topic:string;className:string;classLabel?:s
 type Message={role:"teacher"|"ai";text:string;draft?:Draft;artifact?:{filename:string;content:string;mimeType?:string}};
 type Chat={chatId:string;title:string;messages?:{role:string;parts?:{text:string}[]}[];updatedAt?:string;className?:string;level?:string};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+async function readApiJson(response:Response){const raw=await response.text();try{return raw?JSON.parse(raw):{};}catch{throw new Error(`The server returned an unexpected response (HTTP ${response.status}). Please refresh and try again. ${raw.slice(0,160).replace(/\\s+/g," ")}`);}}
 export default function TeacherQuestionsPage(){
  const [name,setName]=useState("Teacher"),[classes,setClasses]=useState<string[]>([]),[levels,setLevels]=useState<string[]>([]),[options,setOptions]=useState<TradeOption[]>([]);
  const [className,setClassName]=useState(""),[level,setLevel]=useState(""),[deadline,setDeadline]=useState(""),[rules,setRules]=useState("Submit your own work.\nFollow the instructions carefully.\nSubmit before the deadline.");
@@ -39,13 +40,13 @@ export default function TeacherQuestionsPage(){
   
    const teacherMessage:Message={role:"teacher",text:prompt+(files.length?"\n\nAttached: "+files.map(f=>f.name).join(", "):"")};const history=[...messages,teacherMessage];setMessages(history);setInput("");setBusy(true);setThinking(true);setError("");
   try{
-   const wantsAssessment=/\b(create|generate|prepare|build|make|draft)\b/i.test(prompt)&&/\b(assessment|exam|quiz|test|questions|question paper)\b/i.test(prompt);
+   const wantsAssessment=/\b(create|generate|prepare|build|make|draft)\b/i.test(prompt)&&/\b(assessment|assesment|assement|assesment|exam|quiz|test|questions|question paper)\b/i.test(prompt);
    if(wantsAssessment){
     const countMatch=prompt.match(/\b(\d{1,2})\s*(?:questions|items)\b/i);const count=Math.max(1,Math.min(40,Number(countMatch?.[1]||10)));
-    let topic=prompt.replace(/\b(please\s*)?(create|generate|prepare|build|make|draft)\b/ig,"").replace(/\b(\d{1,2})\s*(questions|items)\b/ig,"").replace(/\b(an?|the)\s*(assessment|exam|quiz|test|question paper)\b/ig,"").replace(/\b(for my|for)\s+(class|students)\b/ig,"").replace(/[,.!?]+$/,"").trim();
+    let topic=prompt.replace(/\b(please\s*)?(create|generate|prepare|build|make|draft)\b/ig,"").replace(/\b(\d{1,2})\s*(questions|items)\b/ig,"").replace(/\b(an?|the)\s*(assessment|assesment|assement|exam|quiz|test|question paper)\b/ig,"").replace(/\b(for my|for)\s+(class|students)\b/ig,"").replace(/[,.!?]+$/,"").trim();
     if(!topic||topic.length<3)topic=prompt;
     const r=await fetch("/api/teacher-questions",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate",className,level,topic,count,title:topic,targetClasses:[className],questionTypes:["multiple_choice","open_ended"],includePractical:/\bpractical\b/i.test(prompt)})});
-    const d=await r.json();if(!r.ok)throw new Error(d.error||"Assessment generation failed");
+    const d=await readApiJson(r);if(!r.ok)throw new Error(d.error||"Assessment generation failed");
     setDraft(d.draft);setDraftIds((d.drafts||[d.draft]).map((x:Draft)=>String(x._id)).filter(Boolean));
     const reply:Message={role:"ai",text:"I've prepared your assessment for "+displayClass(className)+" · "+level+". Please review every question, answer and explanation below. When you're satisfied, set the deadline and rules, then use Publish assessment. You can ask me to revise the draft before publishing."};
     const next=[...history,reply];setMessages(next);await persistChat(next);
@@ -58,7 +59,7 @@ export default function TeacherQuestionsPage(){
     }));
     const createFile=/\b(create|make|prepare|generate|write|edit|revise|update|convert)\b/i.test(prompt)&&/\b(file|document|template|report|letter|lesson plan|worksheet)\b/i.test(prompt);
     const r=await fetch("/api/teacher-questions",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"chat",chatId,className,level,message:prompt,title:prompt.slice(0,80),history:messages.map(m=>({role:m.role==="ai"?"model":"user",text:m.text})),attachments,createFile,fileName:prompt.slice(0,50)})});
-    const d=await r.json();if(!r.ok)throw new Error(d.error||"AI chat failed");
+    const d=await readApiJson(r);if(!r.ok)throw new Error(d.error||"AI chat failed");
     const next=[...history,{role:"ai" as const,text:d.reply||"I'm here to help. What would you like to work on?",artifact:d.artifact||undefined}];setMessages(next);setFiles([]);
    }
   }catch(e){setError(e instanceof Error?e.message:"Something went wrong.");setMessages(old=>[...old,{role:"ai",text:"I couldn't complete that request. Please try again or rephrase it."}]);}
@@ -70,7 +71,7 @@ export default function TeacherQuestionsPage(){
   setBusy(true);setError("");
   try{
    const r=await fetch("/api/teacher-questions",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"publish",ids:draftIds.length?draftIds:[draft._id],className,level,submissionDeadline:new Date(deadline).toISOString(),rules})});
-   const d=await r.json();if(!r.ok)throw new Error(d.error||"Publish failed");
+   const d=await readApiJson(r);if(!r.ok)throw new Error(d.error||"Publish failed");
    setDraft({...draft,status:"published",submissionDeadline:new Date(deadline).toISOString(),rules:rules.split("\n").filter(Boolean)});
    const next=[...messages,{role:"ai" as const,text:"Your assessment has been published successfully to "+displayClass(className)+" · "+level+". The submission deadline and rules have been applied. What would you like to do next?"}];setMessages(next);await persistChat(next);setAssessments(old=>[{...draft,status:"published"},...old.filter(x=>x._id!==draft._id)].slice(0,30));
   }catch(e){setError(e instanceof Error?e.message:"Publish failed.");}finally{setBusy(false);}
