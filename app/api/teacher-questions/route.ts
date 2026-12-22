@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateWithPracticalGemini } from "@/lib/server/practical-gemini";
 import { practicalDb, ObjectId } from "@/lib/server/practical-db";
-import { requirePracticalUser } from "@/lib/server/practical-auth";
+import { findActiveTeacherRecord, requirePracticalUser } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 async function access(user: any, db: any, request: Request) {
   const email = String(user.email || "").toLowerCase();
   if (email === "mugishaaimekevin@gmail.com" || user.admin === true || (user.roles || []).includes("admin")) return { admin: true, teacher: null };
-  const teacher = await db.collection("staff").findOne({ role: "teacher", status: "active", $or: [{ uid: user.uid }, ...(email ? [{ email }] : [])] });
+  const teacher = await findActiveTeacherRecord(db, user.uid, email);
   if (!teacher) throw new Error("TEACHER_ACCESS_REQUIRED");
   return { admin: false, teacher };
 }
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   try {
     const user = await requirePracticalUser(request);
     const db = await practicalDb();
-    const assignedTeacher = await db.collection("staff").findOne({ uid: user.uid, role: "teacher", status: "active" });
+    const assignedTeacher = await findActiveTeacherRecord(db, user.uid, String(user.email || ""));
     const student = assignedTeacher ? null : await db.collection("users").findOne({ uid: user.uid, role: "student", status: "approved" });
     if (student) {
       const classNames = await studentClassNames(student);
