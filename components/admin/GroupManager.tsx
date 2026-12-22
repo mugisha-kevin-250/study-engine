@@ -148,18 +148,26 @@ export default function GroupManager({ syllabi, trades, adminEmail, adminUser }:
   const [autoGroupSize, setAutoGroupSize] = useState(4);
   const [generatingAuto, setGeneratingAuto] = useState(false);
 
+  const isAssignedTeacher = adminUser?.role === "teacher";
+  const assignment = (adminUser as any)?.staffAssignments || { classes: (adminUser as any)?.classes || [], tradeIds: (adminUser as any)?.tradeIds || [], levels: (adminUser as any)?.levels || [] };
+  const assignedTradeIds: string[] = [...new Set([...(assignment.classes || []), ...(assignment.tradeIds || [])].map((v: unknown) => String(v)))];
+  const assignedLevels: string[] = [...new Set((assignment.levels || []).map((v: unknown) => String(v)))];
+  const teacherTrades = isAssignedTeacher ? trades.filter(t => assignedTradeIds.includes(String(t.id))) : trades;
+  const groupIsAssigned = (group: any) => !isAssignedTeacher || (assignedTradeIds.includes(String(group.tradeId)) && assignedLevels.includes(String(group.level)));
+  const studentIsAssigned = (student: any) => !isAssignedTeacher || (assignedTradeIds.includes(String(student.tradeId)) && assignedLevels.includes(String(student.level)));
+
   useEffect(() => {
     let isMounted = true;
     const unsubG = subscribeToGroups((allG) => {
       if (isMounted) {
-        setGroups(allG);
+        setGroups(allG.filter(groupIsAssigned));
         setLoading(false);
       }
     });
 
     const unsubU = subscribeToAllUserProfiles((allUsers) => {
       if (isMounted) {
-        setStudents(allUsers.filter(u => u.role === "student" && u.status === "approved"));
+        setStudents(allUsers.filter(u => u.role === "student" && u.status === "approved" && studentIsAssigned(u)));
       }
     });
 
@@ -179,11 +187,11 @@ export default function GroupManager({ syllabi, trades, adminEmail, adminUser }:
         getAllUserProfiles().catch(() => []),
         getAllGroupEvaluations().catch(() => [])
       ]);
-      if (allG && allG.length > 0) setGroups(allG);
+      if (allG && allG.length > 0) setGroups(allG.filter(groupIsAssigned));
       if (allUsers && allUsers.length > 0) {
-        setStudents(allUsers.filter(u => u.role === "student" && u.status === "approved"));
+        setStudents(allUsers.filter(u => u.role === "student" && u.status === "approved" && studentIsAssigned(u)));
       }
-      if (allEvals) setEvaluations(allEvals);
+      if (allEvals) { const allowedGroupIds = new Set((allG || []).filter(groupIsAssigned).map((group: any) => group.id)); setEvaluations(isAssignedTeacher ? allEvals.filter(ev => allowedGroupIds.has(ev.groupId)) : allEvals); }
     } catch (err) {
       console.error("Error loading groups & students:", err);
     } finally {
