@@ -173,7 +173,7 @@ export default function RegisterPage() {
             <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EAEAE6] text-[#141416]">
               <GraduationCap className="h-4 w-4" />
             </div>
-            <span className="font-mono text-sm font-bold text-[#EAEAE6]">{false ? "Teacher Registration" : "{false ? "Teacher Registration" : "Student Registration"}"}</span>
+            <span className="font-mono text-sm font-bold text-[#EAEAE6]">Student Registration</span>
           </div>
         </div>
 
