@@ -62,7 +62,7 @@ function LoginForm() {
     setSubmitting(true);
     let navigating = false;
     try {
-      const res = await loginUser(identifier, password);
+      const res = await loginUser(identifier, password, "student");
 
       if (!res.success) {
         triggerErrorShake(res.message || "Login failed.");
@@ -232,6 +232,7 @@ function LoginForm() {
               </Link>
             </div>
 
+            <div className="pt-2">Teacher? <Link href="/teacher/login" prefetch={false} className="font-bold text-emerald-300 hover:underline">Teacher login</Link></div>
             <div className="pt-2">
               <Link
                 href="/teacher/login"
