@@ -35,7 +35,7 @@ export default function TeacherQuestionsPage(){
   setChats(old=>[saved,...old.filter(c=>c.chatId!==chatId)].slice(0,40));
  }
  async function send(){
-  const prompt=input.trim();if(!prompt||busy)return;
+  const prompt=input.trim()||(files.length?"Please read and review the attached file(s).":"");if(!prompt||busy)return;
   
    const teacherMessage:Message={role:"teacher",text:prompt+(files.length?"\n\nAttached: "+files.map(f=>f.name).join(", "):"")};const history=[...messages,teacherMessage];setMessages(history);setInput("");setBusy(true);setError("");
   try{
