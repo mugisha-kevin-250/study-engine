@@ -115,7 +115,7 @@ export default function PracticalWorkspacePage() {
 
   const resetForm = () => {
     setTitle(""); setTrade("Accounting"); setLevel("Level 4"); setSoftware("Sage 50"); setDestination("examquiz");
-    setInstructions(""); setMarkingInstructions(""); setDestination("examquiz"); setEditingId(null); setGuide(null);
+    setInstructions(""); setMarkingInstructions(""); setEditingId(null); setGuide(null);
     setRulesText("Do not use unauthorized help or communication.\nKeep the examination screen visible and screen sharing active.\nSave your work and submit all required files before the deadline.");
     setDeliverables("Final Sage company file\nTrial balance export\nProfit and loss report");
     setRubricText("Create company and configure settings|15\nEnter transactions accurately|35\nProduce required financial reports|30\nSave and submit complete evidence|20");
