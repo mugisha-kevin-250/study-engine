@@ -20,6 +20,38 @@ async function studentClassNames(student: any): Promise<string[]> {
     return [...new Set([id, String(trade?.name || "")].filter(Boolean))];
   } catch { return [id].filter(Boolean); }
 }
+async function readTeacherAttachment(file: any): Promise<string> {
+  const name = String(file.name || "attachment").slice(0, 180);
+  const ext = name.toLowerCase().split(".").pop() || "";
+  const text = String(file.text || "");
+  if (text) return "\n\n--- FILE: " + name + " ---\n" + text.slice(0, 50000);
+  const base64 = String(file.base64 || "");
+  if (!base64 || base64.length > 8_000_000) throw new Error("Attachment " + name + " is empty or larger than 6 MB.");
+  const buffer = Buffer.from(base64, "base64");
+  if (ext === "pdf") {
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise;
+    const pages: string[] = [];
+    for (let pageNo = 1; pageNo <= Math.min(pdf.numPages, 40); pageNo++) {
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+      pages.push(content.items.map((item: any) => item.str || "").join(" "));
+    }
+    return "\n\n--- PDF FILE: " + name + " ---\n" + pages.join("\n").slice(0, 50000);
+  }
+  if (ext === "xlsx" || ext === "xlsm") {
+    const ExcelJS = (await import("exceljs")).default;
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer as any);
+    const sheets = workbook.worksheets.map(sheet => {
+      const rows: string[] = [];
+      sheet.eachRow((row, rowNumber) => rows.push("Row " + rowNumber + ": " + (row.values as any[]).slice(1).map(value => String(value ?? "")).join(" | ")));
+      return "Sheet: " + sheet.name + "\n" + rows.join("\n");
+    });
+    return "\n\n--- SPREADSHEET FILE: " + name + " ---\n" + sheets.join("\n\n").slice(0, 50000);
+  }
+  throw new Error("Unsupported file type: " + name + ". Supported: PDF, XLSX, TXT, CSV, MD, JSON and common code/text files.");
+}
 function permitted(teacher: any, className: string, level: string) {
   return !teacher || (teacher.classes || []).includes(className) && (teacher.levels || []).includes(level);
 }
@@ -87,15 +119,18 @@ export async function POST(request: Request) {
     }
     if (action === "chat") {
       const message = String(body.message || "").trim().slice(0, 8000);
+      const attachments = Array.isArray(body.attachments) ? body.attachments.slice(0, 5) : [];
+      const attachmentText = (await Promise.all(attachments.map(readTeacherAttachment))).join("\n");
+      const createFile = body.createFile === true;
       if (!message) return NextResponse.json({ error: "Enter a message for the AI assistant." }, { status: 400 });
       if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: "GEMINI_API_KEY is not configured." }, { status: 503 });
       const history = Array.isArray(body.history) ? body.history.slice(-12).map((item: any) => ({
         role: item.role === "model" ? "model" : "user",
         parts: [{ text: String(item.text || "").slice(0, 4000) }]
       })) : [];
-      const systemInstruction = "You are SkillTrack Rwanda's teaching assistant for Rwanda TVET teachers and administrators. Help plan lessons, explain topics, create practical activities, design fair assessment questions and marking rubrics, and review question quality. Be accurate, age-appropriate, clear, and aligned to the stated class and level. When asked for exam questions, give a numbered set with answers and brief marking guidance, but remind the teacher to review it before publishing. Never claim you have published anything. Do not expose student personal data.";
+      const systemInstruction = "You are SkillTrack Rwanda teaching assistant for Rwanda TVET teachers. Help with lessons, explanations, fair assessments, uploaded files and teaching documents. Be accurate and aligned to the class and level. Give answers and marking guidance for exam questions. Never claim you published anything or expose student personal data. When asked for a file, template, report, letter or lesson plan, produce complete clean Markdown content ready to download.";
       const { result } = await generateWithPracticalGemini(
-        [...history, { role: "user", parts: [{ text: "Class: " + className + "; level: " + level + ". Teacher/admin request: " + message }] }],
+        [...history, { role: "user", parts: [{ text: "Class: " + className + "; level: " + level + ". Teacher/admin request: " + message + (attachmentText ? "\n\nRead and use these uploaded files:\n" + attachmentText : "") + (createFile ? "\nReturn the complete requested document content, ready to save as a Markdown file." : "") }] }],
         undefined,
         systemInstruction
       );
@@ -107,7 +142,7 @@ export async function POST(request: Request) {
         { $set: { chatId, userUid: user.uid, title: String(body.title || message).slice(0, 100), messages: transcript, updatedAt: new Date(), className, level }, $setOnInsert: { createdAt: new Date() } },
         { upsert: true }
       );
-      return NextResponse.json({ reply, chatId });
+      return NextResponse.json({ reply, chatId, artifact: createFile ? { filename: (String(body.fileName || "teacher-resource").replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "").slice(0, 60) || "teacher-resource") + ".md", content: reply, mimeType: "text/markdown;charset=utf-8" } : null });
     }
     if (action === "generate") {
       const topic = String(body.topic || "").trim();
