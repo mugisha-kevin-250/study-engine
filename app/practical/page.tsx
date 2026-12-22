@@ -39,6 +39,7 @@ export default function PracticalAssessmentPage() {
   const [active, setActive] = useState<{ id: string; task: Task; deadlineAt: string } | null>(null);
   const activeRef = useRef<{ id: string; task: Task; deadlineAt: string } | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const requestedTaskHandled = useRef(false);
   const [rulesAccepted, setRulesAccepted] = useState(false);
   const [recording, setRecording] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
@@ -79,7 +80,8 @@ export default function PracticalAssessmentPage() {
           const loadedTasks = Array.isArray(data.tasks) ? data.tasks : [];
           setTasks(loadedTasks);
           const requestedTaskId = new URLSearchParams(window.location.search).get("taskId");
-          if (requestedTaskId) {
+          if (requestedTaskId && !requestedTaskHandled.current) {
+            requestedTaskHandled.current = true;
             const requestedTask = loadedTasks.find((task: Task) => task._id === requestedTaskId);
             if (requestedTask) setSelectedTask(requestedTask);
             else setMessage("That practical task is not published for your account, trade or level.");
