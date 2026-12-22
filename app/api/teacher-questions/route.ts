@@ -109,7 +109,7 @@ export async function POST(request: Request) {
     if (action === "chat" && className && level && !permitted(teacher, className, level)) return NextResponse.json({ error: "This class or level is not assigned to your teacher account." }, { status: 403 });
     if (action === "save-chat") {
       const chatId = String(body.chatId || "").slice(0, 100);
-      const messages = Array.isArray(body.messages) ? body.messages.slice(-30).map((item: any) => ({ role: item.role === "ai" ? "model" : "user", parts: [{ text: String(item.text || "").slice(0, 4000) }] })) : [];
+      const messages = Array.isArray(body.messages) ? body.messages.slice(-30).map((item: any) => ({ role: item.role === "ai" ? "model" : "user", parts: [{ text: String(item.text || "").slice(0, 2500) }] })) : [];
       if (!chatId || !messages.length) return NextResponse.json({ error: "Chat details are required." }, { status: 400 });
       await db.collection("teacher_ai_chats").updateOne(
         { chatId, userUid: user.uid },
@@ -125,7 +125,7 @@ export async function POST(request: Request) {
       const createFile = body.createFile === true;
       if (!message) return NextResponse.json({ error: "Enter a message for the AI assistant." }, { status: 400 });
       if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: "GEMINI_API_KEY is not configured." }, { status: 503 });
-      const history = Array.isArray(body.history) ? body.history.slice(-12).map((item: any) => ({
+      const history = Array.isArray(body.history) ? body.history.slice(-8).map((item: any) => ({
         role: item.role === "model" ? "model" : "user",
         parts: [{ text: String(item.text || "").slice(0, 4000) }]
       })) : [];
@@ -141,7 +141,8 @@ export async function POST(request: Request) {
         attachmentText ? "Read and use these uploaded files:\n" + attachmentText : "",
         createFile ? "Return the complete requested document content, ready to save as a Markdown file." : ""
       ].filter(Boolean).join("\n\n");
-      const { result } = await generateWithPracticalGemini(currentPrompt, undefined, systemInstruction);
+      const { result, model } = await generateWithPracticalGemini(currentPrompt, { maxOutputTokens: 1400 }, systemInstruction, { models: ["gemini-3.5-flash-lite", "gemini-3.8-flash"], attempts: 1 });
+      console.info("[teacher-ai] response generated", { model, historyMessages: history.length, attachmentCount: attachments.length });
       const reply = result.response.text();
       const chatId = String(body.chatId || "").slice(0, 100);
       const transcript = [...history, { role: "user", parts: [{ text: message }] }, { role: "model", parts: [{ text: reply }] }].slice(-30);
