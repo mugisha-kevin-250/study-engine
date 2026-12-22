@@ -139,11 +139,6 @@ export default function AdminDashboardPage() {
         const currentAdmin = getAdminSession();
         const currentStudent = getStoredSession();
 
-        if (currentAdmin?.role === "teacher" && String(currentAdmin.email || "").toLowerCase() !== "mugishaaimekevin@gmail.com") {
-          router.replace("/teacher/questions");
-          return;
-        }
-
         if (!currentAdmin || currentAdmin.role !== "teacher") {
           if (isMounted) {
             setStudentSession(currentStudent);
@@ -169,10 +164,11 @@ export default function AdminDashboardPage() {
         } catch { if (isMounted) setGeminiReady(false); }
 
         // Fetch syllabi, trades, and pending approvals count in one-time queries
+        const isPrimaryAdmin = String(currentAdmin?.email || "").toLowerCase() === "mugishaaimekevin@gmail.com";
         const [syllabiRes, tradesRes, profilesRes] = await Promise.allSettled([
           getAllSyllabi(),
           getAllTrades(),
-          getAllUserProfiles(),
+          isPrimaryAdmin ? getAllUserProfiles() : Promise.resolve([]),
         ]);
 
         if (!isMounted) return;
@@ -313,6 +309,8 @@ export default function AdminDashboardPage() {
 
   type AdminTabId = 'syllabi' | 'trades' | 'students' | 'progress' | 'assignments' | 'groups' | 'exams' | 'gradebook' | 'calendar' | 'feedback' | 'internships';
 
+  const isPrimaryAdmin = String(adminUser.email || "").toLowerCase() === "mugishaaimekevin@gmail.com";
+
   const navSections: Array<{
     title: string;
     items: Array<{
@@ -373,15 +371,17 @@ export default function AdminDashboardPage() {
         }
     ];
 
+  const visibleNavSections = isPrimaryAdmin ? navSections : navSections.map(section => ({ ...section, items: section.items.filter(item => item.id !== "trades" && item.id !== "students") })).filter(section => section.items.length > 0);
+
   const activeNavItem =
-    navSections.flatMap((sec) => sec.items).find((item) => item.id === activeTab) ||
+    visibleNavSections.flatMap((sec) => sec.items).find((item) => item.id === activeTab) ||
     navSections[0].items[0];
 
   const renderSidebarContent = (collapsed: boolean, isMobileDrawer: boolean = false) => (
     <nav className="flex flex-col gap-5 py-4 px-3">
-      <Link href="/admin/teachers" className="mx-1 flex items-center gap-3 rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-3 py-3 text-sm font-semibold text-cyan-200 hover:bg-cyan-400/15"><Users className="h-4 w-4 shrink-0" /><span>Teacher Management</span></Link>
+      {isPrimaryAdmin && <Link href="/admin/teachers" className="mx-1 flex items-center gap-3 rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-3 py-3 text-sm font-semibold text-cyan-200 hover:bg-cyan-400/15"><Users className="h-4 w-4 shrink-0" /><span>Teacher Management</span></Link>}
       <Link href="/teacher/questions" className="mx-1 flex items-center gap-3 rounded-xl border border-violet-400/20 bg-violet-400/10 px-3 py-3 text-sm font-semibold text-violet-200 hover:bg-violet-400/15"><Sparkles className="h-4 w-4 shrink-0" /><span>Teacher AI Assistant</span></Link>
-      {navSections.map((section) => (
+      {visibleNavSections.map((section) => (
         <div key={section.title} className="space-y-1">
           {!collapsed && (
             <div className="px-3 pb-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#71717A]">
@@ -490,7 +490,7 @@ export default function AdminDashboardPage() {
               <ShieldCheck className="h-4 w-4" />
             </span>
             <h1 className="text-sm sm:text-base font-extrabold text-white tracking-tight whitespace-nowrap">
-              Teacher Admin
+              {isPrimaryAdmin ? "Teacher Admin" : "Teacher Dashboard"}
             </h1>
             <span className="hidden md:inline text-[#52525B]">/</span>
             <span className="hidden md:inline rounded-full bg-[#141416] border border-[#2E2E34] px-2.5 py-0.5 text-[11px] font-mono font-bold text-[#EAEAE6] truncate">
@@ -504,7 +504,7 @@ export default function AdminDashboardPage() {
           <RestrictionsControl adminUser={adminUser} compact={true} />
 
           <Link
-            href="/admin/practical"
+            href={isPrimaryAdmin ? "/admin/practical" : "/practical"}
             title="Open Practical Examination Workspace"
             className="inline-flex items-center space-x-1.5 rounded-full border border-violet-300/30 bg-violet-400/10 p-2 sm:px-3 sm:py-2 text-xs font-bold text-violet-100 hover:bg-violet-400/20 transition-all shrink-0"
           >
@@ -532,14 +532,14 @@ export default function AdminDashboardPage() {
               <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#EAEAE6]/20 text-[10px] font-mono font-extrabold text-[#EAEAE6] border border-[#EAEAE6]/30">
                 JM
               </span>
-              <span className="hidden md:inline max-w-[110px] truncate">Mugisha Aime Kevin</span>
+              <span className="hidden md:inline max-w-[110px] truncate">{adminUser?.fullName || "Teacher"}</span>
               <ChevronDown className={`h-3.5 w-3.5 text-[#A1A1AA] transition-transform ${accountMenuOpen ? "rotate-180" : ""}`} />
             </button>
 
             {accountMenuOpen && (
               <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-[#2E2E34] bg-[#141416]/95 backdrop-blur-xl p-2 shadow-2xl z-50 space-y-1">
                 <div className="px-3 py-2 border-b border-[#2E2E34]/70">
-                  <p className="text-xs font-extrabold text-white">Mugisha Aime Kevin</p>
+                  <p className="text-xs font-extrabold text-white">{adminUser?.fullName || "Teacher"}</p>
                   <p className="text-[11px] font-mono text-[#A1A1AA] truncate">
                     {adminUser?.email || "Instructor Admin"}
                   </p>
@@ -554,7 +554,7 @@ export default function AdminDashboardPage() {
                   <span>Back to Course Catalog</span>
                 </Link>
 
-                <button
+                {isPrimaryAdmin && <button
                   type="button"
                   onClick={() => {
                     setAccountMenuOpen(false);
@@ -564,9 +564,9 @@ export default function AdminDashboardPage() {
                 >
                   <RefreshCw className="h-3.5 w-3.5 text-[#EAEAE6] shrink-0" />
                   <span>Force Refresh All Accounts</span>
-                </button>
+                </button>}
 
-                <button
+                {isPrimaryAdmin && <button
                   type="button"
                   onClick={() => {
                     setAccountMenuOpen(false);
@@ -576,7 +576,7 @@ export default function AdminDashboardPage() {
                 >
                   <Smartphone className="h-3.5 w-3.5 text-rose-400 shrink-0" />
                   <span>Log Out All Devices</span>
-                </button>
+                </button>}
 
                 <button
                   type="button"
