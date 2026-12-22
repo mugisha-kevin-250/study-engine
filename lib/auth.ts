@@ -412,11 +412,11 @@ export async function logoutStudent(user?: UserProfile | null, isAutoTimeout: bo
 // ----------------------------------------------------
 // STUDENT AUTHENTICATION
 // ----------------------------------------------------
-export async function loginUser(identifier: string, password: string): Promise<{ success: boolean; user?: UserProfile; message?: string }> {
+export async function loginUser(identifier: string, password: string, accountType: "student" | "teacher" = "student"): Promise<{ success: boolean; user?: UserProfile; message?: string }> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 25000);
   try {
-    const response = await fetch("/api/students", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", identifier, password }), cache: "no-store", signal: controller.signal });
+    const response = await fetch("/api/students", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", identifier, password, accountType }), cache: "no-store", signal: controller.signal });
     const result = await response.json();
     if (!response.ok) return { success: false, message: result.error || "Login failed. Please try again." };
     if (!result.user?.uid) return { success: false, message: "The server did not return a valid account session. Please try again." };
