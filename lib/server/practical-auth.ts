@@ -50,24 +50,33 @@ export async function findActiveTeacherRecord(db: any, uid: string, email: strin
 }
 export async function findTeacherForRequest(db: any, user: PracticalUser, request: Request) {
   const session = readSignedCookie(request, "practical_teacher_session");
-  const candidates = [
-    { uid: String(user.uid || ""), email: String(user.email || "") },
-    ...(session?.role === "teacher" ? [{ uid: String(session.uid || ""), email: String(session.email || user.email || "") }] : [])
-  ];
-  for (const candidate of candidates) {
-    const found = await findActiveTeacherRecord(db, candidate.uid, candidate.email);
-    if (found) return found;
+  const sessionUid = String(session?.uid || "");
+  const userUid = String(user.uid || "");
+  const candidateEmails = [
+    String(user.email || ""),
+    String(session?.email || "")
+  ].map(value => value.trim().toLowerCase()).filter(Boolean);
+
+  // Old teacher cookies may contain only a UID. Recover the email from the
+  // corresponding account record before attempting the staff assignment lookup.
+  for (const uid of [...new Set([userUid, sessionUid].filter(Boolean))]) {
+    const byUid = await findActiveTeacherRecord(db, uid, "");
+    if (byUid) return byUid;
+    const account = await db.collection("users").findOne(
+      { uid },
+      { projection: { email: 1, _id: 0 } }
+    );
+    if (account?.email) candidateEmails.push(String(account.email).trim().toLowerCase());
   }
-  // Accommodate older active staff records with mixed-case or padded status values.
-  // Suspended, deleted and pending teachers remain denied.
-  const email = String(session?.email || user.email || "").trim().toLowerCase();
-  if (email) {
+
+  for (const email of [...new Set(candidateEmails)]) {
     const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    return db.collection("staff").findOne({
+    const staff = await db.collection("staff").findOne({
       role: /^teacher$/i,
-      status: /^\s*(active|approved)\s*$/i,
+      status: /^\\s*(active|approved)\\s*$/i,
       email: new RegExp("^" + escaped + "$", "i")
     });
+    if (staff) return staff;
   }
   return null;
 }
