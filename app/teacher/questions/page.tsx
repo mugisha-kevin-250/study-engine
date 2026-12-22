@@ -37,7 +37,7 @@ export default function TeacherQuestionsPage(){
  async function send(){
   const prompt=input.trim();if(!prompt||busy)return;
   
-   const teacherMessage:Message={role:"teacher",text:prompt+(files.length?"\\n\\nAttached: "+files.map(f=>f.name).join(", "):"")};const history=[...messages,teacherMessage];setMessages(history);setInput("");setBusy(true);setError("");
+   const teacherMessage:Message={role:"teacher",text:prompt+(files.length?"\n\nAttached: "+files.map(f=>f.name).join(", "):"")};const history=[...messages,teacherMessage];setMessages(history);setInput("");setBusy(true);setError("");
   try{
    const wantsAssessment=/\b(create|generate|prepare|build|make|draft)\b/i.test(prompt)&&/\b(assessment|exam|quiz|test|questions|question paper)\b/i.test(prompt);
    if(wantsAssessment){
