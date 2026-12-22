@@ -172,8 +172,15 @@ export default function AdminDashboardPage() {
         ]);
 
         if (!isMounted) return;
-        if (syllabiRes.status === "fulfilled") setSyllabi(syllabiRes.value);
-        if (tradesRes.status === "fulfilled") setTrades(tradesRes.value);
+        const teacherAssignments = (currentAdmin as any)?.staffAssignments || {
+          classes: (currentAdmin as any)?.classes || [],
+          tradeIds: (currentAdmin as any)?.tradeIds || [],
+          levels: (currentAdmin as any)?.levels || [],
+        };
+        const assignedTradeIds = [...new Set<string>([...(teacherAssignments.classes || []), ...(teacherAssignments.tradeIds || [])].map((value: unknown) => String(value)))];
+        const assignedLevels = [...new Set<string>((teacherAssignments.levels || []).map((value: unknown) => String(value)))];
+        if (syllabiRes.status === "fulfilled") setSyllabi(isPrimaryAdmin ? syllabiRes.value : syllabiRes.value.filter(item => assignedTradeIds.includes(String((item as any).tradeId)) && (!((item as any).level) || assignedLevels.includes(String((item as any).level)))));
+        if (tradesRes.status === "fulfilled") setTrades(isPrimaryAdmin ? tradesRes.value : tradesRes.value.filter(item => assignedTradeIds.includes(String(item.id))));
         if (profilesRes.status === "fulfilled") {
           setPendingCount(profilesRes.value.filter(u => u.status === 'pending_approval').length);
           setSuspendedCount(profilesRes.value.filter(u => (u.unfocusedCount || 0) >= 10 || (u.status === 'rejected' && !!u.suspensionReason)).length);
