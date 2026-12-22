@@ -81,6 +81,7 @@ export default function PracticalWorkspacePage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [level, setLevel] = useState("Level 4");
   const [software, setSoftware] = useState("Sage 50");
+  const [destination, setDestination] = useState<"examquiz" | "assessment">("examquiz");
   const [instructions, setInstructions] = useState("");
   const [markingInstructions, setMarkingInstructions] = useState("");
   const [rulesText, setRulesText] = useState("Do not use unauthorized help or communication.\nKeep the examination screen visible and screen sharing active.\nSave your work and submit all required files before the deadline.");
@@ -113,7 +114,7 @@ export default function PracticalWorkspacePage() {
   useEffect(() => { refresh().catch(e => setMessage(e.message)); getAllTrades().then(list => setTrades(list as TradeOption[])).catch(() => setTrades([])); }, [refresh]);
 
   const resetForm = () => {
-    setTitle(""); setTrade("Accounting"); setLevel("Level 4"); setSoftware("Sage 50");
+    setTitle(""); setTrade("Accounting"); setLevel("Level 4"); setSoftware("Sage 50"); setDestination("examquiz");
     setInstructions(""); setMarkingInstructions(""); setEditingId(null); setGuide(null);
     setRulesText("Do not use unauthorized help or communication.\nKeep the examination screen visible and screen sharing active.\nSave your work and submit all required files before the deadline.");
     setDeliverables("Final Sage company file\nTrial balance export\nProfit and loss report");
@@ -137,7 +138,7 @@ export default function PracticalWorkspacePage() {
 
   const editExam = (exam: Exam) => {
     setEditingId(exam._id); setTitle(exam.title); setTrade(exam.trade || "Accounting");
-    setLevel(exam.level || "Level 4"); setSoftware(exam.software || "Any");
+    setLevel(exam.level || "Level 4"); setSoftware(exam.software || "Any"); setDestination((exam as any).destination === "assessment" ? "assessment" : "examquiz");
     setInstructions((exam as any).instructions || "");
     setMarkingInstructions((exam as any).markingInstructions || (exam as any).instructions || "");
     setRulesText((exam.rules || []).join("\n"));
@@ -156,7 +157,7 @@ export default function PracticalWorkspacePage() {
       }).filter(row => row.criterion && Number.isFinite(row.points) && row.points > 0);
       if (!rubric.length) throw new Error("Add at least one valid marking criterion.");
       const payload = {
-        title, trade, level, software, instructions, markingInstructions: markingInstructions.trim() || instructions,
+        title, trade, level, software, destination, instructions, markingInstructions: markingInstructions.trim() || instructions,
         rules: rulesText.split("\n").map(x => x.trim()).filter(Boolean),
         requiredDeliverables: deliverables.split("\n").map(x => x.trim()).filter(Boolean),
         rubric, publish: false,
@@ -236,6 +237,7 @@ export default function PracticalWorkspacePage() {
           <div className="space-y-2"><label className="text-sm">Trade<select value={trade} onChange={e=>setTrade(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"><option value="">Select a trade</option>{Array.from(new Set([...trades.map(t=>t.name),trade].filter(Boolean))).map(name=><option key={name} value={name}>{name}</option>)}</select></label><div className="flex gap-2"><input value={newTradeName} onChange={e=>setNewTradeName(e.target.value)} placeholder="Add a new trade" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 p-2 text-sm"/><button type="button" disabled={addingTrade||!newTradeName.trim()} onClick={addTrade} className="inline-flex items-center gap-1 rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-semibold text-cyan-100 disabled:opacity-40"><Briefcase size={14}/>{addingTrade?"Adding…":"Add trade"}</button></div></div>
           <label className="text-sm">TVET level<select value={level} onChange={e=>setLevel(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3">{["Level 1","Level 2","Level 3","Level 4","Level 5"].map(x=><option key={x}>{x}</option>)}</select></label>
           <label className="text-sm">Software / equipment<input value={software} onChange={e=>setSoftware(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/></label>
+          <label className="text-sm">Student portal destination<select value={destination} onChange={e=>setDestination(e.target.value as "examquiz" | "assessment")} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"><option value="examquiz">Exams &amp; Quizzes</option><option value="assessment">Assessments</option></select><span className="mt-1 block text-xs text-slate-400">Published practical tasks appear in the selected student portal section.</span></label>
           <label className="text-sm md:col-span-2">Student task instructions<textarea value={instructions} onChange={e=>setInstructions(e.target.value)} rows={4} placeholder="Describe the practical task and expected workflow…" className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/></label>
           <label className="text-sm md:col-span-2">AI marking instructions<textarea value={markingInstructions} onChange={e=>setMarkingInstructions(e.target.value)} rows={4} placeholder="Explain exactly what Gemini should look for, the required workflow, quality standards, expected results and how each rubric criterion should be judged…" className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/><span className="mt-1 block text-xs text-slate-400">Gemini will use these written instructions together with the rubric and student screen evidence. Physical work that cannot be seen on screen must be verified by the teacher.</span></label>
           <label className="text-sm md:col-span-2">Examination rules (one per line)<textarea value={rulesText} onChange={e=>setRulesText(e.target.value)} rows={4} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/></label>
