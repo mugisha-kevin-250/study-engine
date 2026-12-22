@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 async function access(user: any, db: any, request: Request) {
   const email = String(user.email || "").toLowerCase();
   if (email === "mugishaaimekevin@gmail.com" || user.admin === true || (user.roles || []).includes("admin")) return { admin: true, teacher: null };
-  const teacher = await db.collection("staff").findOne({ uid: user.uid, role: "teacher", status: "active" });
+  const teacher = await db.collection("staff").findOne({ role: "teacher", status: "active", $or: [{ uid: user.uid }, ...(email ? [{ email }] : [])] });
   if (!teacher) throw new Error("TEACHER_ACCESS_REQUIRED");
   return { admin: false, teacher };
 }
@@ -36,6 +36,10 @@ export async function GET(request: Request) {
       return NextResponse.json({ questions: items.map(({ answerKey, practicalTaskIds, practicalTasks, ...item }: any) => ({ ...item, questions: (item.questions || []).map(({ answer, explanation, ...question }: any) => question) })) }, { headers: { "Cache-Control": "no-store" } });
     }
     const { admin, teacher } = await access(user, db, request);
+    if (new URL(request.url).searchParams.get("view") === "chats") {
+      const chats = await db.collection("teacher_ai_chats").find(admin ? { userUid: user.uid } : { userUid: user.uid }).sort({ updatedAt: -1 }).limit(40).toArray();
+      return NextResponse.json({ chats }, { headers: { "Cache-Control": "no-store" } });
+    }
     const filter = admin ? {} : { className: { $in: teacher.classes }, level: { $in: teacher.levels } };
     const questions = await db.collection("teacher_questions").find(filter).sort({ updatedAt: -1 }).limit(200).toArray();
     const questionIds = questions.map((item: any) => item._id);
@@ -61,6 +65,7 @@ export async function POST(request: Request) {
       const classNames = await studentClassNames(student);
       const set = await db.collection("teacher_questions").findOne({ _id: new ObjectId(id), status: "published", className: { $in: classNames }, level: String(student.level || "") });
       if (!set) return NextResponse.json({ error: "Published question set not found for your class." }, { status: 404 });
+      if (set.submissionDeadline && new Date(set.submissionDeadline).getTime() < Date.now()) return NextResponse.json({ error: "The submission deadline for this assessment has passed." }, { status: 403 });
       const answers = body.answers && typeof body.answers === "object" ? body.answers : {};
       await db.collection("teacher_question_submissions").insertOne({ questionSetId: set._id, studentUid: user.uid, studentName: student.fullName || "", answers, submittedAt: new Date(), status: "submitted" });
       return NextResponse.json({ submitted: true });
@@ -83,7 +88,15 @@ export async function POST(request: Request) {
         undefined,
         systemInstruction
       );
-      return NextResponse.json({ reply: result.response.text() });
+      const reply = result.response.text();
+      const chatId = String(body.chatId || "").slice(0, 100);
+      const transcript = [...history, { role: "user", parts: [{ text: message }] }, { role: "model", parts: [{ text: reply }] }].slice(-30);
+      if (chatId) await db.collection("teacher_ai_chats").updateOne(
+        { chatId, userUid: user.uid },
+        { $set: { chatId, userUid: user.uid, title: String(body.title || message).slice(0, 100), messages: transcript, updatedAt: new Date(), className, level }, $setOnInsert: { createdAt: new Date() } },
+        { upsert: true }
+      );
+      return NextResponse.json({ reply, chatId });
     }
     if (action === "generate") {
       const topic = String(body.topic || "").trim();
@@ -156,7 +169,11 @@ export async function POST(request: Request) {
       if (!ids.length || ids.length > 30) return NextResponse.json({ error: "Select valid assessment drafts to publish." }, { status: 400 });
       const existing = await db.collection("teacher_questions").find({ _id: { $in: ids }, ...(admin ? {} : { createdBy: user.uid }) }).toArray();
       if (existing.length !== ids.length || existing.some((item: any) => !permitted(teacher, String(item.className), String(item.level)))) return NextResponse.json({ error: "One or more drafts are not assigned to you or no longer exist." }, { status: 403 });
-      await db.collection("teacher_questions").updateMany({ _id: { $in: ids }, ...(admin ? {} : { createdBy: user.uid }) }, { $set: { status: "published", publishedAt: new Date(), publishedBy: user.uid, updatedAt: new Date() } });
+      const deadlineText = String(body.submissionDeadline || "").trim();
+      const submissionDeadline = deadlineText ? new Date(deadlineText) : null;
+      if (submissionDeadline && (!Number.isFinite(submissionDeadline.getTime()) || submissionDeadline.getTime() <= Date.now())) return NextResponse.json({ error: "Choose a submission deadline in the future." }, { status: 400 });
+      const rules = Array.isArray(body.rules) ? body.rules.map((v: unknown) => String(v).trim()).filter(Boolean).slice(0, 20) : String(body.rules || "").split("\\n").map((v: string) => v.trim()).filter(Boolean).slice(0, 20);
+      await db.collection("teacher_questions").updateMany({ _id: { $in: ids }, ...(admin ? {} : { createdBy: user.uid }) }, { $set: { status: "published", publishedAt: new Date(), publishedBy: user.uid, submissionDeadline, rules, updatedAt: new Date() } });
       const practicalTaskIds = [...new Set(existing.flatMap((item: any) => item.practicalTaskIds || []))].filter((id: string) => ObjectId.isValid(id)).map((id: string) => new ObjectId(id));
       if (practicalTaskIds.length) await db.collection("practical_tasks").updateMany({ _id: { $in: practicalTaskIds } }, { $set: { status: "published", publishedAt: new Date(), publishedBy: user.uid, updatedAt: new Date() } });
       return NextResponse.json({ published: true, count: existing.length });
