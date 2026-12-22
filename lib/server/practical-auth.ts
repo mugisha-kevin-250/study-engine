@@ -100,9 +100,12 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
   }
   const teacherSession = readSignedCookie(request, "practical_teacher_session");
   if (teacherSession?.role === "teacher") {
-    const staff = await (await practicalDb()).collection("staff").findOne({ role: "teacher", status: "active", $or: [{ uid: teacherSession.uid }, ...(teacherSession.email ? [{ email: String(teacherSession.email).trim().toLowerCase() }] : [])] });
-    if (!staff) throw new Error("TEACHER_ACCESS_REQUIRED");
-    return { uid: staff.uid, email: staff.email || teacherSession.email || "", role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
+    const staff = await findActiveTeacherRecord(await practicalDb(), String(teacherSession.uid || ""), String(teacherSession.email || ""));
+    if (!staff) {
+      console.warn("[auth] teacher session has no matching active staff record", { uidPresent: Boolean(teacherSession.uid), emailPresent: Boolean(teacherSession.email) });
+      throw new Error("TEACHER_ACCESS_REQUIRED");
+    }
+    return { uid: String(staff.uid || teacherSession.uid), email: String(staff.email || teacherSession.email || ""), role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
   }
   const session = readSignedCookie(request, "practical_student_session");
   if (!session || session.role !== "student") throw new Error("AUTH_REQUIRED");
