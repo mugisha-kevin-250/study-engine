@@ -210,6 +210,35 @@ export default function ExamManager({ adminUser, syllabi = [], trades = [] }: Ex
   const [detectedFormat, setDetectedFormat] = useState<"plain_text" | "csv" | "json">("plain_text");
   const [copiedAIPrompt, setCopiedAIPrompt] = useState(false);
 
+  const isAssignedTeacher = adminUser?.role === "teacher";
+  const teacherAssignment = (adminUser as any)?.staffAssignments || {
+    classes: (adminUser as any)?.classes || [],
+    tradeIds: (adminUser as any)?.tradeIds || [],
+    levels: (adminUser as any)?.levels || [],
+  };
+  const assignedTradeIds: string[] = [...new Set([...(teacherAssignment.classes || []), ...(teacherAssignment.tradeIds || [])].map((v: unknown) => String(v)))];
+  const assignedLevels: string[] = [...new Set((teacherAssignment.levels || []).map((v: unknown) => String(v)))];
+  const visibleTrades = isAssignedTeacher ? trades.filter(t => assignedTradeIds.includes(String(t.id))) : trades;
+  const visibleSyllabi = isAssignedTeacher ? syllabi.filter(s => assignedTradeIds.includes(String((s as any).tradeId)) && (!assignedLevels.length || assignedLevels.includes(String((s as any).level)))) : syllabi;
+  const isSoftwareDevelopmentAssessment = visibleTrades.some(t => String(t.id) === formTradeId && /software\s*development|\bswd\b/i.test(String(t.name || "")));
+  const visibleExams = isAssignedTeacher ? exams.filter(ex => assignedTradeIds.includes(String(ex.tradeId)) && (assignedLevels.includes(String(ex.level)) || ex.level === "all")) : exams;
+  const visibleAttempts = isAssignedTeacher ? attempts.filter(att => assignedTradeIds.includes(String(att.studentTradeId)) && assignedLevels.includes(String(att.studentLevel))) : attempts;
+
+  useEffect(() => {
+    if (isAssignedTeacher && !visibleTrades.some(t => String(t.id) === formTradeId)) {
+      setFormTradeId(visibleTrades[0]?.id || "");
+    }
+    if (isAssignedTeacher && assignedLevels.length && !assignedLevels.includes(String(formLevel))) {
+      setFormLevel(assignedLevels[0] as any);
+    }
+    if (!isSoftwareDevelopmentAssessment && ["code_completion", "predict_output"].includes(qType)) {
+      setQType("multiple_choice");
+      setQCodeSnippet("");
+      setQCodeBlanksText("");
+      setQCorrectText("");
+    }
+  }, [isAssignedTeacher, formTradeId, formLevel, isSoftwareDevelopmentAssessment, qType, visibleTrades, assignedLevels]);
+
   // Import Source Tab: upload file, paste text, or live sync from Python AMS
   const [importSourceTab, setImportSourceTab] = useState<"upload" | "paste" | "ams_sync">("upload");
 
@@ -390,7 +419,7 @@ export default function ExamManager({ adminUser, syllabi = [], trades = [] }: Ex
   // Sync selected exam attempts whenever attempts update
   useEffect(() => {
     if (selectedExamForSubmissions) {
-      const matching = attempts.filter(a => a.examId === selectedExamForSubmissions.id);
+      const matching = visibleAttempts.filter(a => a.examId === selectedExamForSubmissions.id);
       setExamAttempts(matching);
     }
   }, [attempts, selectedExamForSubmissions?.id]);
@@ -475,9 +504,9 @@ export default function ExamManager({ adminUser, syllabi = [], trades = [] }: Ex
     setEditingExamId(null);
     setFormTitle("");
     setFormDescription("");
-    setFormCourseCode(syllabi.length > 0 ? syllabi[0].courseCode : "");
-    setFormTradeId("all");
-    setFormLevel("all");
+    setFormCourseCode(visibleSyllabi.length > 0 ? visibleSyllabi[0].courseCode : "");
+    setFormTradeId(isAssignedTeacher ? (visibleTrades[0]?.id || "") : "all");
+    setFormLevel(isAssignedTeacher ? ((assignedLevels[0] || "all") as any) : "all");
     setFormType("quiz");
     setFormTimeLimit(20);
     setFormPassPercentage(70);
@@ -727,7 +756,9 @@ export default function ExamManager({ adminUser, syllabi = [], trades = [] }: Ex
 
     setSavingExam(true);
     try {
-      const matchedCourse = syllabi.find(s => s.courseCode === formCourseCode);
+      if (isAssignedTeacher && (!assignedTradeIds.includes(String(formTradeId)) || !assignedLevels.includes(String(formLevel)))) { alert("You can only create assessments for your assigned classes and levels."); return; }
+    if (!isSoftwareDevelopmentAssessment && formQuestions.some(q => ["code_completion", "predict_output"].includes(q.type))) { alert("Software Development coding question types are only available for Software Development assessments."); return; }
+    const matchedCourse = visibleSyllabi.find(s => s.courseCode === formCourseCode);
       const totalPoints = formQuestions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
 
       const existingExam = editingExamId ? exams.find(e => e.id === editingExamId) : undefined;
@@ -1065,7 +1096,7 @@ export default function ExamManager({ adminUser, syllabi = [], trades = [] }: Ex
   };
 
   // Filtered Assessments
-  const filteredExams = exams.filter(ex => {
+  const filteredExams = visibleExams.filter(ex => {
     if (filterType !== "all" && ex.type !== filterType) return false;
     if (filterCourse !== "all" && ex.courseCode !== filterCourse) return false;
     if (filterLevel !== "all" && ex.level !== "all" && ex.level !== filterLevel) return false;
@@ -1079,10 +1110,10 @@ export default function ExamManager({ adminUser, syllabi = [], trades = [] }: Ex
   });
 
   // Calculate stats
-  const totalQuizzes = exams.filter(e => e.type === "quiz").length;
-  const totalExams = exams.filter(e => e.type === "exam").length;
-  const pendingReviewCount = attempts.filter(a => a.status === "submitted").length;
-  const completedAttemptsCount = attempts.filter(a => a.status === "graded").length;
+  const totalQuizzes = visibleExams.filter(e => e.type === "quiz").length;
+  const totalExams = visibleExams.filter(e => e.type === "exam").length;
+  const pendingReviewCount = visibleAttempts.filter(a => a.status === "submitted").length;
+  const completedAttemptsCount = visibleAttempts.filter(a => a.status === "graded").length;
 
   return (
     <div className="space-y-6">
@@ -1317,7 +1348,7 @@ export default function ExamManager({ adminUser, syllabi = [], trades = [] }: Ex
             className="rounded-xl bg-[#141416] border border-[#2E2E34] px-3 py-2 text-xs font-semibold text-[#EAEAE6] focus:border-[#EAEAE6] focus:outline-none"
           >
             <option value="all">All Courses</option>
-            {syllabi.map((s) => (
+            {visibleSyllabi.map((s) => (
               <option key={s.id} value={s.courseCode}>{s.courseCode} - {s.title}</option>
             ))}
           </select>
@@ -1724,10 +1755,8 @@ export default function ExamManager({ adminUser, syllabi = [], trades = [] }: Ex
                           onChange={(e) => setFormLevel(e.target.value as any)}
                           className="w-full rounded-xl border border-[#2E2E34] bg-[#141416] p-2.5 text-xs font-semibold text-white focus:border-[#EAEAE6] focus:outline-none font-mono"
                         >
-                          <option value="all">All Levels</option>
-                          <option value="Level 3">Level 3</option>
-                          <option value="Level 4">Level 4</option>
-                          <option value="Level 5">Level 5</option>
+                          {!isAssignedTeacher && <option value="all">All Levels</option>}
+                          {(isAssignedTeacher ? assignedLevels : ["Level 3", "Level 4", "Level 5"]).map(level => <option key={level} value={level}>{level}</option>)}
                         </select>
                       </div>
 
@@ -1740,8 +1769,8 @@ export default function ExamManager({ adminUser, syllabi = [], trades = [] }: Ex
                           onChange={(e) => setFormTradeId(e.target.value)}
                           className="w-full rounded-xl border border-[#2E2E34] bg-[#141416] p-2.5 text-xs font-semibold text-white focus:border-[#EAEAE6] focus:outline-none"
                         >
-                          <option value="all">All Academic Trades</option>
-                          {trades.map((t) => (
+                          {!isAssignedTeacher && <option value="all">All Academic Trades</option>}
+                          {visibleTrades.map((t) => (
                             <option key={t.id} value={t.id}>{t.name}</option>
                           ))}
                         </select>
@@ -2255,9 +2284,10 @@ export default function ExamManager({ adminUser, syllabi = [], trades = [] }: Ex
                           <option value="true_false">True / False</option>
                           <option value="short_answer">Short Answer / Code Output</option>
                           <option value="essay">Open Essay / Code Solution</option>
-                          <option value="code_completion">💻 Fill-in-the-Code Blanks</option>
-                          <option value="code_ordering">🧩 Scrambled Code Ordering (Parson&apos;s)</option>
-                          <option value="predict_output">⚡ Predict Terminal Output</option>
+                          {isSoftwareDevelopmentAssessment && <>
+                            <option value="code_completion">💻 Fill-in-the-Code Blanks</option>
+                            <option value="predict_output">⚡ Predict Terminal Output</option>
+                          </>}
                         </select>
                       </div>
                     </div>
