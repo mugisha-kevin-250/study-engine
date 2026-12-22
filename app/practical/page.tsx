@@ -86,7 +86,7 @@ export default function PracticalAssessmentPage() {
           }
           const resultsResponse = await fetch("/api/practical?view=student-results", { headers, cache: "no-store" });
           if (resultsResponse.ok) setMyResults((await resultsResponse.json()).sessions || []);
-          setMessage("");
+          if (!requestedTaskId || loadedTasks.some((task: Task) => task._id === requestedTaskId)) setMessage("");
         } else {
           const data = await taskResponse.json().catch(() => ({}));
           setTasks([]);
