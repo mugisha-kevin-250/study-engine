@@ -105,7 +105,8 @@ export async function POST(request: Request) {
     const { admin, teacher } = await access(user, db, request);
     const className = String(body.className || "").trim();
     const level = String(body.level || "").trim();
-    if (!className || !level || !permitted(teacher, className, level)) return NextResponse.json({ error: "This class or level is not assigned to your teacher account." }, { status: 403 });
+    if (action !== "chat" && action !== "save-chat" && (!className || !level || !permitted(teacher, className, level))) return NextResponse.json({ error: "This class or level is not assigned to your teacher account." }, { status: 403 });
+    if (action === "chat" && className && level && !permitted(teacher, className, level)) return NextResponse.json({ error: "This class or level is not assigned to your teacher account." }, { status: 403 });
     if (action === "save-chat") {
       const chatId = String(body.chatId || "").slice(0, 100);
       const messages = Array.isArray(body.messages) ? body.messages.slice(-30).map((item: any) => ({ role: item.role === "ai" ? "model" : "user", parts: [{ text: String(item.text || "").slice(0, 4000) }] })) : [];
@@ -130,7 +131,7 @@ export async function POST(request: Request) {
       })) : [];
       const systemInstruction = "You are SkillTrack Rwanda teaching assistant for Rwanda TVET teachers. Help with lessons, explanations, fair assessments, uploaded files and teaching documents. Be accurate and aligned to the class and level. Give answers and marking guidance for exam questions. Never claim you published anything or expose student personal data. When asked for a file, template, report, letter or lesson plan, produce complete clean Markdown content ready to download.";
       const { result } = await generateWithPracticalGemini(
-        [...history, { role: "user", parts: [{ text: "Class: " + className + "; level: " + level + ". Teacher/admin request: " + message + (attachmentText ? "\n\nRead and use these uploaded files:\n" + attachmentText : "") + (createFile ? "\nReturn the complete requested document content, ready to save as a Markdown file." : "") }] }],
+        [...history, { role: "user", parts: [{ text: "Class: " + (className || "General teacher support") + "; level: " + (level || "Not specified") + ". Teacher/admin request: " + message + (attachmentText ? "\n\nRead and use these uploaded files:\n" + attachmentText : "") + (createFile ? "\nReturn the complete requested document content, ready to save as a Markdown file." : "") }] }],
         undefined,
         systemInstruction
       );
