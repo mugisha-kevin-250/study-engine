@@ -6,7 +6,7 @@ import { getStoredSession } from "@/lib/auth";
 import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
 
 type TradeOption = { id: string; name: string };
-type Task = { _id: string; durationMinutes?: number; title: string; trade: string; level: string; software: string; instructions: string; markingInstructions?: string; status?: string; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
+type Task = { _id: string; destination?: "examquiz" | "assessment"; durationMinutes?: number; title: string; trade: string; level: string; software: string; instructions: string; markingInstructions?: string; status?: string; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
 type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[]; teacherFeedback?: string; gradingError?: string };
 
 async function requestHeaders(json = true) {
@@ -76,7 +76,14 @@ export default function PracticalAssessmentPage() {
         setTeacher(false);
         if (taskResponse.ok) {
           const data = await taskResponse.json();
-          setTasks(Array.isArray(data.tasks) ? data.tasks : []);
+          const loadedTasks = Array.isArray(data.tasks) ? data.tasks : [];
+          setTasks(loadedTasks);
+          const requestedTaskId = new URLSearchParams(window.location.search).get("taskId");
+          if (requestedTaskId) {
+            const requestedTask = loadedTasks.find((task: Task) => task._id === requestedTaskId);
+            if (requestedTask) setSelectedTask(requestedTask);
+            else setMessage("That practical task is not published for your account, trade or level.");
+          }
           const resultsResponse = await fetch("/api/practical?view=student-results", { headers, cache: "no-store" });
           if (resultsResponse.ok) setMyResults((await resultsResponse.json()).sessions || []);
           setMessage("");
