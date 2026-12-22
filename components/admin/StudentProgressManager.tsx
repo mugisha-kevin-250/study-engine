@@ -101,8 +101,8 @@ export default function StudentProgressManager() {
     tradeIds: (currentTeacherSession as any)?.tradeIds || [],
     levels: (currentTeacherSession as any)?.levels || [],
   };
-  const assignedTradeIds: string[] = [...new Set([...(teacherAssignments.classes || []), ...(teacherAssignments.tradeIds || [])].map((v: unknown) => String(v)))];
-  const assignedLevels: string[] = [...new Set((teacherAssignments.levels || []).map((v: unknown) => String(v)))];
+  const assignedTradeIds: string[] = Array.from(new Set<string>([...(teacherAssignments.classes || []), ...(teacherAssignments.tradeIds || [])].map((v: unknown) => String(v))));
+  const assignedLevels: string[] = Array.from(new Set<string>((teacherAssignments.levels || []).map((v: unknown) => String(v))));
   const belongsToTeacher = (item: any) => assignedTradeIds.includes(String(item.tradeId || item.studentTradeId || "")) && assignedLevels.includes(String(item.level || item.studentLevel || ""));
 
   // Attention Tab Filters
