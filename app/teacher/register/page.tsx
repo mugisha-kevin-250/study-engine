@@ -389,7 +389,7 @@ export default function TeacherRegisterPage() {
 
             <div className="pt-2 text-center text-xs text-[#A1A1AA]">
               Already have a teacher account?{" "}
-              <Link href="/auth/login" prefetch={false} className="font-bold text-[#EAEAE6] hover:underline">
+              <Link href="/teacher/login" prefetch={false} className="font-bold text-[#EAEAE6] hover:underline">
                 Teacher Log In
               </Link>
             </div>
