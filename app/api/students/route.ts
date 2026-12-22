@@ -231,7 +231,7 @@ export async function POST(request: Request) {
       if (!staff && account.status === "pending_approval") return NextResponse.json({ error: "Your registration is pending approval by your teacher." }, { status: 403 });
       if (account.status === "rejected" || account.status === "deleted") return NextResponse.json({ error: account.suspensionReason || "Your account is not active. Contact your teacher." }, { status: 403 });
       if (!String(account.passwordHash || "").startsWith("scrypt$")) await collection.updateOne({ uid: account.uid }, { $set: { passwordHash: hashPassword(password) } });
-      const response = NextResponse.json({ success: true, user: staff ? { ...publicStudent(account), role: "teacher" } : publicStudent(account), teacher: Boolean(staff) });
+      const response = NextResponse.json({ success: true, user: staff ? { ...publicStudent(account), role: "teacher", classes: staff.classes || staff.tradeIds || [], tradeIds: staff.tradeIds || staff.classes || [], levels: staff.levels || [], staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || staff.classes || [], levels: staff.levels || [] } } : publicStudent(account), teacher: Boolean(staff) });
       if (staff) response.headers.append("Set-Cookie", teacherCookie(String(staff.uid || account.uid), String(staff.email || account.email || "").trim().toLowerCase()));
       else response.headers.append("Set-Cookie", studentCookie(account.uid, account.email || ""));
       return response;
