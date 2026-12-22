@@ -46,6 +46,7 @@ import DisciplinaryLockdown from "@/components/common/DisciplinaryLockdown";
 import StudentAssignmentsView from "@/components/student/StudentAssignmentsView";
 import StudentGroupsView from "@/components/student/StudentGroupsView";
 import StudentExamsView from "@/components/student/StudentExamsView";
+import StudentPracticalTasks from "@/components/student/StudentPracticalTasks";
 import StudentAcademicStanding from "@/components/student/StudentAcademicStanding";
 import StudentFeedbackView from "@/components/student/StudentFeedbackView";
 import StudentInternshipView from "@/components/student/StudentInternshipView";
@@ -827,6 +828,7 @@ export default function CatalogPage() {
             {currentUser && studentPortalTab === "assignments" ? (
               <div className="rounded-2xl bg-[#141416] text-[#EAEAE6] p-4 sm:p-6 border border-[#2E2E34]">
                 <StudentAssignmentsView currentUser={currentUser} syllabi={syllabi} />
+                <StudentPracticalTasks destination="assessment" />
               </div>
             ) : currentUser && studentPortalTab === "groups" ? (
               <div className="rounded-2xl bg-[#141416] text-[#EAEAE6] p-4 sm:p-6 border border-[#2E2E34]">
@@ -839,6 +841,7 @@ export default function CatalogPage() {
             ) : currentUser && studentPortalTab === "exams" ? (
               <div className="rounded-2xl bg-[#141416] text-[#EAEAE6] p-4 sm:p-6 border border-[#2E2E34]">
                 <StudentExamsView currentUser={currentUser} syllabi={syllabi} />
+                <StudentPracticalTasks destination="examquiz" />
               </div>
             ) : currentUser && studentPortalTab === "internship" ? (
               <div className="rounded-2xl bg-[#141416] text-[#EAEAE6] p-4 sm:p-6 border border-[#2E2E34]">
