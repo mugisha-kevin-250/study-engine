@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AuthLoadingOverlay from "@/components/common/AuthLoadingOverlay";
+import { saveAdminSession } from "@/lib/auth";
 
 export default function TeacherLoginPage() {
   const router = useRouter();
@@ -20,7 +21,8 @@ export default function TeacherLoginPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Sign in failed.");
       if (!data.teacher) throw new Error("This SkillTrack account has not been assigned an active teacher role. Contact the administrator.");
-      navigating = true; router.replace("/teacher");
+      saveAdminSession({ ...data.user, role: "teacher", status: "approved", sessionIssuedAt: Date.now(), sessionExpiresAt: Date.now() + 8 * 60 * 60 * 1000 });
+      navigating = true; router.replace("/admin");
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to sign in."); }
     finally { if (!navigating) setBusy(false); }
   }
