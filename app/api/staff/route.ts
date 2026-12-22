@@ -37,7 +37,7 @@ export async function GET(request: Request) {
       const enrichedTeachers = teachers.map((item: any) => ({ ...item, classNames: (item.classes || []).map((id: string) => names.get(id) || id) }));
       return NextResponse.json({ teachers: enrichedTeachers, pendingApplications, classOptions, levelOptions });
     }
-    const teacher = await db.collection("staff").findOne({ uid: user.uid, role: "teacher", status: "active" });
+    const teacher = await db.collection("staff").findOne({ role: "teacher", status: "active", $or: [{ uid: user.uid }, ...(user.email ? [{ email: String(user.email).trim().toLowerCase() }] : [])] });
     if (!teacher) return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
     const { classOptions } = await catalogue(db);
     const allowed = new Set([...(teacher.classes || []), ...(teacher.tradeIds || [])]);
