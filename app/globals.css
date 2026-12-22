@@ -477,7 +477,7 @@ code, pre, .font-mono {
    SkillTrack Rwanda: white / royal blue / black, with original charcoal dark.
    ========================================================================== */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --st-page:#f5f7fb; --st-panel:#fff; --st-panel-muted:#f8faff;
   --st-line:#e1e7f0; --st-ink:#101828; --st-copy:#344054; --st-muted:#667085;
   --st-blue:#2457c5; --st-blue-hover:#1947a8; --st-blue-soft:#eaf1ff;
@@ -554,3 +554,36 @@ html.dark .st-theme-toggle:hover{background:#27272d;border-color:#777783}
 @keyframes st-loader-spin{to{transform:rotate(360deg)}}
 @keyframes st-loader-progress{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
 @media(prefers-reduced-motion:reduce){.st-loader-spinner,.st-navigation-loader-track span{animation:none}.st-navigation-loader-track span{width:100%}}
+
+
+/* Permanent dark interface: no user-facing light theme. */
+:root {
+  color-scheme: dark !important;
+  --background: #141416;
+  --foreground: #eaeae6;
+}
+html, body {
+  background: #141416 !important;
+  color: #eaeae6;
+  color-scheme: dark !important;
+}
+input, select, textarea, option {
+  color-scheme: dark !important;
+}
+.bg-white, [class~="bg-white"] {
+  background-color: #1c1c1f !important;
+  color: #eaeae6 !important;
+}
+.bg-gray-50, .bg-gray-100, .bg-slate-50, .bg-slate-100 {
+  background-color: #202025 !important;
+  color: #eaeae6 !important;
+}
+.text-black, .text-gray-900, .text-slate-900 {
+  color: #f4f4f5 !important;
+}
+.border-gray-100, .border-gray-200, .border-gray-300, .border-slate-200 {
+  border-color: #34343a !important;
+}
+input::placeholder, textarea::placeholder {
+  color: #8b8b96 !important;
+}
