@@ -94,6 +94,17 @@ export default function StudentProgressManager() {
   });
   const [refreshing, setRefreshing] = useState(false);
 
+  const currentTeacherSession = typeof window !== "undefined" ? getAdminSession() : null;
+  const isAssignedTeacher = currentTeacherSession?.role === "teacher";
+  const teacherAssignments = (currentTeacherSession as any)?.staffAssignments || {
+    classes: (currentTeacherSession as any)?.classes || [],
+    tradeIds: (currentTeacherSession as any)?.tradeIds || [],
+    levels: (currentTeacherSession as any)?.levels || [],
+  };
+  const assignedTradeIds: string[] = [...new Set([...(teacherAssignments.classes || []), ...(teacherAssignments.tradeIds || [])].map((v: unknown) => String(v)))];
+  const assignedLevels: string[] = [...new Set((teacherAssignments.levels || []).map((v: unknown) => String(v)))];
+  const belongsToTeacher = (item: any) => assignedTradeIds.includes(String(item.tradeId || item.studentTradeId || "")) && assignedLevels.includes(String(item.level || item.studentLevel || ""));
+
   // Attention Tab Filters
   const [search, setSearch] = useState("");
   const [selectedTrade, setSelectedTrade] = useState<string>("all");
@@ -153,10 +164,15 @@ export default function StudentProgressManager() {
       const results: any = await Promise.race([fetchPromise, timeoutPromise]);
       if (results) {
         const [summaries, allTrades, livePresences, allSyllabi] = results;
-        if (summaries) setStudents(summaries);
-        if (allTrades) setTrades(allTrades);
-        if (livePresences) setPresences(livePresences);
-        if (allSyllabi) setSyllabi(allSyllabi);
+        if (summaries) setStudents(isAssignedTeacher ? summaries.filter(belongsToTeacher) : summaries);
+        if (allTrades) setTrades(isAssignedTeacher ? allTrades.filter(t => assignedTradeIds.includes(String(t.id))) : allTrades);
+        if (livePresences) {
+          if (isAssignedTeacher) {
+            const allowedUids = new Set((summaries || []).filter(belongsToTeacher).map((student: any) => student.userId));
+            setPresences(Object.fromEntries(Object.entries(livePresences).filter(([uid]) => allowedUids.has(uid))));
+          } else setPresences(livePresences);
+        }
+        if (allSyllabi) setSyllabi(isAssignedTeacher ? allSyllabi.filter((item: any) => assignedTradeIds.includes(String(item.tradeId)) && (!item.level || assignedLevels.includes(String(item.level)))) : allSyllabi);
       }
     } catch (err) {
       console.warn("loadData encountered an issue, staying on current/local data:", err);
@@ -556,6 +572,7 @@ export default function StudentProgressManager() {
     if (!ok) return;
 
     setClearingTime(true);
+    if (isAssignedTeacher) { setSuccessNotice("Teachers cannot clear school-wide learning records."); return; }
     await clearAllStudentTopicTimeRecords();
     setTimeRecords([]);
     setSuccessNotice("All topic time tracking records have been cleared. Platform is fresh at 0 minutes.");
@@ -622,7 +639,7 @@ export default function StudentProgressManager() {
       </div>
 
       {/* Focus Restrictions & Group Work Quick Switcher */}
-      <RestrictionsControl />
+      {!isAssignedTeacher && <RestrictionsControl />}
 
       {successNotice && (
         <div className="rounded-xl border border-[#10B981]/30 bg-[#10B981]/15 p-4 text-xs font-semibold text-[#10B981] flex items-center space-x-2">
