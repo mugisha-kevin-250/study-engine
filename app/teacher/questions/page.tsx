@@ -37,7 +37,7 @@ export default function TeacherQuestionsPage(){
  async function send(){
   const prompt=input.trim();if(!prompt||busy)return;
   
-  const teacherMessage:Message={role:"teacher",text:prompt+(files.length?"\\n\\nAttached: "+files.map(f=>f.name).join(", "):"")};const history=[...messages,teacherMessage];setMessages(history);setInput("");setBusy(true);setError("");
+  const teacherMessage:Message={role:"teacher",text:prompt+(files.length?"\n\nAttached: +files.map(f=>f.name).join(", "):"")};const history=[...messages,teacherMessage];setMessages(history);setInput("");setBusy(true);setError("");
   try{
    const wantsAssessment=/\b(create|generate|prepare|build|make|draft)\b/i.test(prompt)&&/\b(assessment|exam|quiz|test|questions|question paper)\b/i.test(prompt);
    if(wantsAssessment){
@@ -56,7 +56,7 @@ export default function TeacherQuestionsPage(){
      const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");reader.onerror=()=>reject(new Error("Could not read "+file.name));reader.readAsDataURL(file);});
      return {name:file.name,base64:data};
     }));
-    const createFile=/\\b(create|make|prepare|generate|write)\\b/i.test(prompt)&&/\\b(file|document|template|report|letter|lesson plan|worksheet)\\b/i.test(prompt);
+    const createFile=/\b(create|make|prepare|generate|write)\b/i.test(prompt)&&/\b(file|document|template|report|letter|lesson plan|worksheet)\b/i.test(prompt);
     const r=await fetch("/api/teacher-questions",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"chat",chatId,className,level,message:prompt,title:prompt.slice(0,80),history:messages.map(m=>({role:m.role==="ai"?"model":"user",text:m.text})),attachments,createFile,fileName:prompt.slice(0,50)})});
     const d=await r.json();if(!r.ok)throw new Error(d.error||"AI chat failed");
     const next=[...history,{role:"ai" as const,text:d.reply||"I'm here to help. What would you like to work on?",artifact:d.artifact||undefined}];setMessages(next);setFiles([]);await persistChat(next);
