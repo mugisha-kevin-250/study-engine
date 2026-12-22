@@ -28,11 +28,14 @@ export async function GET(request: Request) {
     const user = await requirePracticalUser(request);
     const db = await practicalDb();
     if (admin(user)) {
-      const teachers = await db.collection("staff").find({ role: "teacher", status: { $ne: "deleted" } }).sort({ createdAt: -1 }).limit(500).toArray();
+      const [teachers, pendingApplications] = await Promise.all([
+        db.collection("staff").find({ role: "teacher", status: { $ne: "deleted" } }).sort({ createdAt: -1 }).limit(500).toArray(),
+        db.collection("users").find({ role: "teacher", status: "pending_approval" }, { projection: { _id: 0, passwordHash: 0, recoveryCode: 0, recoveryCodeExpiresAt: 0 } }).sort({ createdAt: -1 }).limit(500).toArray(),
+      ]);
       const { classOptions, levelOptions } = await catalogue(db);
       const names = new Map(classOptions.map((trade: any) => [String(trade.id), trade.name]));
       const enrichedTeachers = teachers.map((item: any) => ({ ...item, classNames: (item.classes || []).map((id: string) => names.get(id) || id) }));
-      return NextResponse.json({ teachers: enrichedTeachers, classOptions, levelOptions });
+      return NextResponse.json({ teachers: enrichedTeachers, pendingApplications, classOptions, levelOptions });
     }
     const teacher = await db.collection("staff").findOne({ uid: user.uid, role: "teacher", status: "active" });
     if (!teacher) return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
