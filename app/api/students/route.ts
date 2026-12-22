@@ -188,9 +188,12 @@ export async function POST(request: Request) {
     if (action === "login") {
       const identifier = String(body.identifier || "").trim().toLowerCase();
       const password = String(body.password || "");
+      const accountType = body.accountType === "teacher" ? "teacher" : "student";
       const account = await collection.findOne({ $or: [{ username: identifier }, { email: identifier }] });
       if (!account || !verifyPassword(password, account.passwordHash || "")) return NextResponse.json({ error: "Incorrect username/email or password." }, { status: 401 });
       const staff = await (await practicalDb()).collection("staff").findOne({ uid: account.uid, email: String(account.email || "").toLowerCase(), role: "teacher", status: "active" });
+      if (accountType === "teacher" && account.role !== "teacher") return NextResponse.json({ error: "This is a student account. Please use Student Login." }, { status: 403 });
+      if (accountType === "student" && account.role === "teacher") return NextResponse.json({ error: "This is a teacher account. Please use Teacher Login." }, { status: 403 });
       if (account.role === "teacher" && account.status === "pending_approval") return NextResponse.json({ error: "Your teacher registration is awaiting administrator approval." }, { status: 403 });
       if (!staff && account.status === "pending_approval") return NextResponse.json({ error: "Your registration is pending approval by your teacher." }, { status: 403 });
       if (account.status === "rejected" || account.status === "deleted") return NextResponse.json({ error: account.suspensionReason || "Your account is not active. Contact your teacher." }, { status: 403 });
