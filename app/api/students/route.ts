@@ -46,6 +46,22 @@ function publicStudent(student: Student) {
   const { passwordHash, recoveryCode, recoveryCodeExpiresAt, ...safe } = student;
   return safe;
 }
+
+async function teacherStudentScope(user: any, db: any) {
+  if (isPrimaryAdmin(user)) return { role: "student" };
+  const assignments = user.staffAssignments || {};
+  const assignedIds = [...new Set([...(assignments.classes || []), ...(assignments.tradeIds || [])].map((v: unknown) => String(v).trim()).filter(Boolean))];
+  const assignedLevels = [...new Set((assignments.levels || []).map((v: unknown) => String(v).trim()).filter(Boolean))];
+  if (!assignedIds.length || !assignedLevels.length) return { uid: "__no_assigned_students__", role: "student" };
+  const trades = await db.collection("academic_trades").find({ id: { $in: assignedIds } }, { projection: { _id: 0, id: 1, name: 1 } }).toArray();
+  const allowedTradeValues = [...new Set([...assignedIds, ...trades.map((t: any) => String(t.name || "").trim()).filter(Boolean)])];
+  return { role: "student", tradeId: { $in: allowedTradeValues }, level: { $in: assignedLevels } };
+}
+
+async function assignedStudentFilter(user: any, db: any, uid: string) {
+  const scope = await teacherStudentScope(user, db);
+  return { ...scope, uid };
+}
 function errorResponse(error: unknown) {
   const message = error instanceof Error ? error.message : "Unexpected server error";
   const status = message === "AUTH_REQUIRED" ? 401 : message === "TEACHER_REQUIRED" ? 403 :
@@ -73,10 +89,8 @@ export async function GET(request: Request) {
       const student = await collection.findOne({ uid: user.uid, role: "student", status: { $ne: "deleted" } });
       return NextResponse.json({ user: student ? publicStudent(student) : null }, { headers: { "Cache-Control": "no-store" } });
     }
-    const assignments = (user as any).staffAssignments;
-    const staffFilter: any = isPrimaryAdmin(user)
-      ? { role: "student", status: { $ne: "deleted" } }
-      : { role: "student", status: { $ne: "deleted" }, tradeId: { $in: [...(assignments?.classes || []), ...(assignments?.tradeIds || [])] }, level: { $in: assignments?.levels || [] } };
+    const staffFilter: any = await teacherStudentScope(user, await practicalDb());
+    staffFilter.status = { $ne: "deleted" };
     const users = await collection.find(staffFilter)
       .sort({ createdAt: -1 }).limit(2000).toArray();
     const requestedUid = new URL(request.url).searchParams.get("uid");
@@ -129,8 +143,8 @@ export async function POST(request: Request) {
       if (!isTeacher(user, request)) throw new Error("TEACHER_REQUIRED");
       const uid = String(body.uid || "").trim();
       if (!uid) return NextResponse.json({ error: "Student ID is required." }, { status: 400 });
-      const assignments = (user as any).staffAssignments;
-      const targetFilter: any = isPrimaryAdmin(user) ? { uid, role: "student" } : { uid, role: "student", tradeId: { $in: [...(assignments?.classes || []), ...(assignments?.tradeIds || [])] }, level: { $in: assignments?.levels || [] } };
+      const database = await practicalDb();
+      const targetFilter: any = await assignedStudentFilter(user, database, uid);
       if (action === "clear-reset") {
         const result = await collection.updateOne(targetFilter, { $unset: { recoveryCode: "", recoveryCodeExpiresAt: "", resetRequestedAt: "" }, $set: { resetRequested: false } });
         if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
@@ -279,7 +293,9 @@ export async function PATCH(request: Request) {
     if (status === "approved") { update.unfocusedCount = 0; update.suspensionReason = ""; }
     if (body.unfocusedCount !== undefined) update.unfocusedCount = Math.max(0, Number(body.unfocusedCount) || 0);
     if (body.suspensionReason !== undefined) update.suspensionReason = String(body.suspensionReason);
-    const result = await (await practicalDb()).collection<Student>("users").updateOne({ uid, role: "student" }, { $set: update });
+    const database = await practicalDb();
+    const targetFilter = await assignedStudentFilter(user, database, uid);
+    const result = await database.collection<Student>("users").updateOne(targetFilter, { $set: update });
     if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
     return NextResponse.json({ success: true });
   } catch (error) { return errorResponse(error); }
@@ -293,8 +309,10 @@ export async function DELETE(request: Request) {
     const body = await request.json();
     const uid = String(body.uid || "").trim();
     if (!uid) return NextResponse.json({ error: "Student ID is required." }, { status: 400 });
-    const result = await (await practicalDb()).collection<Student>("users").updateOne(
-      { uid, role: "student" },
+    const database = await practicalDb();
+    const targetFilter = await assignedStudentFilter(user, database, uid);
+    const result = await database.collection<Student>("users").updateOne(
+      targetFilter,
       { $set: { status: "deleted", deletedAt: new Date().toISOString() } }
     );
     if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
