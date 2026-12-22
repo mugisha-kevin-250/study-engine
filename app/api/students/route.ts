@@ -59,8 +59,13 @@ export async function GET(request: Request) {
     const user = await requirePracticalUser(request);
     const collection = (await practicalDb()).collection<Student>("users");
     if (isPrimaryAdmin(user)) {
-      const pendingTeachers = await collection.find({ role: "teacher", status: "pending_approval" }, { projection: { passwordHash: 0, recoveryCode: 0, recoveryCodeExpiresAt: 0, _id: 0 } }).sort({ createdAt: -1 }).limit(500).toArray();
-      return NextResponse.json({ pendingTeachers }, { headers: { "Cache-Control": "no-store" } });
+      const [pendingTeachers, users] = await Promise.all([
+        collection.find({ role: "teacher", status: "pending_approval" }, { projection: { passwordHash: 0, recoveryCode: 0, recoveryCodeExpiresAt: 0, _id: 0 } }).sort({ createdAt: -1 }).limit(500).toArray(),
+        // Include every non-deleted student status, especially rejected/suspended
+        // accounts, so the administrator can review and restore them.
+        collection.find({ role: "student", status: { $ne: "deleted" } }, { projection: { passwordHash: 0, recoveryCode: 0, recoveryCodeExpiresAt: 0, _id: 0 } }).sort({ createdAt: -1 }).limit(2000).toArray(),
+      ]);
+      return NextResponse.json({ users: users.map(publicStudent), pendingTeachers }, { headers: { "Cache-Control": "no-store" } });
     }
     if (!isTeacher(user, request)) {
       const uid = new URL(request.url).searchParams.get("uid") || user.uid;
@@ -208,7 +213,15 @@ export async function POST(request: Request) {
       const accountType = body.accountType === "teacher" ? "teacher" : "student";
       const account = await collection.findOne({ $or: [{ username: identifier }, { email: identifier }] });
       if (!account || !verifyPassword(password, account.passwordHash || "")) return NextResponse.json({ error: "Incorrect username/email or password." }, { status: 401 });
-      const staff = await (await practicalDb()).collection("staff").findOne({ email: String(account.email || "").trim().toLowerCase(), role: "teacher", status: "active" });
+      const staff = account.role === "teacher"
+        ? await (await practicalDb()).collection("staff").findOne({
+            role: "teacher", status: "active",
+            $or: [
+              { uid: String(account.uid || "") },
+              ...(account.email ? [{ email: String(account.email).trim().toLowerCase() }] : [])
+            ]
+          })
+        : null;
       if (accountType === "teacher" && account.role !== "teacher") return NextResponse.json({ error: "This is a student account. Please use Student Login." }, { status: 403 });
       if (accountType === "student" && account.role === "teacher") return NextResponse.json({ error: "This is a teacher account. Please use Teacher Login." }, { status: 403 });
       if (account.role === "teacher" && account.status === "pending_approval") return NextResponse.json({ error: "Your teacher registration is awaiting administrator approval." }, { status: 403 });
@@ -248,7 +261,11 @@ export async function PATCH(request: Request) {
       const { classOptions, levelOptions } = await catalogue(database);
       if (!classOptions.some((item: any) => String(item.id) === tradeId) || !levelOptions.includes(level)) return NextResponse.json({ error: "The applicant's selected trade or level is no longer available. Update the school catalogue first." }, { status: 400 });
       const email = String(applicant.email || "").trim().toLowerCase();
-      await database.collection("staff").updateOne({ uid, role: "teacher" }, { $set: { uid, email, fullName: applicant.fullName, role: "teacher", classes: [tradeId], tradeIds: [tradeId], levels: [level], status: "active", updatedAt: new Date(), updatedBy: user.uid }, $setOnInsert: { createdAt: new Date(), createdBy: user.uid } }, { upsert: true });
+      await database.collection("staff").updateOne(
+        { role: "teacher", $or: [{ uid }, { email }] },
+        { $set: { uid, email, fullName: applicant.fullName, role: "teacher", classes: [tradeId], tradeIds: [tradeId], levels: [level], status: "active", updatedAt: new Date(), updatedBy: user.uid }, $setOnInsert: { createdAt: new Date(), createdBy: user.uid } },
+        { upsert: true }
+      );
       await database.collection("users").updateOne({ uid, role: "teacher" }, { $set: { status: "active", approvedAt: new Date().toISOString(), approvedBy: user.uid, updatedAt: new Date().toISOString() } });
       return NextResponse.json({ success: true, decision });
     }
