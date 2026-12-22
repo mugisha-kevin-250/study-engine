@@ -213,7 +213,10 @@ export async function POST(request: Request) {
       const accountType = body.accountType === "teacher" ? "teacher" : "student";
       const account = await collection.findOne({ $or: [{ username: identifier }, { email: identifier }] });
       if (!account || !verifyPassword(password, account.passwordHash || "")) return NextResponse.json({ error: "Incorrect username/email or password." }, { status: 401 });
-      const staff = account.role === "teacher"
+      // An administrator can assign an existing SkillTrack account as a teacher
+      // in the staff collection without changing the original users.role field.
+      // Resolve the active staff assignment by email as well as UID for teacher login.
+      const staff = accountType === "teacher"
         ? await (await practicalDb()).collection("staff").findOne({
             role: "teacher", status: "active",
             $or: [
@@ -222,8 +225,8 @@ export async function POST(request: Request) {
             ]
           })
         : null;
-      if (accountType === "teacher" && account.role !== "teacher") return NextResponse.json({ error: "This is a student account. Please use Student Login." }, { status: 403 });
-      if (accountType === "student" && account.role === "teacher") return NextResponse.json({ error: "This is a teacher account. Please use Teacher Login." }, { status: 403 });
+      if (accountType === "teacher" && !staff) return NextResponse.json({ error: "No active teacher assignment was found for this email. Ask the administrator to check Admin → Teachers." }, { status: 403 });
+      if (accountType === "student" && (account.role === "teacher" || await (await practicalDb()).collection("staff").findOne({ role: "teacher", status: "active", email: String(account.email || "").trim().toLowerCase() }))) return NextResponse.json({ error: "This account is assigned as a teacher. Please use Teacher Login." }, { status: 403 });
       if (account.role === "teacher" && account.status === "pending_approval") return NextResponse.json({ error: "Your teacher registration is awaiting administrator approval." }, { status: 403 });
       if (!staff && account.status === "pending_approval") return NextResponse.json({ error: "Your registration is pending approval by your teacher." }, { status: 403 });
       if (account.status === "rejected" || account.status === "deleted") return NextResponse.json({ error: account.suspensionReason || "Your account is not active. Contact your teacher." }, { status: 403 });
