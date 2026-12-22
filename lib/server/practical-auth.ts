@@ -41,7 +41,7 @@ function readSignedCookie(request: Request, name: string): { uid: string; email?
 }
 export async function findActiveTeacherRecord(db: any, uid: string, email: string) {
   const normalizedEmail = String(email || "").trim().toLowerCase();
-  const emailPattern = normalizedEmail ? new RegExp("^" + normalizedEmail.replace(/\./g, "\\\\.") + "$", "i") : null;
+  const emailPattern = normalizedEmail ? new RegExp("^" + normalizedEmail.replace(/\./g, "\\.") + "$", "i") : null;
   const alternatives: any[] = [];
   if (uid) alternatives.push({ uid });
   if (emailPattern) alternatives.push({ email: emailPattern });
