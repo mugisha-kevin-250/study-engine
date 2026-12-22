@@ -216,8 +216,8 @@ export default function ExamManager({ adminUser, syllabi = [], trades = [] }: Ex
     tradeIds: (adminUser as any)?.tradeIds || [],
     levels: (adminUser as any)?.levels || [],
   };
-  const assignedTradeIds: string[] = [...new Set([...(teacherAssignment.classes || []), ...(teacherAssignment.tradeIds || [])].map((v: unknown) => String(v)))];
-  const assignedLevels: string[] = [...new Set((teacherAssignment.levels || []).map((v: unknown) => String(v)))];
+  const assignedTradeIds: string[] = Array.from(new Set<string>([...(teacherAssignment.classes || []), ...(teacherAssignment.tradeIds || [])].map((v: unknown) => String(v))));
+  const assignedLevels: string[] = Array.from(new Set<string>((teacherAssignment.levels || []).map((v: unknown) => String(v))));
   const visibleTrades = isAssignedTeacher ? trades.filter(t => assignedTradeIds.includes(String(t.id))) : trades;
   const visibleSyllabi = isAssignedTeacher ? syllabi.filter(s => assignedTradeIds.includes(String((s as any).tradeId)) && (!assignedLevels.length || assignedLevels.includes(String((s as any).level)))) : syllabi;
   const isSoftwareDevelopmentAssessment = visibleTrades.some(t => String(t.id) === formTradeId && /software\s*development|\bswd\b/i.test(String(t.name || "")));
