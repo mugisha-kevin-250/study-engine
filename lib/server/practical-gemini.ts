@@ -18,13 +18,15 @@ function isTemporaryCapacityError(error: unknown) {
 export async function generateWithPracticalGemini(
   contents: any,
   generationConfig?: Record<string, unknown>,
-  systemInstruction?: string
+  systemInstruction?: string,
+  options: { models?: string[]; attempts?: number } = {}
 ) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY is not configured.");
   const client = new GoogleGenerativeAI(apiKey);
   const primary = practicalGeminiModelName();
-  const candidates = [...new Set([primary, FALLBACK_MODEL])];
+  const candidates = [...new Set(options.models?.length ? options.models : [primary, FALLBACK_MODEL])];
+  const maxAttempts = Math.max(1, Math.min(3, options.attempts ?? 3));
   let lastError: unknown;
 
   for (const modelName of candidates) {
@@ -33,14 +35,14 @@ export async function generateWithPracticalGemini(
       ...(generationConfig ? { generationConfig: generationConfig as any } : {}),
       ...(systemInstruction ? { systemInstruction } : {}),
     });
-    for (let attempt = 0; attempt < 3; attempt++) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
         const result = await model.generateContent(contents);
         return { result, model: modelName };
       } catch (error) {
         lastError = error;
         if (!isTemporaryCapacityError(error)) throw error;
-        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 700 * (2 ** attempt)));
+        if (attempt + 1 < maxAttempts) await new Promise(resolve => setTimeout(resolve, 400 * (2 ** attempt)));
       }
     }
   }
