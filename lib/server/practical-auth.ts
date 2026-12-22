@@ -65,7 +65,7 @@ export async function findTeacherForRequest(db: any, user: PracticalUser, reques
     const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return db.collection("staff").findOne({
       role: /^teacher$/i,
-      status: /^\\s*(active|approved)\\s*$/i,
+      status: /^\s*(active|approved)\s*$/i,
       email: new RegExp("^" + escaped + "$", "i")
     });
   }
