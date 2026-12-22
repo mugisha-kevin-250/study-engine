@@ -56,10 +56,20 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
       const decoded = await adminAuth().verifyIdToken(token) as PracticalUser;
       // Enrich staff tokens from MongoDB so newly assigned teachers receive
       // scoped teacher permissions without granting administrator access.
-      if (String(decoded.email || "").toLowerCase() !== "mugishaaimekevin@gmail.com" && !decoded.admin && !(decoded.roles || []).includes("admin")) {
+      if (String(decoded.email || "").trim().toLowerCase() !== "mugishaaimekevin@gmail.com" && !decoded.admin && !(decoded.roles || []).includes("admin")) {
         try {
-          const staff = await findActiveTeacherRecord(await practicalDb(), decoded.uid, String(decoded.email || ""));
-          if (staff) return { ...decoded, role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
+          const db = await practicalDb();
+          let staff = await findActiveTeacherRecord(db, decoded.uid, String(decoded.email || ""));
+          // The browser may hold a valid Firebase token for the original account
+          // while the teacher portal session was issued from the Mongo staff UID.
+          // Resolve that signed teacher session before treating the user as unassigned.
+          if (!staff) {
+            const session = readSignedCookie(request, "practical_teacher_session");
+            if (session?.role === "teacher") {
+              staff = await findActiveTeacherRecord(db, String(session.uid || ""), String(session.email || decoded.email || ""));
+            }
+          }
+          if (staff) return { ...decoded, uid: String(staff.uid || decoded.uid), email: String(staff.email || decoded.email || ""), role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
         } catch (staffLookupError) {
           console.warn("[auth] staff assignment lookup unavailable", staffLookupError);
         }
