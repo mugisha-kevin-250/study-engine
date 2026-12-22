@@ -146,13 +146,13 @@ export async function POST(request: Request) {
       const database = await practicalDb();
       const targetFilter: any = await assignedStudentFilter(user, database, uid);
       if (action === "clear-reset") {
-        const result = await collection.updateOne(targetFilter, { $unset: { recoveryCode: "", recoveryCodeExpiresAt: "", resetRequestedAt: "" }, $set: { resetRequested: false } });
+        const result = await collection.updateOne(targetFilter as any, { $unset: { recoveryCode: "", recoveryCodeExpiresAt: "", resetRequestedAt: "" }, $set: { resetRequested: false } });
         if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
         return NextResponse.json({ success: true });
       }
       const code = String(randomBytes(4).readUInt32BE(0) % 900000 + 100000);
       const expiresAt = Date.now() + 30 * 60 * 1000;
-      const result = await collection.updateOne(targetFilter, { $set: { recoveryCode: code, recoveryCodeExpiresAt: expiresAt, resetRequested: true, resetRequestedAt: new Date().toISOString() } });
+      const result = await collection.updateOne(targetFilter as any, { $set: { recoveryCode: code, recoveryCodeExpiresAt: expiresAt, resetRequested: true, resetRequestedAt: new Date().toISOString() } });
       if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
       return NextResponse.json({ success: true, code });
     }
@@ -295,7 +295,7 @@ export async function PATCH(request: Request) {
     if (body.suspensionReason !== undefined) update.suspensionReason = String(body.suspensionReason);
     const database = await practicalDb();
     const targetFilter = await assignedStudentFilter(user, database, uid);
-    const result = await database.collection<Student>("users").updateOne(targetFilter, { $set: update });
+    const result = await database.collection<Student>("users").updateOne(targetFilter as any, { $set: update });
     if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
     return NextResponse.json({ success: true });
   } catch (error) { return errorResponse(error); }
@@ -312,7 +312,7 @@ export async function DELETE(request: Request) {
     const database = await practicalDb();
     const targetFilter = await assignedStudentFilter(user, database, uid);
     const result = await database.collection<Student>("users").updateOne(
-      targetFilter,
+      targetFilter as any,
       { $set: { status: "deleted", deletedAt: new Date().toISOString() } }
     );
     if (!result.matchedCount) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
