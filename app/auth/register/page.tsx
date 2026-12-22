@@ -25,6 +25,7 @@ export default function RegisterPage() {
   const [loadingTrades, setLoadingTrades] = useState(true);
 
   // Form fields
+  const [accountType, setAccountType] = useState<"student" | "teacher">("student");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
@@ -110,7 +111,7 @@ export default function RegisterPage() {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!fullName || !username || !tradeId || !password || !confirmPassword) {
+    if (!fullName || !username || !tradeId || !password || !confirmPassword || (accountType === "teacher" && !email.trim())) {
       setErrorMsg("Please fill in all required fields.");
       triggerShake();
       return;
@@ -143,6 +144,7 @@ export default function RegisterPage() {
         tradeId,
         level,
         password,
+        accountType,
       });
 
       if (!res.success) {
@@ -176,7 +178,7 @@ export default function RegisterPage() {
             <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EAEAE6] text-[#141416]">
               <GraduationCap className="h-4 w-4" />
             </div>
-            <span className="font-mono text-sm font-bold text-[#EAEAE6]">Student Registration</span>
+            <span className="font-mono text-sm font-bold text-[#EAEAE6]">{accountType === "teacher" ? "Teacher Registration" : "{accountType === "teacher" ? "Teacher Registration" : "Student Registration"}"}</span>
           </div>
         </div>
 
@@ -187,7 +189,7 @@ export default function RegisterPage() {
             </div>
             <h2 className="text-xl font-bold text-white">Registration Submitted!</h2>
             <p className="text-xs text-[#A1A1AA] leading-relaxed">
-              Your account has been registered under <strong className="text-white">{level}</strong> and is currently <span className="text-[#F59E0B] font-mono">pending teacher verification</span>. Once approved by your instructor, you can log in to access your course syllabi.
+              Your {accountType === "teacher" ? "teacher" : "student"} registration for <strong className="text-white">{level}</strong> is <span className="text-[#F59E0B] font-mono">pending administrator approval</span>. You can sign in after the administrator approves your account.
             </p>
 
             <div className="pt-4">
@@ -202,6 +204,7 @@ export default function RegisterPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div><label className="text-xs font-mono text-[#A1A1AA]">Account type *</label><select value={accountType} onChange={e => setAccountType(e.target.value as "student" | "teacher")} className="mt-1 w-full rounded-xl border border-[#2E2E34] bg-[#141416] p-3 text-xs text-white"><option value="student">Student</option><option value="teacher">Teacher (requires administrator approval)</option></select></div>
             {errorMsg && (
               <div className="flex items-center space-x-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs font-mono text-rose-400">
                 <AlertCircle className="h-4 w-4 shrink-0" />
@@ -223,12 +226,12 @@ export default function RegisterPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-mono text-[#A1A1AA]">Email Address (Optional)</label>
+                <label className="text-xs font-mono text-[#A1A1AA]">Email Address {accountType === "teacher" ? "*" : "(Optional)"}</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="josef.marie@school.edu"
+                  placeholder="name@school.rw"
                   className="mt-1 w-full rounded-xl border border-[#2E2E34] bg-[#141416] p-3 text-xs text-[#EAEAE6] placeholder-[#71717A] focus:border-[#EAEAE6] focus:outline-none"
                 />
               </div>
