@@ -45,11 +45,24 @@ export default function TeacherQuestionsPage(){
     const countMatch=prompt.match(/\b(\d{1,2})\s*(?:questions|items)\b/i);const count=Math.max(1,Math.min(40,Number(countMatch?.[1]||10)));
     let topic=prompt.replace(/\b(please\s*)?(create|generate|prepare|build|make|draft)\b/ig,"").replace(/\b(\d{1,2})\s*(questions|items)\b/ig,"").replace(/\b(an?|the)\s*(assessment|assesment|assement|exam|quiz|test|question paper)\b/ig,"").replace(/\b(for my|for)\s+(class|students)\b/ig,"").replace(/[,.!?]+$/,"").trim();
     if(!topic||topic.length<3)topic=prompt;
-    const r=await fetch("/api/teacher-questions",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate",className,level,topic,count,title:topic,targetClasses:[className],questionTypes:["multiple_choice","open_ended"],includePractical:/\bpractical\b/i.test(prompt)})});
+    const practicalOnly=/\bpractical\b/i.test(prompt)&&!/\b(with|including|plus)\s+(written|multiple.choice|theory)\b/i.test(prompt);
+    const publishRequested=/\b(publish|post|release|make it visible)\b/i.test(prompt);
+    const r=await fetch("/api/teacher-questions",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"generate",className,level,topic,count,title:topic,targetClasses:[className],questionTypes:["multiple_choice","open_ended"],includePractical:/\bpractical\b/i.test(prompt),practicalOnly})});
     const d=await readApiJson(r);if(!r.ok)throw new Error(d.error||"Assessment generation failed");
-    setDraft(d.draft);setDraftIds((d.drafts||[d.draft]).map((x:Draft)=>String(x._id)).filter(Boolean));
-    const reply:Message={role:"ai",text:"I've prepared your assessment for "+displayClass(className)+" · "+level+". Please review every question, answer and explanation below. When you're satisfied, set the deadline and rules, then use Publish assessment. You can ask me to revise the draft before publishing."};
+    const generatedDraft=d.draft;
+    const generatedIds=(d.drafts||[generatedDraft]).map((x:Draft)=>String(x._id)).filter(Boolean);
+    if(!generatedDraft?._id||!generatedIds.length)throw new Error("The AI did not save the assessment draft. Please try again.");
+    let published=false;
+    if(publishRequested){
+     const pr=await fetch("/api/teacher-questions",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"publish",ids:generatedIds,className,level,submissionDeadline:deadline&&new Date(deadline).getTime()>Date.now()?new Date(deadline).toISOString():null,rules})});
+     const pd=await readApiJson(pr);if(!pr.ok)throw new Error(pd.error||"The draft was generated, but publishing failed. Open the draft and publish it after checking the class and level.");
+     published=true;
+    }
+    const readyDraft={...generatedDraft,status:published?"published":"draft"};
+    setDraft(readyDraft);setDraftIds(generatedIds);
+    const reply:Message={role:"ai",text:published?(practicalOnly?"I've created and published the practical assessment for ":"I've created and published the assessment for ")+displayClass(className)+" · "+level+". It is now available to the selected class.":(practicalOnly?"I've prepared a practical-only assessment for ":"I've prepared your assessment for ")+displayClass(className)+" · "+level+". Review the task instructions and marking criteria below. You can ask me to revise it, or tell me to publish it when you're ready."};
     const next=[...history,reply];setMessages(next);await persistChat(next);
+    if(published)setAssessments(old=>[{...readyDraft},...old.filter(x=>x._id!==readyDraft._id)].slice(0,30));
    }else{
     const attachments=await Promise.all(files.map(async file=>{
      const ext=file.name.toLowerCase().split(".").pop()||"";
@@ -66,11 +79,10 @@ export default function TeacherQuestionsPage(){
   finally{setThinking(false);setBusy(false);}
  }
  async function publish(){
-  if(!draft?._id)return;if(!deadline){setError("Set a submission deadline before publishing.");return;}
-  if(new Date(deadline).getTime()<=Date.now()){setError("The submission deadline must be in the future.");return;}
+  if(!draft?._id)return;if(deadline&&new Date(deadline).getTime()<=Date.now()){setError("The submission deadline must be in the future.");return;}
   setBusy(true);setError("");
   try{
-   const r=await fetch("/api/teacher-questions",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"publish",ids:draftIds.length?draftIds:[draft._id],className,level,submissionDeadline:new Date(deadline).toISOString(),rules})});
+   const r=await fetch("/api/teacher-questions",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"publish",ids:draftIds.length?draftIds:[draft._id],className,level,submissionDeadline:deadline?new Date(deadline).toISOString():null,rules})});
    const d=await readApiJson(r);if(!r.ok)throw new Error(d.error||"Publish failed");
    setDraft({...draft,status:"published",submissionDeadline:new Date(deadline).toISOString(),rules:rules.split("\n").filter(Boolean)});
    const next=[...messages,{role:"ai" as const,text:"Your assessment has been published successfully to "+displayClass(className)+" · "+level+". The submission deadline and rules have been applied. What would you like to do next?"}];setMessages(next);await persistChat(next);setAssessments(old=>[{...draft,status:"published"},...old.filter(x=>x._id!==draft._id)].slice(0,30));
