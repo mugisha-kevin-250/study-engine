@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { generateWithPracticalGemini } from "@/lib/server/practical-gemini";
 import { extractPracticalEvidence, extractPracticalScreenshots, selectPracticalScreenshotUploads } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
-import { isTeacher, requirePracticalUser, studentCookie, teacherCookie, canAccessTeacherAssignment } from "@/lib/server/practical-auth";
+import { isTeacher, isPrimaryAdmin, requirePracticalUser, studentCookie, teacherCookie, canAccessTeacherAssignment } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,6 +53,23 @@ function queuePracticalGrade(db: any, session: any, assessorUid: string) {
  });
 }
 
+async function teacherTaskFilter(db: any, user: any) {
+ if (isPrimaryAdmin(user)) return {};
+ const assignments = user?.staffAssignments;
+ if (!assignments) return {}; // Legacy unrestricted instructor accounts retain their existing access.
+ const classes = Array.isArray(assignments.classes) ? assignments.classes.map(String).filter(Boolean) : [];
+ const tradeIds = Array.isArray(assignments.tradeIds) ? assignments.tradeIds.map(String).filter(Boolean) : [];
+ const tradeDocs = tradeIds.length
+  ? await db.collection("academic_trades").find({ id: { $in: tradeIds } }, { projection: { _id: 0, id: 1, name: 1 } }).toArray()
+  : [];
+ const tradeValues = [...new Set([...classes, ...tradeIds, ...tradeDocs.map((item: any) => String(item.name || "")).filter(Boolean)])];
+ const levels = Array.isArray(assignments.levels) ? assignments.levels.map(String).filter(Boolean) : [];
+ return {
+  trade: { $in: tradeValues.length ? tradeValues : ["__no_assigned_trade__"] },
+  level: { $in: levels.length ? levels : ["__no_assigned_level__"] }
+ };
+}
+
 function fail(error: unknown) {
  const message=error instanceof Error?error.message:"Unexpected error";
  const errorName=error instanceof Error?error.name:"UnknownError";
@@ -76,19 +93,15 @@ export async function GET(request:Request){
   }
   if(new URL(request.url).searchParams.get("view")==="teacher-tasks"){
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
-   const assignments=(user as any).staffAssignments;
-   const filter=assignments?{trade:{$in:assignments.classes},level:{$in:assignments.levels}}:{};
-   const tasks=await db.collection("practical_tasks").find(filter).sort({createdAt:-1}).limit(100).toArray();
-   return NextResponse.json({tasks});
+   const filter=await teacherTaskFilter(db,user);
+   const tasks=await db.collection("practical_tasks").find(filter).sort({createdAt:-1}).limit(200).toArray();
+   return NextResponse.json({tasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
   }
   if(new URL(request.url).searchParams.get("view")==="sessions"){
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
-   const assignments=(user as any).staffAssignments;
-   let filter: any = {};
-   if(assignments){
-    const assignedTasks=await db.collection("practical_tasks").find({trade:{$in:assignments.classes},level:{$in:assignments.levels}},{projection:{_id:1}}).toArray();
-    filter={taskId:{$in:assignedTasks.map((task:any)=>task._id)}};
-   }
+   const taskFilter=await teacherTaskFilter(db,user);
+   const assignedTasks=await db.collection("practical_tasks").find(taskFilter,{projection:{_id:1}}).toArray();
+   const filter: any={taskId:{$in:assignedTasks.map((task:any)=>task._id)}};
    const now=new Date();
    const expiredSessions=await db.collection("practical_sessions").find({...filter,status:"recording",deadlineAt:{$lte:now}}).limit(20).toArray();
    for(const expired of expiredSessions){
