@@ -12,10 +12,16 @@ type Session = { _id: string; studentEmail?: string; taskTitle: string; status: 
 async function requestHeaders(json = true) {
   const headers: Record<string, string> = {};
   if (json) headers["Content-Type"] = "application/json";
-  try {
-    const user = getAuth().currentUser;
-    if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
-  } catch {}
+  // Prefer the verified Study Engine student cookie for local student
+  // sessions. A persisted Firebase administrator login on a shared device
+  // must never be attached to a student's practical requests.
+  const studentSession = getStoredSession();
+  if (!studentSession?.uid) {
+    try {
+      const user = getAuth().currentUser;
+      if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
+    } catch {}
+  }
   return headers;
 }
 async function post(body: unknown) {
@@ -55,6 +61,35 @@ export default function PracticalAssessmentPage() {
   const load = useCallback(async () => {
     try {
       const headers = await requestHeaders(false);
+      const studentSession = getStoredSession();
+
+      // Student sessions must not probe teacher-only endpoints. This also
+      // prevents a stale Firebase admin token from changing the role view.
+      if (studentSession?.uid) {
+        setTeacher(false);
+        setSessions([]);
+        const taskResponse = await fetch("/api/practical", { headers, cache: "no-store" });
+        if (taskResponse.ok) {
+          const data = await taskResponse.json();
+          const loadedTasks = Array.isArray(data.tasks) ? data.tasks : [];
+          setTasks(loadedTasks);
+          const requestedTaskId = new URLSearchParams(window.location.search).get("taskId");
+          if (requestedTaskId && !requestedTaskHandled.current) {
+            requestedTaskHandled.current = true;
+            const requestedTask = loadedTasks.find((task: Task) => task._id === requestedTaskId);
+            if (requestedTask) setSelectedTask(requestedTask);
+            else setMessage("That practical task is not published for your account, trade or level.");
+          }
+          const resultsResponse = await fetch("/api/practical?view=student-results", { headers, cache: "no-store" });
+          if (resultsResponse.ok) setMyResults((await resultsResponse.json()).sessions || []);
+          return;
+        }
+        const data = await taskResponse.json().catch(() => ({}));
+        setTasks([]);
+        setMessage(data.error || `Unable to load published practical exams (HTTP ${taskResponse.status}). Sign out and sign in again, then refresh.`);
+        return;
+      }
+
       const [taskResponse, sessionResponse] = await Promise.all([
         fetch("/api/practical", { headers, cache: "no-store" }),
         fetch("/api/practical?view=sessions", { headers, cache: "no-store" }),
@@ -480,7 +515,7 @@ export default function PracticalAssessmentPage() {
           </div>
         )}
 
-        {!teacher && isConfiguredTeacherAccount() && (
+        {!teacher && !getStoredSession()?.uid && isConfiguredTeacherAccount() && (
           <section className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5">
             <h2 className="font-semibold">Teacher access</h2>
             <p className="mt-1 text-xs text-[#A5A5A0]">Your signed-in administrator account is verified. Unlock the practical assessment workspace.</p>
