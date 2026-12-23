@@ -109,6 +109,7 @@ $("startMonitoring").addEventListener("click", async () => {
       } catch {}
     },5000);
     await api(API,"POST",{action:"event",sessionId,event:{type:"desktop-monitor-started",detail:"Student consented and selected entire screen in Study Engine PC Monitor on "+window.studyMonitor.platform+"."}});
+    await window.studyMonitor.showOverlay();
     $("connection").textContent = "Exam monitoring"; message("Live screen monitoring is active. Visual frames are sent transiently to Gemini for ongoing assessment; no screenshot or screen video files are saved.",false);
   } catch (error) {
     if (stream) stream.getTracks().forEach(track=>track.stop());
@@ -125,7 +126,7 @@ async function stopAndSubmit(screenEnded = false, timeExpired = false) {
     await api(API,"POST",{action:"event",sessionId,event:{type:screenEnded?"desktop-screen-share-ended":"desktop-monitor-stopped",detail:timeExpired?"Teacher-set time limit reached; Gemini live assessment finalized automatically.":"Student stopped live screen monitoring after Gemini had assessed the work."}});
     if (liveFrameBusy) await new Promise(resolve => { const wait = setInterval(() => { if (!liveFrameBusy) { clearInterval(wait); resolve(); } }, 200); });
     const result=await api("/api/practical/live","POST",{action:"finish",sessionId});
-    sessionId = null; $("connection").textContent = "Assessment marked"; show("donePanel");
+    sessionId = null; await window.studyMonitor.hideOverlay(); $("connection").textContent = "Assessment marked"; show("donePanel");
     $("donePanel").querySelector("p").textContent = "Gemini completed the automatic live assessment. Your provisional final score is " + Number(result.score).toFixed(1) + "/100. Your teacher can review the assessment feedback."; 
     message("Gemini completed your automatic assessment: " + Number(result.score).toFixed(1) + "/100.",false);
   } catch (error) {
@@ -134,6 +135,7 @@ async function stopAndSubmit(screenEnded = false, timeExpired = false) {
   } finally { endBusy(); }
 }
 $("submitExam").addEventListener("click",()=>void stopAndSubmit(false));
+window.studyMonitor.onStopSubmit(() => { void stopAndSubmit(false); });
 $("evidenceFile").addEventListener("change",async event=>{
   const file=event.target.files?.[0]; if(!file||!sessionId)return;
   if(file.size>20*1024*1024){message("Maximum evidence file size is 20 MB.");return;}
