@@ -53,17 +53,12 @@ export default function StudentPracticalTasks({ destination }: { destination: "e
     setError("");
     try {
       const stored = getStoredSession();
-      if (!stored?.uid || !stored.passwordHash) {
+      if (!stored?.uid || stored.role !== "student") {
         throw new Error("Sign in with your approved student account to view practical assessments and marks.");
       }
-      const unlock = await fetch("/api/practical", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "student-unlock", uid: stored.uid, passwordHash: stored.passwordHash }),
-        cache: "no-store",
-      });
-      if (!unlock.ok) throw new Error("Please sign out and sign in again to verify your student session.");
-
+      // Student login already creates the secure HttpOnly practical session cookie.
+      // The public dashboard profile intentionally omits passwordHash, so do not
+      // attempt a second unlock using localStorage credentials.
       const [taskResponse, resultResponse] = await Promise.all([
         fetch("/api/practical", { cache: "no-store" }),
         fetch("/api/practical?view=student-results", { cache: "no-store" }),
