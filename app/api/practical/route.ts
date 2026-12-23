@@ -17,19 +17,23 @@ function fail(error: unknown) {
 }
 export async function GET(request:Request){
  try{
-  const user=await requirePracticalUser(request),db=await practicalDb();
-  if(new URL(request.url).searchParams.get("view")==="teacher-tasks"){
+  const view=new URL(request.url).searchParams.get("view");
+  const db=await practicalDb();
+  // Published task descriptions are public course material. Students can load
+  // the published catalogue even when their short-lived practical session
+  // cookie has expired. Starting/submitting a session still requires auth.
+  if(view==="teacher-tasks"||view==="sessions"){
+   const user=await requirePracticalUser(request);
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
-   const tasks=await db.collection("practical_tasks").find({}).sort({createdAt:-1}).limit(100).toArray();
-   return NextResponse.json({tasks});
-  }
-  if(new URL(request.url).searchParams.get("view")==="sessions"){
-   if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
+   if(view==="teacher-tasks"){
+    const tasks=await db.collection("practical_tasks").find({}).sort({createdAt:-1}).limit(100).toArray();
+    return NextResponse.json({tasks},{headers:{"Cache-Control":"no-store"}});
+   }
    const sessions=await db.collection("practical_sessions").find({}).sort({startedAt:-1}).limit(100).toArray();
-   return NextResponse.json({sessions});
+   return NextResponse.json({sessions},{headers:{"Cache-Control":"no-store"}});
   }
   const tasks=await db.collection("practical_tasks").find({status:"published"}).sort({createdAt:-1}).limit(100).toArray();
-  return NextResponse.json({tasks});
+  return NextResponse.json({tasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
  }catch(error){return fail(error);}
 }
 export async function POST(request:Request){
