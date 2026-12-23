@@ -252,7 +252,7 @@ export async function POST(request: Request) {
         // from the underlying user account; the login identifier is a verified
         // email here when the teacher signs in with an email address.
         const teacherEmail = String(staff.email || account.email || (identifier.includes("@") ? identifier : "")).trim().toLowerCase();
-        response.headers.append("Set-Cookie", teacherCookie(String(account.uid || staff.uid), teacherEmail));
+        response.headers.append("Set-Cookie", teacherCookie(String(staff.uid || account.uid), teacherEmail));
       }
       else response.headers.append("Set-Cookie", studentCookie(account.uid, account.email || ""));
       return response;
