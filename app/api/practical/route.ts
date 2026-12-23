@@ -101,8 +101,12 @@ export async function GET(request:Request){
   if(new URL(request.url).searchParams.get("view")==="student-results"){
    if(isTeacher(user,request)) return NextResponse.json({sessions:[]});
    const sessions=await db.collection("practical_sessions").find({studentUid:user.uid}).sort({startedAt:-1}).limit(30).toArray();
+   const taskIds=sessions.map((session:any)=>session.taskId).filter((id:any)=>id);
+   const tasks=taskIds.length?await db.collection("practical_tasks").find({_id:{$in:taskIds}},{projection:{_id:1,destination:1}}).toArray():[];
+   const destinationByTask=new Map(tasks.map((task:any)=>[String(task._id),task.destination==="assessment"?"assessment":"examquiz"]));
    return NextResponse.json({sessions:sessions.map((session:any)=>({
     _id:String(session._id),taskTitle:session.taskTitle,trade:session.trade,status:session.status,startedAt:session.startedAt,
+    destination:destinationByTask.get(String(session.taskId))||"examquiz",
     aiAssessment:session.aiAssessment||null,finalScore:session.finalScore,teacherFeedback:session.teacherFeedback||"",
     gradingError:session.gradingError||null
    }))},{headers:{"Cache-Control":"no-store, max-age=0"}});
