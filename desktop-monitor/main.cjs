@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, desktopCapturer, session, shell, Menu, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, desktopCapturer, session, shell, Menu, dialog, screen } = require("electron");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 
@@ -7,6 +7,9 @@ const WEBSITE_URL = "https://study-engine-w4fq.onrender.com/";
 let mainWindow;
 let monitorWindow;
 let selectedScreenId = "";
+let selectedDisplayId = "";
+let overlayFrameWindow = null;
+let overlayControlWindow = null;
 let sessionCookie = "";
 
 function apiUrl(route) {
@@ -27,6 +30,48 @@ async function apiRequest(route, options = {}) {
   if (!response.ok) throw new Error(data.error || ("Study Engine returned HTTP " + response.status));
   return data;
 }
+function closeMonitorOverlay() {
+  for (const win of [overlayFrameWindow, overlayControlWindow]) {
+    if (win && !win.isDestroyed()) win.close();
+  }
+  overlayFrameWindow = null;
+  overlayControlWindow = null;
+}
+
+function showMonitorOverlay() {
+  closeMonitorOverlay();
+  const display = screen.getAllDisplays().find(item => String(item.id) === String(selectedDisplayId)) || screen.getPrimaryDisplay();
+  const { x, y, width, height } = display.bounds;
+  overlayFrameWindow = new BrowserWindow({
+    x, y, width, height, frame: false, transparent: true, backgroundColor: "#00000000",
+    alwaysOnTop: true, skipTaskbar: true, focusable: false, resizable: false,
+    movable: false, hasShadow: false, fullscreenable: false,
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  overlayFrameWindow.setIgnoreMouseEvents(true, { forward: true });
+  overlayFrameWindow.setAlwaysOnTop(true, "screen-saver");
+  overlayFrameWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  overlayFrameWindow.loadFile(path.join(__dirname, "renderer", "overlay-frame.html"));
+  overlayFrameWindow.once("ready-to-show", () => overlayFrameWindow?.showInactive());
+
+  const controlWidth = 310, controlHeight = 76, margin = 22;
+  overlayControlWindow = new BrowserWindow({
+    x: Math.max(x + margin, x + width - controlWidth - margin),
+    y: Math.max(y + margin, y + height - controlHeight - margin),
+    width: controlWidth, height: controlHeight, frame: false, transparent: true,
+    backgroundColor: "#00000000", alwaysOnTop: true, skipTaskbar: true,
+    resizable: false, movable: false, hasShadow: false, fullscreenable: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      contextIsolation: true, nodeIntegration: false, sandbox: true
+    }
+  });
+  overlayControlWindow.setAlwaysOnTop(true, "screen-saver");
+  overlayControlWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  overlayControlWindow.loadFile(path.join(__dirname, "renderer", "overlay-control.html"));
+  overlayControlWindow.once("ready-to-show", () => overlayControlWindow?.showInactive());
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440, height: 920, minWidth: 900, minHeight: 650,
@@ -139,6 +184,7 @@ app.whenReady().then(() => {
   createWindow();
   app.on("activate", () => { if (!mainWindow || mainWindow.isDestroyed()) createWindow(); });
 });
+app.on("before-quit", closeMonitorOverlay);
 app.on("window-all-closed", () => {
   sessionCookie = "";
   if (process.platform !== "darwin") app.quit();
@@ -165,9 +211,23 @@ ipcMain.handle("monitor:screens", async () => {
 });
 ipcMain.handle("monitor:select-screen", async (_event, id) => {
   const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: 0, height: 0 } });
-  if (!sources.some(source => source.id === id)) throw new Error("The selected screen is no longer available.");
+  const selected = sources.find(source => source.id === id);
+  if (!selected) throw new Error("The selected screen is no longer available.");
   selectedScreenId = id;
+  selectedDisplayId = String(selected.display_id || "");
   return true;
+});
+ipcMain.handle("monitor:overlay-show", async () => {
+  if (!selectedScreenId) throw new Error("Select the screen to monitor before starting the exam.");
+  showMonitorOverlay();
+  return true;
+});
+ipcMain.handle("monitor:overlay-hide", async () => {
+  closeMonitorOverlay();
+  return true;
+});
+ipcMain.on("monitor:overlay-stop-submit", () => {
+  if (monitorWindow && !monitorWindow.isDestroyed()) monitorWindow.webContents.send("monitor:stop-submit");
 });
 ipcMain.handle("monitor:upload", async (_event, payload) => {
   if (!sessionCookie) throw new Error("Your desktop session has expired. Sign in again.");
@@ -219,7 +279,7 @@ ipcMain.handle("monitor:active-app", async () => {
     return { name: "Unknown", process: "unknown", platform: process.platform };
   }
 });
-ipcMain.handle("monitor:logout", async () => { sessionCookie = ""; selectedScreenId = ""; return true; });
+ipcMain.handle("monitor:logout", async () => { sessionCookie = ""; selectedScreenId = ""; selectedDisplayId = ""; closeMonitorOverlay(); return true; });
 ipcMain.handle("monitor:open-external", async (_event, url) => {
   if (typeof url !== "string" || !/^https:\/\//i.test(url)) throw new Error("Only secure web links can be opened.");
   await shell.openExternal(url);
