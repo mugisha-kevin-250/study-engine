@@ -52,6 +52,7 @@ export default function TeacherQuestionsPage(){
     const generatedDraft=d.draft;
     const generatedIds=(d.drafts||[generatedDraft]).map((x:Draft)=>String(x._id)).filter(Boolean);
     if(!generatedDraft?._id||!generatedIds.length)throw new Error("The AI did not save the assessment draft. Please try again.");
+    setDraft(generatedDraft);setDraftIds(generatedIds);
     let published=false;
     if(publishRequested){
      const pr=await fetch("/api/teacher-questions",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"publish",ids:generatedIds,className,level,submissionDeadline:deadline&&new Date(deadline).getTime()>Date.now()?new Date(deadline).toISOString():null,rules})});
