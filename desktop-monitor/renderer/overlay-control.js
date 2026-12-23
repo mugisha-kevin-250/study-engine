@@ -1,1 +1,1 @@
-document.getElementById("stop").addEventListener("click",()=>{window.studyMonitor.requestStopSubmit();document.getElementById("stop").textContent="Submitting…";document.getElementById("stop").disabled=true;});
+document.getElementById("stop").addEventListener("click",()=>{window.studyMonitor.requestStopSubmit();});
