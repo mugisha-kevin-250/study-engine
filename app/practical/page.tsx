@@ -11,10 +11,17 @@ type Session = { _id: string; studentEmail?: string; taskTitle: string; status: 
 async function requestHeaders(json = true) {
   const headers: Record<string, string> = {};
   if (json) headers["Content-Type"] = "application/json";
-  try {
-    const user = getAuth().currentUser;
-    if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
-  } catch {}
+  // Student accounts use the short-lived, server-verified practical student
+  // cookie. Do not attach a Firebase token left behind by an administrator
+  // who previously used this browser/device; the API would otherwise identify
+  // the student as that administrator and expose teacher workspace data.
+  const studentSession = getStoredSession();
+  if (!studentSession?.uid) {
+    try {
+      const user = getAuth().currentUser;
+      if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
+    } catch {}
+  }
   return headers;
 }
 async function post(body: unknown) {
@@ -46,6 +53,19 @@ export default function PracticalAssessmentPage() {
   const load = useCallback(async () => {
     try {
       const headers = await requestHeaders(false);
+      const studentSession = getStoredSession();
+
+      // A local Study Engine student session always gets the student view.
+      // Never probe teacher-only endpoints from a student session, even when
+      // Firebase still has an administrator signed in on the same browser.
+      if (studentSession?.uid) {
+        setTeacher(false);
+        setSessions([]);
+        const taskResponse = await fetch("/api/practical", { headers });
+        if (taskResponse.ok) setTasks((await taskResponse.json()).tasks || []);
+        return;
+      }
+
       const [taskResponse, sessionResponse] = await Promise.all([
         fetch("/api/practical", { headers }),
         fetch("/api/practical?view=sessions", { headers }),
@@ -404,7 +424,7 @@ export default function PracticalAssessmentPage() {
           </div>
         )}
 
-        {!teacher && isConfiguredTeacherAccount() && (
+        {!teacher && !getStoredSession()?.uid && isConfiguredTeacherAccount() && (
           <section className="rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5">
             <h2 className="font-semibold">Teacher access</h2>
             <p className="mt-1 text-xs text-[#A5A5A0]">Your signed-in administrator account is verified. Unlock the practical assessment workspace.</p>
