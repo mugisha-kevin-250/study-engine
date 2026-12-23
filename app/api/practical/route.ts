@@ -81,7 +81,23 @@ function fail(error: unknown) {
 }
 export async function GET(request:Request){
  try{
-  const user=await requirePracticalUser(request),db=await practicalDb();
+  const view=new URL(request.url).searchParams.get("view");
+  const db=await practicalDb();
+  // The published assessment catalogue is course material. Keep it readable
+  // if the short-lived student practical cookie has expired; all session
+  // creation, uploads, results and teacher views remain authenticated.
+  if(!view){
+   try{await requirePracticalUser(request);}
+   catch(error){
+    if(error instanceof Error&&error.message==="AUTH_REQUIRED"){
+     const publicTasks=await db.collection("practical_tasks").find({status:{ $regex:/^\\s*published\\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
+     const safeTasks=publicTasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
+     return NextResponse.json({tasks:safeTasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
+    }
+    throw error;
+   }
+  }
+  const user=await requirePracticalUser(request);
   if(new URL(request.url).searchParams.get("view")==="student-results"){
    if(isTeacher(user,request)) return NextResponse.json({sessions:[]});
    const sessions=await db.collection("practical_sessions").find({studentUid:user.uid}).sort({startedAt:-1}).limit(30).toArray();
