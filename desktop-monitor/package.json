@@ -44,7 +44,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "SkillTrack Rwanda"
+      "shortcutName": "SkillTrack Rwanda",
+      "include": "installer.nsh"
     },
     "mac": {
       "category": "public.app-category.education",
