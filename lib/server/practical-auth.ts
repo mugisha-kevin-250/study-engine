@@ -124,6 +124,12 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
   if (teacherSession?.role === "teacher") {
     const staff = await findActiveTeacherRecord(await practicalDb(), String(teacherSession.uid || ""), String(teacherSession.email || ""));
     if (!staff) {
+      // A stale teacher cookie can remain in the browser after a teacher account
+      // is removed or changed. Do not let it shadow a valid student login cookie.
+      const studentSession = readSignedCookie(request, "practical_student_session");
+      if (studentSession?.role === "student") {
+        return { uid: studentSession.uid, email: studentSession.email || "", role: "student" } as unknown as PracticalUser;
+      }
       console.warn("[auth] teacher session has no matching active staff record", { uidPresent: Boolean(teacherSession.uid), emailPresent: Boolean(teacherSession.email) });
       throw new Error("TEACHER_ACCESS_REQUIRED");
     }
