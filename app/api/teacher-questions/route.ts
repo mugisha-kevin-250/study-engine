@@ -159,6 +159,7 @@ export async function POST(request: Request) {
       const requestedClasses: string[] = Array.isArray(body.targetClasses) ? Array.from(new Set<string>(body.targetClasses.map((v: unknown) => String(v).trim()).filter((v: string) => Boolean(v)))).slice(0, 30) : [className];
       const questionTypes: string[] = Array.isArray(body.questionTypes) ? body.questionTypes.map((v: unknown) => String(v)) : ["multiple_choice", "open_ended"];
       const includePractical = body.includePractical === true;
+      const practicalOnly = body.practicalOnly === true;
       if (!topic) return NextResponse.json({ error: "Enter a topic for assessment generation." }, { status: 400 });
       if (!requestedClasses.length || requestedClasses.some((name: string) => !permitted(teacher, name, level))) return NextResponse.json({ error: "Select only classes assigned to your teacher account." }, { status: 403 });
       if (!questionTypes.some((type: string) => ["multiple_choice", "open_ended"].includes(type))) return NextResponse.json({ error: "Choose multiple-choice questions, open-ended questions, or both." }, { status: 400 });
@@ -168,10 +169,10 @@ export async function POST(request: Request) {
       const classContext = requestedClasses.map((id: string) => tradeNames.get(id) || id).join(", ");
       const prompt = [
         "Create a complete Rwanda TVET assessment for class/trade(s): " + classContext + "; level: " + level + "; topic: " + topic + ".",
-        "Create exactly " + count + " written questions. Allowed written types: " + questionTypes.join(", ") + ".",
+        practicalOnly ? "This is a practical-only assessment: create zero written questions and create 1 to 3 complete hands-on practical tasks." : "Create exactly " + count + " written questions. Allowed written types: " + questionTypes.join(", ") + ".",
         "For multiple_choice use type='multiple_choice', four plausible options, and answer as the exact correct option text.",
         "For open_ended use type='open_ended', options=[], and provide a model answer plus marking guidance.",
-        includePractical ? "Also include 1 to 3 practical tasks suitable for this trade. Include task instructions, expected evidence/output, step-by-step marking rubric, and marks. Practical tasks must be separate objects in practicalTasks." : "Do not include practical tasks.",
+        includePractical ? "Include 1 to 3 practical tasks suitable for this trade. Include task instructions, expected evidence/output, step-by-step marking rubric, and marks. Practical tasks must be separate objects in practicalTasks." : "Do not include practical tasks.",
         "Return JSON object only with shape {questions:[{question:string,type:'multiple_choice'|'open_ended',options:string[],answer:string,explanation:string,marks:number}],practicalTasks:[{title:string,instructions:string,expectedEvidence:string,rubric:string,marks:number}]}",
         "Questions must be clear, curriculum-relevant, non-duplicative, age-appropriate, and factually sound. Do not invent official syllabus claims."
       ].join("\\n");
@@ -180,8 +181,9 @@ export async function POST(request: Request) {
       const parsed = JSON.parse(raw);
       const generatedQuestions = Array.isArray(parsed) ? parsed : parsed.questions;
       const practicalTasks = Array.isArray(parsed?.practicalTasks) ? parsed.practicalTasks : [];
-      if (!Array.isArray(generatedQuestions) || !generatedQuestions.length) throw new Error("Gemini returned no usable written questions.");
-      const questions = generatedQuestions.slice(0, count).map((q: any) => ({
+      if ((!Array.isArray(generatedQuestions) || !generatedQuestions.length) && !practicalOnly) throw new Error("Gemini returned no usable written questions.");
+      if (practicalOnly && !practicalTasks.length) throw new Error("Gemini did not return a practical task. Please retry with a clearer trade and task description.");
+      const questions = (Array.isArray(generatedQuestions) ? generatedQuestions : []).slice(0, count).map((q: any) => ({
         question: String(q.question || q.prompt || ""), type: q.type === "multiple_choice" ? "multiple_choice" : "open_ended",
         options: Array.isArray(q.options) ? q.options.map(String) : [], answer: String(q.answer || ""),
         explanation: String(q.explanation || ""), marks: Math.max(1, Number(q.marks) || 1)
