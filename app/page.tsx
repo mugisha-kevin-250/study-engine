@@ -438,6 +438,7 @@ export default function CatalogPage() {
                       </button>
                     );
                   })}
+                  {currentUser.role === "student" && <Link href="/student/results" className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/50 bg-blue-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-blue-500"><Trophy className="h-3.5 w-3.5" /> Academic results</Link>}
                   {currentUser.role === "student" && (
                     <div className="st-student-profile-menu relative ml-1">
                       <button
