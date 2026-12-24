@@ -1162,3 +1162,73 @@ html body .st-site-footer a:focus-visible {
   outline:2px solid #7dd3fc !important;
   outline-offset:4px;
 }
+
+
+/* High-contrast footer palette: explicit colors beat legacy dark-theme selectors. */
+html body footer.st-site-footer {
+  position:relative!important;
+  isolation:isolate!important;
+  background:#061735!important;
+  color:#f8fbff!important;
+}
+html body footer.st-site-footer :is(h2,p,a,span,div,li) {
+  opacity:1!important;
+}
+html body footer.st-site-footer h2 {
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+}
+html body footer.st-site-footer h2 span {
+  color:#8bdcff!important;
+  -webkit-text-fill-color:#8bdcff!important;
+  background:none!important;
+}
+html body footer.st-site-footer p {
+  color:#e3efff!important;
+  -webkit-text-fill-color:#e3efff!important;
+}
+html body footer.st-site-footer a:not(.st-footer-installer) {
+  color:#e4f1ff!important;
+  -webkit-text-fill-color:#e4f1ff!important;
+  text-decoration-color:rgba(226,240,255,.55);
+}
+html body footer.st-site-footer a:not(.st-footer-installer):hover {
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+}
+html body footer.st-site-footer a svg {
+  color:#8bdcff!important;
+  opacity:1!important;
+}
+html body footer.st-site-footer .st-footer-installer,
+html body footer.st-site-footer .st-footer-installer :is(span,svg) {
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+html body footer.st-site-footer .st-footer-installer {
+  background:#17478e!important;
+  border:1px solid #9bc9ff!important;
+  box-shadow:0 6px 20px rgba(0,0,0,.24)!important;
+}
+html body footer.st-site-footer .st-footer-installer:hover {
+  background:#215db4!important;
+}
+html body footer.st-site-footer .st-footer-particles {
+  z-index:0!important;
+  opacity:.95;
+  background:
+    radial-gradient(circle at 82% 18%,rgba(56,189,248,.16),transparent 23%),
+    radial-gradient(circle at 25% 85%,rgba(37,99,235,.18),transparent 30%);
+}
+html body footer.st-site-footer .st-footer-particles canvas {
+  mix-blend-mode:screen;
+}
+html body footer.st-site-footer :is(.st-footer-link, .st-footer-installer):focus-visible {
+  outline:2px solid #7dd3fc!important;
+  outline-offset:4px!important;
+}
+@media(prefers-reduced-motion:reduce) {
+  html body footer.st-site-footer .st-footer-particles canvas {display:none!important}
+}
