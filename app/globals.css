@@ -1564,14 +1564,12 @@ html body .st-auth-info-panel::before,html body .st-auth-info-panel::after {
 }
 html body .st-auth-info-panel::before {width:300px;height:300px;right:-125px;top:-145px}
 html body .st-auth-info-panel::after {width:220px;height:220px;left:-125px;bottom:-125px}
-.st-auth-info-emoji {font-size:clamp(32px,4vw,48px);letter-spacing:.12em;line-height:1.2}
 .st-auth-info-kicker {font-size:10px;font-weight:900;letter-spacing:.19em;color:#dbeafe}
 .st-auth-info-panel h2 {margin:0;color:#fff;font-size:clamp(32px,4.2vw,54px);font-weight:850;line-height:1.08;letter-spacing:-.045em}
 .st-auth-info-panel h2 strong {color:#bfdbfe;font-weight:900}
 .st-auth-info-panel > p {max-width:600px;margin:0;color:#eaf2ff;font-size:clamp(13px,1.2vw,16px);line-height:1.8}
 .st-auth-info-points {display:grid;gap:clamp(12px,1.8vh,18px);margin-top:4px}
-.st-auth-info-points > div {display:flex;align-items:flex-start;gap:14px}
-.st-auth-info-points > div > span {display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid rgba(255,255,255,.28);border-radius:14px;background:rgba(255,255,255,.14);font-size:21px}
+.st-auth-info-points > div {display:block;padding-left:16px;border-left:2px solid rgba(219,234,254,.75)}
 .st-auth-info-points p {display:grid;gap:3px;margin:0}
 .st-auth-info-points b {color:#fff;font-size:14px;font-weight:850}
 .st-auth-info-points small {color:#dbeafe;font-size:12px;line-height:1.55}
