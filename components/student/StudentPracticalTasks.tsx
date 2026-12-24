@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getStoredSession } from "@/lib/auth";
-import { ArrowRight, CheckCircle2, Clock3, Monitor, RefreshCw } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock3, Monitor, RefreshCw, Sparkles } from "lucide-react";
 
 type PracticalTask = {
   _id: string;
@@ -28,11 +28,33 @@ type PracticalResult = {
     confidence?: string;
     strengths?: string[];
     improvements?: string[];
+    mistakes?: { mistake?: string; whyItMatters?: string; howToCorrect?: string; evidence?: string }[];
+    nextSteps?: string[];
+    markingConsiderations?: string[];
+    criterionScores?: { criterion?: string; score?: number; maxScore?: number; feedback?: string; reasoning?: string; evidence?: string }[];
+    evidenceLimitations?: string[];
   } | null;
   finalScore?: number;
   teacherFeedback?: string;
   gradingError?: string | null;
 };
+
+function AiMarkingFeedback({ assessment }: { assessment: NonNullable<PracticalResult["aiAssessment"]> }) {
+  const hasFeedback = Boolean(assessment.criterionScores?.length || assessment.strengths?.length || assessment.improvements?.length || assessment.mistakes?.length || assessment.nextSteps?.length || assessment.markingConsiderations?.length || assessment.evidenceLimitations?.length);
+  if (!hasFeedback) return <p className="text-xs text-[#A5A5A0]">Detailed learning feedback is not available for this older assessment. New AI markings will include criterion explanations and correction guidance.</p>;
+  return <details className="mt-3 rounded-xl border border-violet-300/25 bg-violet-300/[.06] p-3">
+    <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-bold text-violet-100"><Sparkles size={16}/> View AI marking feedback <span className="ml-auto text-xs font-normal text-violet-200/70">How your mark was decided</span></summary>
+    <div className="mt-3 space-y-3 text-sm text-[#D8D8D2]">
+      {assessment.markingConsiderations?.length ? <div><b className="text-violet-100">What AI considered</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.markingConsiderations.map((item,i)=><li key={i}>{item}</li>)}</ul></div> : null}
+      {assessment.criterionScores?.length ? <div><b className="text-violet-100">Criterion-by-criterion marking</b><div className="mt-2 space-y-2">{assessment.criterionScores.map((item,i)=><div key={i} className="rounded-lg border border-white/10 bg-black/20 p-3"><div className="flex flex-wrap justify-between gap-2"><b>{item.criterion || `Criterion ${i+1}`}</b><span className="font-bold text-cyan-100">{item.score ?? "—"} / {item.maxScore ?? "—"}</span></div>{item.reasoning && <p className="mt-1">{item.reasoning}</p>}{item.feedback && <p className="mt-1">{item.feedback}</p>}{item.evidence && <p className="mt-1 text-xs text-[#A5A5A0]">Evidence: {item.evidence}</p>}</div>)}</div></div> : null}
+      {assessment.mistakes?.length ? <div><b className="text-rose-200">Mistakes to correct</b><div className="mt-2 space-y-2">{assessment.mistakes.map((item,i)=><div key={i} className="rounded-lg border border-rose-300/15 bg-rose-300/[.04] p-3"><b>{item.mistake || `Improvement ${i+1}`}</b>{item.whyItMatters && <p className="mt-1">{item.whyItMatters}</p>}{item.evidence && <p className="mt-1 text-xs text-[#A5A5A0]">Evidence: {item.evidence}</p>}{item.howToCorrect && <p className="mt-2 text-emerald-100"><b>How to correct it:</b> {item.howToCorrect}</p>}</div>)}</div></div> : null}
+      {assessment.strengths?.length ? <div><b className="text-emerald-200">What you did well</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.strengths.map((item,i)=><li key={i}>{item}</li>)}</ul></div> : null}
+      {assessment.improvements?.length ? <div><b className="text-amber-100">Areas to improve</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.improvements.map((item,i)=><li key={i}>{item}</li>)}</ul></div> : null}
+      {assessment.nextSteps?.length ? <div><b className="text-cyan-100">What to practise next</b><ol className="mt-1 list-decimal space-y-1 pl-5">{assessment.nextSteps.map((item,i)=><li key={i}>{item}</li>)}</ol></div> : null}
+      {assessment.evidenceLimitations?.length ? <div><b className="text-amber-100">Evidence AI could not verify</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.evidenceLimitations.map((item,i)=><li key={i}>{item}</li>)}</ul></div> : null}
+    </div>
+  </details>;
+}
 
 function resultStatus(status: string) {
   if (status === "marked") return "Final mark approved by teacher";
@@ -124,6 +146,7 @@ export default function StudentPracticalTasks({ destination }: { destination: "e
                 <p className="text-sm text-[#C8C8C2]">Your submission is saved. Your mark will appear here when marking is complete.</p>
               ) : null}
               {result.aiAssessment?.confidence && <p className="text-xs text-[#A5A5A0]">AI confidence: {result.aiAssessment.confidence}</p>}
+              {result.aiAssessment && <AiMarkingFeedback assessment={result.aiAssessment}/>}
               {result.teacherFeedback && <p className="text-sm text-[#D8D8D2]"><b>Teacher feedback:</b> {result.teacherFeedback}</p>}
               {result.gradingError && <p className="text-xs text-amber-200">{result.gradingError}</p>}
               {result.status !== "marked" && <p className="text-[11px] text-[#A5A5A0]">This is a practical assessment, not a written quiz. Check this section again for your approved mark.</p>}
