@@ -108,7 +108,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
     const account = await db.collection("users").findOne({
       $or: [
         ...(sessionUid ? [{ uid: sessionUid }] : []),
-        ...(sessionEmail ? [{ email: new RegExp("^" + sessionEmail.replace(/[.*+?^${()|[\\]\\\\]/g, "\\\\      ...(sessionEmail ? [{ email: new RegExp("^" + sessionEmail.replaceAll(".", "\\.").replaceAll("+", "\\+") + "$", "i") }] : [])") + "$", "i") }] : [])
+        ...(sessionEmail ? [{ email: new RegExp("^" + sessionEmail.toLowerCase().replaceAll(".", "\\.") + "$", "i") }] : [])
       ],
       role: /^teacher$/i,
       status: { $nin: ["deleted", "rejected", "suspended", "pending_approval"] }
