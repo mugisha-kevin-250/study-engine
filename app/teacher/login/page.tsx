@@ -51,10 +51,17 @@ export default function TeacherLoginPage() {
     </section>
     <aside className="st-auth-story">
   <header className="st-auth-story-heading"><span>STUDY ENGINE · TEACHER WORKSPACE</span><h1>Teach with clarity<br/><em>support every learner.</em></h1><p>Access your assigned teaching workspace to prepare learning activities, manage assessments and guide student progress.</p></header>
-  <div className="st-auth-story-grid">
-    <article className="st-auth-story-card"><div className="st-auth-card-number">01</div><div className="st-auth-card-copy"><b>TEACHER ACCESS</b><h2>Use your approved account</h2><p>Sign in with the email and password linked to your approved teacher profile.</p></div></article>
-    <article className="st-auth-story-card"><div className="st-auth-card-number">02</div><div className="st-auth-card-copy"><b>ASSESSMENT TOOLS</b><h2>Prepare and review work</h2><p>Create learning activities, review submissions and provide useful feedback to learners.</p></div></article>
-    <article className="st-auth-story-card"><div className="st-auth-card-number">03</div><div className="st-auth-card-copy"><b>STUDENT PROGRESS</b><h2>Support better outcomes</h2><p>Use class and assessment information to identify progress and areas that need more support.</p></div></article>
+  <div className="st-auth-info-panel">
+    <div className="st-auth-info-emoji" aria-hidden="true">👩‍🏫 📚</div>
+    <span className="st-auth-info-kicker">STUDY ENGINE · TEACHER WORKSPACE</span>
+    <h2>Inspire learning.<br/><strong>Shape futures.</strong></h2>
+    <p>Your teaching workspace brings classroom planning, assessment and learner support together. Sign in with your approved teacher account to continue.</p>
+    <div className="st-auth-info-points">
+      <div><span>📝</span><p><b>Prepare learning activities</b><small>Create questions, assignments and practical assessments for your classes.</small></p></div>
+      <div><span>✅</span><p><b>Review and give feedback</b><small>Check learner work and explain strengths and areas to improve.</small></p></div>
+      <div><span>📈</span><p><b>Support student progress</b><small>Use assessment insights to guide every learner towards better outcomes.</small></p></div>
+    </div>
+    <div className="st-auth-info-footer">TEACH · GUIDE · EMPOWER</div>
   </div>
 </aside>
   </main>;
