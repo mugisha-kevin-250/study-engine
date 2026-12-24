@@ -158,7 +158,7 @@ export default function TeacherRegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#141416] p-4 text-[#EAEAE6]">
+    <div className="st-auth-page st-auth-register-page st-auth-teacher-page flex min-h-screen items-center justify-center p-4">
       <div className={`w-full max-w-lg rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-8 shadow-2xl transition-all ${shake ? "animate-shake border-rose-500/60" : ""}`}>
         <div className="mb-6 flex items-center justify-between border-b border-[#2E2E34] pb-4">
           <Link
@@ -397,6 +397,14 @@ export default function TeacherRegisterPage() {
           </form>
         )}
       </div>
+      <aside className="st-auth-story">
+        <header className="st-auth-story-heading"><span>STUDY ENGINE · TEACHER WORKSPACE</span><h1>Teach with clarity<br/><em>support every learner.</em></h1><p>Access your assigned teaching workspace to prepare learning activities, manage assessments and guide student progress.</p></header>
+        <div className="st-auth-story-grid">
+          <article className="st-auth-story-card"><div className="st-auth-card-number">01</div><div className="st-auth-card-copy"><b>TEACHER ACCESS</b><h2>Use your approved account</h2><p>Sign in with the email and password linked to your approved teacher profile.</p></div></article>
+          <article className="st-auth-story-card"><div className="st-auth-card-number">02</div><div className="st-auth-card-copy"><b>ASSESSMENT TOOLS</b><h2>Prepare and review work</h2><p>Create learning activities, review submissions and provide useful feedback to learners.</p></div></article>
+          <article className="st-auth-story-card"><div className="st-auth-card-number">03</div><div className="st-auth-card-copy"><b>STUDENT PROGRESS</b><h2>Support better outcomes</h2><p>Use class and assessment information to identify progress and areas that need more support.</p></div></article>
+        </div>
+      </aside>
     </div>
   );
 }
