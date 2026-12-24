@@ -28,16 +28,59 @@ export async function GET(request: Request) {
     const user = await requirePracticalUser(request);
     const db = await practicalDb();
     if (admin(user)) {
-      const [teachers, pendingApplications] = await Promise.all([
-        db.collection("staff").find({ role: "teacher", status: { $ne: "deleted" } }).sort({ createdAt: -1 }).limit(500).toArray(),
-        db.collection("users").find({ role: "teacher", status: "pending_approval" }, { projection: { _id: 0, passwordHash: 0, recoveryCode: 0, recoveryCodeExpiresAt: 0 } }).sort({ createdAt: -1 }).limit(500).toArray(),
+      // Read both canonical collections. Older teacher accounts may exist in
+      // users without a corresponding staff assignment; do not hide those accounts.
+      const [staffRecords, teacherAccounts, pendingApplications] = await Promise.all([
+        db.collection("staff").find({ role: /^(teacher|instructor)$/i, status: { $ne: "deleted" } }).sort({ createdAt: -1 }).limit(500).toArray(),
+        db.collection("users").find({ role: /^(teacher|instructor)$/i, status: { $nin: ["deleted", "rejected"] } }, {
+          projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, tradeId: 1, level: 1, status: 1, createdAt: 1 }
+        }).sort({ createdAt: -1 }).limit(1000).toArray(),
+        db.collection("users").find({
+          role: /^(teacher|instructor)$/i,
+          status: /^(pending_approval|pending|pending approval|awaiting_approval)$/i
+        }, { projection: { _id: 0, uid: 1, fullName: 1, name: 1, email: 1, tradeId: 1, level: 1, createdAt: 1, status: 1 } }).sort({ createdAt: -1 }).limit(500).toArray(),
       ]);
       const { classOptions, levelOptions } = await catalogue(db);
       const courseDocs = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1, courseCode: 1, title: 1, tradeId: 1, level: 1 } }).limit(5000).toArray();
       const courseOptions = courseDocs.map((doc: any) => ({ id: String(doc.id || doc._id), courseCode: doc.courseCode || "", title: doc.title || "", tradeId: doc.tradeId || "", level: doc.level || "" }));
+      const teacherMap = new Map<string, any>();
+      for (const item of staffRecords) {
+        const key = String(item.uid || item.email || "").trim().toLowerCase();
+        if (key) teacherMap.set(key, item);
+      }
+      for (const account of teacherAccounts) {
+        if (/^(pending_approval|pending|pending approval|awaiting_approval)$/i.test(String(account.status || ""))) continue;
+        const key = String(account.uid || account.email || "").trim().toLowerCase();
+        if (!key || teacherMap.has(key)) continue;
+        // Surface an existing approved/active teacher account even if its
+        // staff assignment document is missing. The admin can then assign it.
+        if (/^(active|approved)$/i.test(String(account.status || ""))) {
+          teacherMap.set(key, {
+            uid: account.uid, email: account.email, fullName: account.fullName || account.name || account.displayName || "",
+            role: "teacher", status: "active", classes: account.tradeId ? [account.tradeId] : [],
+            tradeIds: account.tradeId ? [account.tradeId] : [], levels: account.level ? [account.level] : [],
+            courseIds: [], createdAt: account.createdAt, recoveredFromUserAccount: true
+          });
+        }
+      }
       const names = new Map(classOptions.map((trade: any) => [String(trade.id), trade.name]));
-      const enrichedTeachers = teachers.map((item: any) => ({ ...item, classNames: (item.classes || []).map((id: string) => names.get(id) || id) }));
-      return NextResponse.json({ teachers: enrichedTeachers, pendingApplications, classOptions, levelOptions, courseOptions });
+      const enrichedTeachers = [...teacherMap.values()].map((item: any) => ({
+        ...item,
+        classes: item.classes || item.tradeIds || [],
+        levels: item.levels || [],
+        courseIds: item.courseIds || [],
+        classNames: (item.classes || item.tradeIds || []).map((id: string) => names.get(id) || id)
+      }));
+      const uniquePending = new Map<string, any>();
+      for (const item of pendingApplications) {
+        const key = String(item.uid || item.email || "").toLowerCase();
+        if (key) uniquePending.set(key, { ...item, fullName: item.fullName || item.name || "" });
+      }
+      return NextResponse.json({
+        teachers: enrichedTeachers,
+        pendingApplications: [...uniquePending.values()],
+        classOptions, levelOptions, courseOptions
+      }, { headers: { "Cache-Control": "no-store" } });
     }
     let teacher = await findTeacherForRequest(db, user, request);
     // A valid teacher login must reach the workspace even before an admin has
@@ -85,7 +128,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Enter the teacher name and email, then select at least one class/trade and level." }, { status: 400 });
     }
     const db = await practicalDb();
-    const account = await db.collection("users").findOne({ email });
+    const escapedEmail = email.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\const account = await db.collection("users").findOne({ email });");
+    const account = await db.collection("users").findOne({ email: new RegExp("^" + escapedEmail + "$", "i") });
     if (!account || account.status === "deleted" || account.status === "rejected") {
       return NextResponse.json({ error: "No active SkillTrack account uses this email. Ask the teacher to create or activate their SkillTrack account first, then assign the same email here." }, { status: 404 });
     }
