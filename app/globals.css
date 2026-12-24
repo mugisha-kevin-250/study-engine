@@ -771,3 +771,33 @@ html body [role="dialog"][data-state="open"] {
     transform: none !important;
   }
 }
+
+
+/* Blue feature panels: replace the former charcoal/grey cards only.
+   White cards, buttons, inputs and document paper remain white. */
+html body [class*="bg-[#EAEAE6]"],
+html body [class*="bg-[#eaeae6]"],
+html body [style*="background-color: rgb(234, 234, 230)"],
+html body [style*="background-color: #eaeae6"] {
+  background-color: #2457c5 !important;
+  border-color: #2457c5 !important;
+  color: #fff !important;
+}
+html body :is(
+  [class*="bg-[#EAEAE6]"],
+  [class*="bg-[#eaeae6]"],
+  [style*="background-color: rgb(234, 234, 230)"],
+  [style*="background-color: #eaeae6"]
+) :is(h1,h2,h3,h4,h5,h6,p,label) {
+  color: #fff !important;
+}
+html body :is(
+  [class*="bg-[#EAEAE6]"],
+  [class*="bg-[#eaeae6]"],
+  [style*="background-color: rgb(234, 234, 230)"],
+  [style*="background-color: #eaeae6"]
+) :is(input,select,textarea,.bg-white,[class~="bg-white"]) {
+  background-color: #fff !important;
+  color: #14213d !important;
+  border-color: #d9e5f7 !important;
+}
