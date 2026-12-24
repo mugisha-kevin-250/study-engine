@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     if (email !== ADMIN_EMAIL || !password) return NextResponse.json({ error: "Invalid administrator email or password." }, { status: 401 });
     const db = await practicalDb();
     const admins = db.collection("admin_accounts");
-    let account = await admins.findOne({ email: ADMIN_EMAIL, status: "active" });
+    let account: any = await admins.findOne({ email: ADMIN_EMAIL, status: "active" });
     if (!account) {
       // Migrate an existing Atlas user record, if this administrator already
       // has a SkillTrack password hash in the users collection.
@@ -78,6 +78,7 @@ export async function POST(request: Request) {
       };
       await admins.updateOne({ email: ADMIN_EMAIL }, { $setOnInsert: account }, { upsert: true });
       account = await admins.findOne({ email: ADMIN_EMAIL, status: "active" });
+      if (!account) return NextResponse.json({ error: "Atlas administrator account could not be initialized. Check the admin_accounts collection permissions." }, { status: 503 });
     } else if (!verifyPassword(password, String(account.passwordHash || ""))) {
       return NextResponse.json({ error: "Invalid administrator email or password." }, { status: 401 });
     }
