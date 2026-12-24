@@ -1446,3 +1446,43 @@ html body .st-auth-story-card img {
 @media(max-width:760px) {
  html body .st-auth-story-card img {height:100px!important;min-height:100px!important}
 }
+
+
+/* Image-free authentication layouts with animated information cards. */
+html body .st-auth-page::before,html body .st-auth-page::after {display:none!important;background:none!important}
+html body .st-auth-page > .st-auth-story {order:2;flex:1 1 58%;max-width:760px}
+html body .st-auth-story-grid {align-items:stretch}
+html body .st-auth-story-card {position:relative;display:flex!important;flex-direction:column;gap:13px;min-height:190px;padding:19px 17px;border:1px solid #d8e5f8;border-radius:20px;background:linear-gradient(150deg,#fff 0%,#f5f8ff 100%);box-shadow:0 10px 28px rgba(28,70,145,.07);transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s ease,border-color .35s ease,background .35s ease}
+html body .st-auth-story-card::after {content:"";position:absolute;left:17px;right:17px;bottom:0;height:3px;border-radius:5px 5px 0 0;background:linear-gradient(90deg,#2457c5,#54a5ff);transform:scaleX(.22);transform-origin:left;opacity:.55;transition:transform .5s ease,opacity .4s ease}
+html body .st-auth-card-number {display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#e8f0ff,#d7e6ff);color:#2457c5;font-size:12px;font-weight:900;letter-spacing:.04em;box-shadow:inset 0 0 0 1px #d2e1fa}
+html body .st-auth-card-copy {padding:0!important}
+html body .st-auth-card-copy b {font-size:9px;letter-spacing:.12em;color:#2864d7}
+html body .st-auth-card-copy h2 {font-size:16px;margin:7px 0 6px;color:#142b50;font-weight:850}
+html body .st-auth-card-copy p {font-size:12px;line-height:1.65;color:#62748d;min-height:0}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+ html body .st-auth-story-card:hover {transform:translateY(-7px);border-color:#9bb9ed;box-shadow:0 20px 42px rgba(27,65,130,.14);background:#fff}
+ html body .st-auth-story-card:hover::after {transform:scaleX(1);opacity:1}
+ html body .st-auth-story-card:hover .st-auth-card-number {transform:rotate(-5deg) scale(1.06);background:#2457c5;color:#fff}
+}
+html body .st-auth-teacher-page .st-auth-form-shell {order:1;flex:0 1 470px;width:min(100%,470px);max-width:470px;margin:0!important;padding:clamp(24px,3vw,36px);border:1px solid #d8e4f5;border-radius:26px;background:rgba(255,255,255,.97);color:#172b4d;box-shadow:0 24px 70px rgba(26,61,120,.15);animation:st-auth-card-enter .7s cubic-bezier(.2,.8,.2,1) both}
+html body .st-auth-teacher-page .st-auth-form-heading {position:relative;margin-bottom:26px;padding-bottom:20px;border-bottom:1px solid #e1e9f5}
+html body .st-auth-teacher-page .st-auth-back {display:inline-flex;align-items:center;gap:6px;margin-bottom:24px;padding:7px 11px;border:1px solid #dce6f4;border-radius:999px;color:#536783;font-size:12px;transition:all .25s ease}
+html body .st-auth-teacher-page .st-auth-back:hover {background:#edf3ff;color:#2457c5;transform:translateX(-2px)}
+html body .st-auth-teacher-page .st-auth-brand-mark {display:grid;place-items:center;width:42px;height:42px;margin-bottom:13px;border-radius:14px;background:#eaf1ff;color:#2457c5}
+html body .st-auth-teacher-page .st-auth-form-kicker {font-size:10px;font-weight:850;letter-spacing:.15em;color:#2864d7}
+html body .st-auth-teacher-page .st-auth-form-heading h2 {margin:6px 0;color:#142b50;font-size:28px;font-weight:850;letter-spacing:-.04em}
+html body .st-auth-teacher-page .st-auth-form-heading p {color:#667995;font-size:13px;line-height:1.6}
+html body .st-auth-teacher-page .st-auth-field-label {font-size:12px;font-weight:700;color:#425675}
+html body .st-auth-teacher-page input:not([type=checkbox]) {color:#172b4d!important;background:#f7faff!important;border:1px solid #d5e1f1!important;border-radius:12px!important;transition:border-color .25s ease,box-shadow .25s ease,background .25s ease}
+html body .st-auth-teacher-page input:focus {border-color:#2864d7!important;background:#fff!important;box-shadow:0 0 0 4px rgba(40,100,215,.12)!important;outline:none!important}
+html body .st-auth-teacher-page .st-auth-submit {background:linear-gradient(135deg,#2864d7,#1748ad);color:#fff;border:1px solid #2864d7;box-shadow:0 9px 22px rgba(37,91,190,.22);transition:transform .3s ease,box-shadow .3s ease,filter .3s ease}
+html body .st-auth-teacher-page .st-auth-submit:hover {transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 13px 28px rgba(37,91,190,.3)}
+html body .st-auth-teacher-page .st-auth-security-note {display:flex;align-items:center;justify-content:center;gap:8px;margin-top:22px;padding-top:16px;border-top:1px solid #e7edf6;color:#71829b;font-size:11px}
+html body .st-auth-teacher-page .st-auth-story-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:1050px) {html body .st-auth-teacher-page .st-auth-story-grid {grid-template-columns:1fr}}
+@media(max-width:760px) {
+ html body .st-auth-teacher-page {flex-direction:column!important;align-items:stretch!important}
+ html body .st-auth-teacher-page .st-auth-form-shell,html body .st-auth-teacher-page > .st-auth-story {width:100%;max-width:560px;flex:1 1 auto;margin:0 auto!important}
+ html body .st-auth-teacher-page .st-auth-story-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:480px) {html body .st-auth-teacher-page .st-auth-story-grid {grid-template-columns:1fr}}
