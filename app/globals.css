@@ -1486,3 +1486,36 @@ html body .st-auth-teacher-page .st-auth-story-grid {grid-template-columns:repea
  html body .st-auth-teacher-page .st-auth-story-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:480px) {html body .st-auth-teacher-page .st-auth-story-grid {grid-template-columns:1fr}}
+
+
+/* Student dashboard: clear royal-blue hover and persistent selected states. */
+.st-home-feature-tile:is(:hover,:focus-visible,.is-selected) {
+  background:linear-gradient(145deg,#2457c5 0%,#1947a8 100%)!important;
+  border-color:#1746a2!important;
+  color:#fff!important;
+  box-shadow:0 16px 38px rgba(36,87,197,.24),inset 0 0 0 1px rgba(255,255,255,.12)!important;
+}
+.st-home-feature-tile:is(:hover,:focus-visible,.is-selected) :is(h4,p,.text-slate-400,.text-blue-700,svg) {
+  color:#fff!important;
+}
+.st-home-feature-tile:is(:hover,:focus-visible,.is-selected) .st-home-tile-icon {
+  color:#2457c5!important;background:#fff!important;
+}
+.st-home-feature-tile:focus-visible {
+  outline:3px solid #93c5fd!important;outline-offset:4px;
+}
+.st-student-header > nav > button:is(:hover,:focus-visible),
+.st-student-header > nav > button[class*="bg-\\[\\#EAEAE6\\]"] {
+  background:#2457c5!important;color:#fff!important;
+  box-shadow:0 5px 16px rgba(36,87,197,.25)!important;
+}
+.st-student-header > nav > button:is(:hover,:focus-visible) svg,
+.st-student-header > nav > button[class*="bg-\\[\\#EAEAE6\\]"] svg {color:#fff!important}
+.st-student-header > nav > button:focus-visible {
+  outline:3px solid #93c5fd!important;outline-offset:3px;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .st-home-feature-tile:hover {transform:translateY(-5px)}
+  .st-student-header > nav > button {transition:background-color .25s ease,color .25s ease,box-shadow .25s ease,transform .25s ease}
+  .st-student-header > nav > button:hover {transform:translateY(-1px)}
+}
