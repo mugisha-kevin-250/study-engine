@@ -468,10 +468,6 @@ export default function CatalogPage() {
               ) : (
                 <div className="hidden md:flex items-center space-x-2 text-[11px] font-mono text-[#A1A1AA]">
                   <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">All Trades</span>
-                  <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">Level 3</span>
-                  <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">Level 4</span>
-                  <span className="rounded-full border border-[#2E2E34] bg-[#141416] px-3 py-1">Level 5</span>
-                  <Link href="/teacher/login" className="rounded-full border border-cyan-400/30 px-3 py-1 text-cyan-200 hover:bg-cyan-400/10">Teacher Login</Link>
                 </div>
               )}
 
@@ -499,6 +495,10 @@ export default function CatalogPage() {
                 <Link href="/student/questions" className="st-header-action-green">
                   <FileQuestion className="h-3.5 w-3.5 text-white" />
                   <span className="text-white">Questions</span>
+                </Link>
+                <Link href="/admin/" prefetch={false} className="st-header-action-green" aria-label="Open Teacher Portal">
+                  <ShieldCheck className="h-3.5 w-3.5 text-white" />
+                  <span className="text-white">Teacher Portal</span>
                 </Link>
                 {!currentUser && (
                   <Link href="/auth/register" prefetch={false} className="st-header-action-green" aria-label="Register for Study Engine">
