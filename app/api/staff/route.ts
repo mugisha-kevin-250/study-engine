@@ -43,28 +43,39 @@ export async function GET(request: Request) {
       const { classOptions, levelOptions } = await catalogue(db);
       const courseDocs = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1, courseCode: 1, title: 1, tradeId: 1, level: 1 } }).limit(5000).toArray();
       const courseOptions = courseDocs.map((doc: any) => ({ id: String(doc.id || doc._id), courseCode: doc.courseCode || "", title: doc.title || "", tradeId: doc.tradeId || "", level: doc.level || "" }));
-      const teacherMap = new Map<string, any>();
+      const teacherRecords: any[] = [];
+      const seenTeacherIdentities = new Set<string>();
+      const rememberTeacherIdentity = (item: any) => {
+        for (const value of [item.uid, item.email]) {
+          const key = String(value || "").trim().toLowerCase();
+          if (key) seenTeacherIdentities.add(key);
+        }
+      };
       for (const item of staffRecords) {
-        const key = String(item.uid || item.email || "").trim().toLowerCase();
-        if (key) teacherMap.set(key, item);
+        const identities = [item.uid, item.email].map((value: any) => String(value || "").trim().toLowerCase()).filter(Boolean);
+        if (identities.some((key: string) => seenTeacherIdentities.has(key))) continue;
+        teacherRecords.push(item);
+        rememberTeacherIdentity(item);
       }
       for (const account of teacherAccounts) {
         if (/^(pending_approval|pending|pending approval|awaiting_approval)$/i.test(String(account.status || ""))) continue;
-        const key = String(account.uid || account.email || "").trim().toLowerCase();
-        if (!key || teacherMap.has(key)) continue;
+        const identities = [account.uid, account.email].map((value: any) => String(value || "").trim().toLowerCase()).filter(Boolean);
+        if (!identities.length || identities.some((key: string) => seenTeacherIdentities.has(key))) continue;
         // Surface an existing approved/active teacher account even if its
         // staff assignment document is missing. The admin can then assign it.
         if (/^(active|approved)$/i.test(String(account.status || ""))) {
-          teacherMap.set(key, {
+          const recovered = {
             uid: account.uid, email: account.email, fullName: account.fullName || account.name || account.displayName || "",
             role: "teacher", status: "active", classes: account.tradeId ? [account.tradeId] : [],
             tradeIds: account.tradeId ? [account.tradeId] : [], levels: account.level ? [account.level] : [],
             courseIds: [], createdAt: account.createdAt, recoveredFromUserAccount: true
-          });
+          };
+          teacherRecords.push(recovered);
+          rememberTeacherIdentity(recovered);
         }
       }
       const names = new Map(classOptions.map((trade: any) => [String(trade.id), trade.name]));
-      const enrichedTeachers = [...teacherMap.values()].map((item: any) => ({
+      const enrichedTeachers = teacherRecords.map((item: any) => ({
         ...item,
         classes: item.classes || item.tradeIds || [],
         levels: item.levels || [],
