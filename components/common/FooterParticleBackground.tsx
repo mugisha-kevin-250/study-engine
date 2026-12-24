@@ -50,7 +50,7 @@ export default function FooterParticleBackground({ variant = "footer" }: { varia
         host.appendChild(renderer.domElement);
 
         const sphere = new THREE.SphereGeometry(1, 16, 12);
-        const palette = variant === "global" ? [0x1d4ed8, 0x2563eb, 0x0284c7, 0x3b82f6, 0x0891b2] : [0x60a5fa, 0x38bdf8, 0x2563eb, 0x93c5fd, 0x22d3ee];
+        const palette = variant === "global" ? [0xffffff, 0xf8fafc, 0xe2e8f0, 0xffffff, 0xcbd5e1] : [0x60a5fa, 0x38bdf8, 0x2563eb, 0x93c5fd, 0x22d3ee];
 
         const particleCount = variant === "global" ? 110 : 26;
         for (let i = 0; i < particleCount; i += 1) {
@@ -58,7 +58,7 @@ export default function FooterParticleBackground({ variant = "footer" }: { varia
           const material = new THREE.MeshBasicMaterial({
             color: palette[i % palette.length],
             transparent: true,
-            opacity: variant === "global" ? 0.78 + Math.random() * 0.18 : 0.32 + Math.random() * 0.2,
+            opacity: variant === "global" ? 0.52 + Math.random() * 0.25 : 0.32 + Math.random() * 0.2,
             depthWrite: false,
           });
           const mesh = new THREE.Mesh(sphere, material);
