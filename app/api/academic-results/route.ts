@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { practicalDb } from "@/lib/server/practical-db";
+import { practicalDb, ObjectId } from "@/lib/server/practical-db";
 import { adminDb, isPrimaryAdmin, isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
@@ -26,23 +26,21 @@ export async function GET(request:Request){
   const allowedCourses=[...new Set((staff?.courseIds||[]).map(asText).filter(Boolean))];
   if(teacher&&!admin&&(!allowedTrades.length||!allowedLevels.length)) return NextResponse.json({students:[],courses:[],message:"No classes or levels have been assigned to this teacher yet."});
   const firestore=adminDb();
-  const [usersSnap,examsSnap,subsSnap,syllabiSnap,assignmentsSnap]=await Promise.all([
+  const [usersSnap,examsSnap,subsSnap,syllabiSnap]=await Promise.all([
    mongo.collection("users").find({role:"student",status:{$ne:"deleted"},...(studentUid?{uid:studentUid}:{})}).limit(2500).toArray(),
    firestore.collection("exam_attempts").get(),
    firestore.collection("submissions").get(),
-   firestore.collection("syllabi").get(),
-   firestore.collection("assignments").get().catch(()=>null)
+   firestore.collection("syllabi").get()
   ]);
   const syllabi=syllabiSnap.docs.map(d=>({id:d.id,...d.data()} as any));
   const syllabusByCode=new Map(syllabi.map(s=>[asText(s.courseCode).toLowerCase(),s]));
   const courses=syllabi.filter(s=>s.status==="published").map(s=>({id:asText(s.id),courseCode:asText(s.courseCode),title:asText(s.title),tradeId:asText(s.tradeId),level:asText(s.level),teacherIds:Array.isArray(s.teacherIds)?s.teacherIds:[]}));
   const exams=examsSnap.docs.map(d=>({id:d.id,...d.data()} as any));
   const submissions=subsSnap.docs.map(d=>({id:d.id,...d.data()} as any));
-  const assignmentDocs=assignmentsSnap?.docs.map(d=>({id:d.id,...d.data()} as any))||[];
-  const assignmentById=new Map(assignmentDocs.map(a=>[asText(a.id),a]));
   const practicalTasks=await mongo.collection("practical_tasks").find({status:/^published$/i},{projection:{_id:1,title:1,trade:1,level:1,courseCode:1,courseTitle:1,syllabusId:1}}).toArray();
   const taskIds=practicalTasks.map(t=>t._id);
-  const sessions=taskIds.length?await mongo.collection("practical_sessions").find({taskId:{$in:taskIds},status:"marked",finalScore:{$type:"number"}}).sort({markedAt:-1}).limit(10000).toArray():[];
+  const taskIdLookup:any[]=[...taskIds,...taskIds.map((id:any)=>String(id))];
+  const sessions=taskIdLookup.length?await mongo.collection("practical_sessions").find({taskId:{$in:taskIdLookup},status:"marked",finalScore:{$type:"number"}}).sort({markedAt:-1}).limit(10000).toArray():[];
   const taskById=new Map(practicalTasks.map(t=>[String(t._id),t]));
   const users=usersSnap.filter((u:any)=>!studentUid||asText(u.uid)===studentUid);
   const teacherCanCourse=(code:string,trade:string,level:string)=>{
@@ -50,7 +48,7 @@ export async function GET(request:Request){
    const syllabus=syllabusByCode.get(code.toLowerCase());
    const assignedCourse=allowedCourses.includes(asText(syllabus?.id))||allowedCourses.includes(code);
    const tradeAllowed=allowedTrades.includes(trade)||allowedTrades.includes(asText(syllabus?.tradeId));
-   return allowedLevels.includes(level)&&tradeAllowed&&(allowedCourses.length===0||assignedCourse);
+   return allowedLevels.includes(level)&&tradeAllowed&&allowedCourses.length>0&&assignedCourse;
   };
   const records=users.filter((u:any)=>{
    if(!teacher||admin)return true;
