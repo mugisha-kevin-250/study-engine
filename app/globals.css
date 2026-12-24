@@ -1519,3 +1519,10 @@ html body .st-auth-teacher-page .st-auth-story-grid {grid-template-columns:repea
   .st-student-header > nav > button {transition:background-color .25s ease,color .25s ease,box-shadow .25s ease,transform .25s ease}
   .st-student-header > nav > button:hover {transform:translateY(-1px)}
 }
+
+/* Keep the currently selected top navigation tab blue after click. */
+.st-student-header > nav > button.st-nav-active {
+  background:#2457c5!important;color:#fff!important;
+  box-shadow:0 5px 16px rgba(36,87,197,.25)!important;
+}
+.st-student-header > nav > button.st-nav-active svg {color:#fff!important}
