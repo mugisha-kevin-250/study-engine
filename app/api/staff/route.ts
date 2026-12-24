@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { practicalDb } from "@/lib/server/practical-db";
-import { findActiveTeacherRecord, findTeacherForRequest, requirePracticalUser } from "@/lib/server/practical-auth";
+import { findActiveTeacherRecord, findTeacherForRequest, requirePracticalUser, readTeacherSession } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,13 +39,33 @@ export async function GET(request: Request) {
       const enrichedTeachers = teachers.map((item: any) => ({ ...item, classNames: (item.classes || []).map((id: string) => names.get(id) || id) }));
       return NextResponse.json({ teachers: enrichedTeachers, pendingApplications, classOptions, levelOptions, courseOptions });
     }
-    const teacher = await findTeacherForRequest(db, user, request);
-    if (!teacher) return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
+    let teacher = await findTeacherForRequest(db, user, request);
+    // A valid teacher login must reach the workspace even before an admin has
+    // assigned classes, levels or courses. Build a minimal profile from the
+    // authenticated MongoDB account when no staff assignment exists yet.
+    if (!teacher) {
+      const email = String(user.email || "").trim().toLowerCase();
+      const account = await db.collection("users").findOne({
+        $or: [{ uid: String(user.uid || "") }, ...(email ? [{ email }] : [])]
+      }, { projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, role: 1, status: 1 } });
+      const isTeacherAccount = String((user as any).role || "").toLowerCase() === "teacher" ||
+        String(account?.role || "").toLowerCase() === "teacher" ||
+        Boolean(readTeacherSession(request));
+      if (!account || !isTeacherAccount || ["deleted", "suspended", "rejected"].includes(String(account.status || "").toLowerCase())) {
+        return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
+      }
+      teacher = {
+        uid: String(account.uid || user.uid || ""),
+        email: String(account.email || user.email || ""),
+        fullName: String(account.fullName || account.name || account.displayName || ""),
+        role: "teacher", status: "active", classes: [], tradeIds: [], levels: [], courseIds: []
+      } as any;
+    }
     const { classOptions } = await catalogue(db);
     const allowed = new Set([...(teacher.classes || []), ...(teacher.tradeIds || [])]);
     const courseDocs = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1, courseCode: 1, title: 1, tradeId: 1, level: 1 } }).limit(5000).toArray();
     const courseOptions = courseDocs.map((doc: any) => ({ id: String(doc.id || doc._id), courseCode: doc.courseCode || "", title: doc.title || "", tradeId: doc.tradeId || "", level: doc.level || "" })).filter((course: any) => (teacher.courseIds || []).includes(course.id));
-    return NextResponse.json({ teacher: { ...teacher, classOptions: classOptions.filter((trade: any) => allowed.has(String(trade.id))), courseOptions } });
+    return NextResponse.json({ teacher: { ...teacher, classes: teacher.classes || [], tradeIds: teacher.tradeIds || [], levels: teacher.levels || [], courseIds: teacher.courseIds || [], classOptions: classOptions.filter((trade: any) => allowed.has(String(trade.id))), courseOptions } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load staff";
     return NextResponse.json({ error: message }, { status: message === "AUTH_REQUIRED" ? 401 : 500 });
