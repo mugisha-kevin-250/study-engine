@@ -689,7 +689,7 @@ export default function CatalogPage() {
             </div>
 
             {/* HOME SHORTCUTS: compact search rail beside action tiles */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
+            <div className="st-home-shortcuts grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
               <div className="st-home-search lg:col-span-4 rounded-[26px] p-5 sm:p-6 flex flex-col justify-between space-y-4">
                 <div className="space-y-2.5">
                   <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider text-[#52525B]">
