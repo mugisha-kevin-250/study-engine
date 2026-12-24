@@ -98,7 +98,7 @@ export async function GET(request:Request){
  try{
   const view=new URL(request.url).searchParams.get("view");
   const db=await practicalDb();
-  await purgeExpiredPracticalEvidence(db);
+  try { await purgeExpiredPracticalEvidence(db); } catch (cleanupError) { console.warn("[practical-evidence-retention] cleanup deferred", cleanupError); }
   // The published assessment catalogue is course material. Keep it readable
   // if the short-lived student practical cookie has expired; all session
   // creation, uploads, results and teacher views remain authenticated.
