@@ -1410,3 +1410,11 @@ html body button[class*="bg-gray-50"] :is(span,svg),html body a[class*="bg-gray-
 @media(prefers-reduced-motion:reduce) {
  .st-auth-story-card,.st-auth-story-card img,html body .st-auth-page * {animation:none!important;transition:none!important}
 }
+
+
+/* Ensure text inherited from the former dark auth cards remains readable on white cards. */
+html body .st-auth-page > :not(.st-auth-story) :is(.text-white,.text-\[\#EAEAE6\]) {color:#14213d!important}
+html body .st-auth-page > :not(.st-auth-story) :is(.text-\[\#A1A1AA\],.text-\[\#71717A\]) {color:#60728d!important}
+html body .st-auth-page > :not(.st-auth-story) .border-b {border-color:#e1e9f5!important}
+html body .st-auth-page > :not(.st-auth-story) .bg-\[\#EAEAE6\] {background:#2864d7!important;color:#fff!important}
+html body .st-auth-page > :not(.st-auth-story) .bg-\[\#EAEAE6\] svg {color:#fff!important}
