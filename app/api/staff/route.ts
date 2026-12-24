@@ -71,8 +71,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No active SkillTrack account uses this email. Ask the teacher to create or activate their SkillTrack account first, then assign the same email here." }, { status: 404 });
     }
     const { classOptions, levelOptions } = await catalogue(db);
-    const courseSnap = await adminDb().collection("syllabi").where("status", "==", "published").get();
-    const allowedCourseIds = new Set(courseSnap.docs.map((doc: any) => doc.id));
+    const publishedCourses = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1 } }).limit(5000).toArray();
+    const allowedCourseIds = new Set(publishedCourses.map((doc: any) => String(doc.id || doc._id)));
     const invalidCourses = courseIds.filter((id: string) => !allowedCourseIds.has(id));
     if (invalidCourses.length) return NextResponse.json({ error: "Select only published courses from the school catalogue." }, { status: 400 });
     const allowedClasses = new Set(classOptions.map((item: any) => String(item.id)));
