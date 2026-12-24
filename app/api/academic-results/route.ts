@@ -13,8 +13,9 @@ export async function GET(request:Request){
   const user=await requirePracticalUser(request);
   const teacher=isTeacher(user,request), admin=isPrimaryAdmin(user);
   const mongo=await practicalDb();
-  const studentUid=new URL(request.url).searchParams.get("studentUid");
-  if(!teacher && studentUid && studentUid!==user.uid) return NextResponse.json({error:"You can only view your own academic results."},{status:403});
+  const requestedStudentUid=new URL(request.url).searchParams.get("studentUid");
+  if(!teacher && requestedStudentUid && requestedStudentUid!==user.uid) return NextResponse.json({error:"You can only view your own academic results."},{status:403});
+  const studentUid=teacher?requestedStudentUid:user.uid;
   let staff:any=null;
   if(teacher&&!admin){
    staff=await mongo.collection("staff").findOne({uid:user.uid,role:"teacher",status:/^(active|approved)$/i});
