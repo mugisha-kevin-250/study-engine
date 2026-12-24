@@ -436,7 +436,7 @@ export default function CatalogPage() {
                       </button>
                     );
                   })}
-                <Link href="/student/questions" className="st-header-action st-header-action-green"><FileQuestion className="h-3.5 w-3.5" /><span>Questions</span></Link>
+                <Link href="/student/questions" className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-emerald-600 bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-emerald-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-700 hover:bg-emerald-700 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30"><FileQuestion className="h-3.5 w-3.5 text-white" /><span className="text-white">Questions</span></Link>
                 </nav>
               ) : (
                 <div className="hidden md:flex items-center space-x-2 text-[11px] font-mono text-[#A1A1AA]">
@@ -497,15 +497,16 @@ export default function CatalogPage() {
                   <Link
                     href={adminUser ? "/admin" : "/admin/login"}
                     prefetch={false}
-                    className="glow-border st-header-action st-header-action-green"
+                    className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-emerald-600 bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-emerald-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-700 hover:bg-emerald-700 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30"
                   >
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Teacher Portal</span>
+                    <ShieldCheck className="h-3.5 w-3.5 text-white" />
+                    <span className="text-white">Teacher Portal</span>
                   </Link>
                 )}
 
-                <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe" className="st-header-action st-header-action-green" aria-label="Download SkillTrack Rwanda installer">
-                  <span>Download Installer</span>
+                <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe" className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-emerald-600 bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-emerald-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-700 hover:bg-emerald-700 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30" aria-label="Download SkillTrack Rwanda installer">
+                  <Download className="h-3.5 w-3.5 text-white" />
+                  <span className="text-white">Download Installer</span>
                 </a>
               </div>
             </header>
