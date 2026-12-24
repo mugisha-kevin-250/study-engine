@@ -235,7 +235,7 @@ export async function POST(request: Request) {
             role: "teacher", status: "active",
             $or: [
               { uid: String(account.uid || "") },
-              ...(account.email ? [{ email: String(account.email).trim().toLowerCase() }] : [])
+              ...(account.email ? [{ email: new RegExp("^" + String(account.email).trim().toLowerCase().replaceAll(".", "\\.").replaceAll("+", "\\+") + "$", "i") }] : [])
             ]
           })
         : null;
