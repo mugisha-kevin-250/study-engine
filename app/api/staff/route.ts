@@ -8,6 +8,31 @@ export const dynamic = "force-dynamic";
 const ADMIN_EMAIL = "mugishaaimekevin@gmail.com";
 const admin = (user: any) => String(user.email || "").toLowerCase() === ADMIN_EMAIL || user.admin === true || (user.roles || []).includes("admin");
 
+function teacherRoleFilter() {
+  return {
+    $or: [
+      { role: /^(teacher|instructor)$/i },
+      { roles: { $in: ["teacher", "instructor"] } },
+      { accountType: /^(teacher|instructor)$/i },
+      { userType: /^(teacher|instructor)$/i },
+      { isTeacher: true }
+    ]
+  };
+}
+function isTeacherRecord(item: any) {
+  const roles = Array.isArray(item.roles) ? item.roles : [];
+  const values = [item.role, item.accountType, item.userType, ...roles].map((v: any) => String(v || "").trim().toLowerCase());
+  return values.some((v: string) => v === "teacher" || v === "instructor") || item.isTeacher === true;
+}
+function normalizedStatus(item: any) {
+  const status = String(item.status || "").trim().toLowerCase().replace(/[\\s-]+/g, "_");
+  if (!status) return "active"; // legacy accounts created before status was required
+  if (["pending", "pending_approval", "awaiting_approval"].includes(status)) return "pending";
+  if (["deleted", "rejected", "suspended", "disabled"].includes(status)) return status;
+  if (["active", "approved", "verified", "enabled"].includes(status)) return "active";
+  return status;
+}
+
 async function catalogue(db: any) {
   const [trades, levelDocs, users, staff] = await Promise.all([
     db.collection("academic_trades").find({}, { projection: { _id: 0, id: 1, name: 1, levels: 1 } }).sort({ name: 1 }).toArray(),
@@ -30,16 +55,18 @@ export async function GET(request: Request) {
     if (admin(user)) {
       // Read both canonical collections. Older teacher accounts may exist in
       // users without a corresponding staff assignment; do not hide those accounts.
-      const [staffRecords, teacherAccounts, pendingApplications] = await Promise.all([
-        db.collection("staff").find({ role: /^(teacher|instructor)$/i, status: { $ne: "deleted" } }).sort({ createdAt: -1 }).limit(500).toArray(),
-        db.collection("users").find({ role: /^(teacher|instructor)$/i, status: { $nin: ["deleted", "rejected"] } }, {
-          projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, tradeId: 1, level: 1, status: 1, createdAt: 1 }
+      const teacherFilter = teacherRoleFilter();
+      const [staffCandidates, userCandidates] = await Promise.all([
+        db.collection("staff").find(teacherFilter, {
+          projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, role: 1, roles: 1, accountType: 1, userType: 1, isTeacher: 1, classes: 1, tradeIds: 1, levels: 1, courseIds: 1, status: 1, createdAt: 1 }
         }).sort({ createdAt: -1 }).limit(1000).toArray(),
-        db.collection("users").find({
-          role: /^(teacher|instructor)$/i,
-          status: /^(pending_approval|pending|pending approval|awaiting_approval)$/i
-        }, { projection: { _id: 0, uid: 1, fullName: 1, name: 1, email: 1, tradeId: 1, level: 1, createdAt: 1, status: 1 } }).sort({ createdAt: -1 }).limit(500).toArray(),
+        db.collection("users").find(teacherFilter, {
+          projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, role: 1, roles: 1, accountType: 1, userType: 1, isTeacher: 1, tradeId: 1, level: 1, status: 1, createdAt: 1 }
+        }).sort({ createdAt: -1 }).limit(2000).toArray(),
       ]);
+      const staffRecords = staffCandidates.filter(isTeacherRecord).filter((item: any) => normalizedStatus(item) !== "deleted");
+      const teacherAccounts = userCandidates.filter(isTeacherRecord).filter((item: any) => !["deleted", "rejected"].includes(normalizedStatus(item)));
+      const pendingApplications = teacherAccounts.filter((item: any) => normalizedStatus(item) === "pending");
       const { classOptions, levelOptions } = await catalogue(db);
       const courseDocs = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1, courseCode: 1, title: 1, tradeId: 1, level: 1 } }).limit(5000).toArray();
       const courseOptions = courseDocs.map((doc: any) => ({ id: String(doc.id || doc._id), courseCode: doc.courseCode || "", title: doc.title || "", tradeId: doc.tradeId || "", level: doc.level || "" }));
@@ -58,12 +85,12 @@ export async function GET(request: Request) {
         rememberTeacherIdentity(item);
       }
       for (const account of teacherAccounts) {
-        if (/^(pending_approval|pending|pending approval|awaiting_approval)$/i.test(String(account.status || ""))) continue;
+        if (normalizedStatus(account) === "pending") continue;
         const identities = [account.uid, account.email].map((value: any) => String(value || "").trim().toLowerCase()).filter(Boolean);
         if (!identities.length || identities.some((key: string) => seenTeacherIdentities.has(key))) continue;
         // Surface an existing approved/active teacher account even if its
         // staff assignment document is missing. The admin can then assign it.
-        if (/^(active|approved)$/i.test(String(account.status || ""))) {
+        if (normalizedStatus(account) === "active") {
           const recovered = {
             uid: account.uid, email: account.email, fullName: account.fullName || account.name || account.displayName || "",
             role: "teacher", status: "active", classes: account.tradeId ? [account.tradeId] : [],
