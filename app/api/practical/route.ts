@@ -303,18 +303,13 @@ export async function POST(request:Request){
     const taskFilter=await teacherTaskFilter(db,user);
     const assignedTasks=await db.collection("practical_tasks").find(taskFilter,{projection:{_id:1}}).toArray();
     const eligible=await db.collection("practical_sessions").find({taskId:{$in:assignedTasks.map((task:any)=>task._id)},status:{$nin:["recording","marked"]}}).sort({startedAt:1}).limit(200).toArray();
-    let approved=0,queued=0,skipped=0;
+    let queued=0,skipped=0;
     for(const session of eligible){
-     if(session.aiAssessment&&Number.isFinite(Number(session.aiAssessment.totalScore))){
-      const score=Math.max(0,Math.min(100,Number(session.aiAssessment.totalScore))),now=new Date();
-      await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{finalScore:score,teacherFeedback:"AI provisional mark approved by teacher through the bulk marking action.",markedBy:user.uid,markedAt:now,status:"marked"}});approved++;
-     }else if(session.status==="grading"&&session.gradingStartedAt&&Date.now()-new Date(session.gradingStartedAt).getTime()<5*60*1000){skipped++;
-     }else{
-      await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:new Date(),gradingError:null}});
-      queuePracticalGrade(db,{...session,status:"grading"},user.uid,true);queued++;
-     }
+     if(session.status==="grading"&&session.gradingStartedAt&&Date.now()-new Date(session.gradingStartedAt).getTime()<5*60*1000){skipped++;continue;}
+     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:new Date(),gradingError:null,finalScore:null,teacherFeedback:""}});
+     queuePracticalGrade(db,{...session,status:"grading",aiAssessment:null},user.uid,true);queued++;
     }
-    return NextResponse.json({approved,queued,skipped,total:eligible.length,message:"Bulk AI marking has started. Existing provisional marks were approved; newly queued marks will be approved automatically when Gemini finishes."},{status:202});
+    return NextResponse.json({queued,skipped,total:eligible.length,message:"All eligible submissions are being reassessed with the current task-specific marking rules. Final marks will be published automatically when Gemini completes."},{status:202});
    }
    if(body.action==="grade"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
