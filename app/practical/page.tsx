@@ -95,7 +95,11 @@ export default function PracticalAssessmentPage() {
         fetch("/api/practical?view=sessions", { headers, cache: "no-store" }),
       ]);
       if (sessionResponse.ok) {
-        setTeacher(true);
+        // The student-facing practical page is not a teacher console.
+        // Route staff accounts directly to the dedicated management workspace.
+        window.location.replace("/admin/practical");
+        return;
+        /* Teacher task management is handled only at /admin/practical.
         const [sessionData, teacherTaskResponse, staffResponse] = await Promise.all([
           sessionResponse.json(),
           fetch("/api/practical?view=teacher-tasks", { headers, cache: "no-store" }),
@@ -108,6 +112,7 @@ export default function PracticalAssessmentPage() {
         setSessions(sessionData.sessions || []);
         if (teacherTaskResponse.ok) setTasks((await teacherTaskResponse.json()).tasks || []);
         else setMessage("Teacher task list could not be loaded. Refresh and sign in again if the problem continues.");
+        */
       } else {
         setTeacher(false);
         if (taskResponse.ok) {
