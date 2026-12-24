@@ -49,15 +49,16 @@ export default function FooterParticleBackground() {
           "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;";
         host.appendChild(renderer.domElement);
 
-        const sphere = new THREE.SphereGeometry(1, 12, 10);
+        const sphere = new THREE.SphereGeometry(1, 16, 12);
         const palette = [0x60a5fa, 0x38bdf8, 0x2563eb, 0x93c5fd, 0x22d3ee];
 
-        for (let i = 0; i < 34; i += 1) {
-          const radius = 0.12 + Math.random() * 0.48;
+        for (let i = 0; i < 26; i += 1) {
+          // Medium particles are intentionally large enough to read clearly on the footer.
+          const radius = 0.48 + Math.random() * 0.62;
           const material = new THREE.MeshBasicMaterial({
             color: palette[i % palette.length],
             transparent: true,
-            opacity: 0.18 + Math.random() * 0.25,
+            opacity: 0.34 + Math.random() * 0.24,
             depthWrite: false,
           });
           const mesh = new THREE.Mesh(sphere, material);
@@ -77,11 +78,11 @@ export default function FooterParticleBackground() {
         }
 
         // A few larger, softly glowing spheres create the signature floating-dot depth.
-        for (let i = 0; i < 5; i += 1) {
+        for (let i = 0; i < 8; i += 1) {
           const material = new THREE.MeshBasicMaterial({
             color: i % 2 ? 0x2563eb : 0x38bdf8,
             transparent: true,
-            opacity: 0.09,
+            opacity: 0.2 + Math.random() * 0.1,
             depthWrite: false,
           });
           const mesh = new THREE.Mesh(sphere, material);
@@ -92,7 +93,7 @@ export default function FooterParticleBackground() {
             z: -5 - Math.random() * 8,
             speed: 0.07 + Math.random() * 0.12,
             phase: Math.random() * Math.PI * 2,
-            radius: 1.1 + Math.random() * 1.5,
+            radius: 1.65 + Math.random() * 1.65,
           };
           mesh.position.set(item.x, item.y, item.z);
           mesh.scale.setScalar(item.radius);
@@ -136,8 +137,8 @@ export default function FooterParticleBackground() {
           const time = now * 0.00025;
 
           objects.forEach((item, index) => {
-            item.mesh.position.x = item.x + Math.sin(time * item.speed + item.phase) * 0.85;
-            item.mesh.position.y = item.y + Math.cos(time * item.speed * 0.8 + item.phase) * 0.55;
+            item.mesh.position.x = item.x + Math.sin(time * item.speed + item.phase) * 1.15;
+            item.mesh.position.y = item.y + Math.cos(time * item.speed * 0.8 + item.phase) * 0.8;
             item.mesh.rotation.z += elapsed * item.speed * 0.12;
             const pulse = 1 + Math.sin(time * 1.5 + index) * 0.055;
             item.mesh.scale.setScalar(item.radius * pulse);
