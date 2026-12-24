@@ -91,6 +91,7 @@ export default function TeacherQuestionsPage(){
  }
  return <main className="min-h-[100dvh] bg-[#141416] px-3 py-3 text-[#EAEAE6] sm:px-6 sm:py-5"><div className="mx-auto flex h-[calc(100dvh-1.5rem)] min-h-[620px] max-w-[1500px] overflow-hidden rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] shadow-2xl sm:h-[calc(100dvh-2.5rem)]">
   <aside className={(sidebarOpen?"flex":"hidden")+" w-[280px] shrink-0 flex-col border-r border-[#2E2E34] bg-[#171719] p-3 text-[#EAEAE6] md:flex"}>
+   <Link href="/teacher/results" className="mb-3 rounded-xl border border-blue-400/30 bg-blue-500/10 px-4 py-3 text-sm font-bold text-blue-200 hover:bg-blue-500/20">Academic Results & Reports</Link>
    <button onClick={startNewChat} className="mb-6 flex items-center gap-3 rounded-xl border border-[#3A3A3F] bg-[#202023] px-4 py-3 text-left text-sm font-semibold text-[#F5F5F5] transition hover:bg-[#29292D]">＋ New chat</button>
    <div className="mb-3 px-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#85858D]">Recent chats</div>
    <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">{chats.map(c=><button key={c.chatId} onClick={()=>openChat(c)} className={"w-full truncate rounded-lg px-3 py-2.5 text-left text-[13px] leading-5 text-[#D1D1D6] transition hover:bg-[#2A2A2E] "+(c.chatId===chatId?"bg-[#303036] text-white":"")}>{c.title||"Teacher chat"}</button>)}{!chats.length&&<p className="px-3 py-2 text-xs text-zinc-400">Your conversations will appear here.</p>}</div>
