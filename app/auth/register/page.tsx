@@ -397,11 +397,11 @@ export default function RegisterPage() {
         )}
       </div>
       <aside className="st-auth-story">
-        <header className="st-auth-story-heading"><span>START YOUR STUDY ENGINE JOURNEY</span><h1>Make learning<br/><em>your advantage.</em></h1><p>Choose your TVET path, develop practical ability and take confident steps towards your future.</p></header>
+        <header className="st-auth-story-heading"><span>START YOUR STUDY ENGINE JOURNEY</span><h1>Make learning<br/><em>your advantage.</em></h1><p>Create your student account to access learning resources, assessments and progress tools for your TVET trade.</p></header>
         <div className="st-auth-story-grid">
-          <article className="st-auth-story-card"><div><b>01 · CHOOSE YOUR PATH</b><h2>Your trade, your future</h2><p>Join a learning path that matches your interests and ambitions.</p></div><img src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85" alt="Hands-on technical training"/></article>
-          <article className="st-auth-story-card"><div><b>02 · LEARN BY DOING</b><h2>Practice with purpose</h2><p>Build confidence through practical tasks and meaningful learning.</p></div><img src="https://images.unsplash.com/photo-1523580846011-d3a5bc25702b?auto=format&fit=crop&w=900&q=85" alt="Students collaborating in a classroom"/></article>
-          <article className="st-auth-story-card"><div><b>03 · GROW EVERY DAY</b><h2>Unlock your potential</h2><p>Keep improving your knowledge and prepare for real opportunities.</p></div><img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=900&q=85" alt="Students celebrating their learning achievements" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "https://images.unsplash.com/photo-1523580846011-d3a5bc25702b?auto=format&fit=crop&w=900&q=85"; }}/></article>
+          <article className="st-auth-story-card"><div className="st-auth-card-number">01</div><div className="st-auth-card-copy"><b>CHOOSE YOUR PATH</b><h2>Select your trade</h2><p>Choose the trade and level that match your current studies so learning content is relevant.</p></div></article>
+          <article className="st-auth-story-card"><div className="st-auth-card-number">02</div><div className="st-auth-card-copy"><b>LEARN BY DOING</b><h2>Practice with purpose</h2><p>Use lessons and practical tasks to strengthen your understanding through active learning.</p></div></article>
+          <article className="st-auth-story-card"><div className="st-auth-card-number">03</div><div className="st-auth-card-copy"><b>KEEP IMPROVING</b><h2>Track your growth</h2><p>Return to your dashboard to follow progress, review feedback and build stronger skills.</p></div></article>
         </div>
       </aside>
     </div>
