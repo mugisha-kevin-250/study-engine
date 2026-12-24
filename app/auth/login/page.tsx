@@ -288,6 +288,5 @@ export default function LoginPage() {
         </div>
       </aside>
     </div>
-    </div>
   );
 }
