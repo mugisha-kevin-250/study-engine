@@ -1296,3 +1296,117 @@ html body .st-site-footer .st-footer-particles { opacity:.72!important; }
 /* Site-wide Three.js particles: render above opaque page backgrounds, never intercept clicks. */
 html body .st-global-particles {z-index:8!important;opacity:.34!important;mix-blend-mode:screen;pointer-events:none!important}
 html body .st-global-particles canvas {opacity:.72!important;mix-blend-mode:screen!important}
+
+
+/* Authentication: story panel left, form panel right. */
+html body .st-auth-page {
+  display:flex!important;flex-direction:row-reverse!important;align-items:center!important;
+  justify-content:space-between!important;gap:clamp(28px,5vw,76px)!important;
+  min-height:100vh;padding:clamp(22px,4vw,64px)!important;
+  background:linear-gradient(135deg,#f4f8ff 0%,#eaf1ff 52%,#f8fbff 100%)!important;
+  color:#14213d!important;isolation:isolate;
+}
+html body .st-auth-page::before,html body .st-auth-page::after {display:none!important}
+html body .st-auth-page > .st-auth-story {
+  order:2;display:flex;flex:1 1 58%;min-width:0;max-width:760px;
+  flex-direction:column;gap:24px;margin:0 auto 0 0;
+}
+.st-auth-story-heading > span {display:inline-block;color:#2457c5;font-size:11px;font-weight:900;letter-spacing:.16em}
+.st-auth-story-heading h1 {margin:12px 0 10px;color:#10254a;font-size:clamp(30px,4vw,52px);font-weight:900;line-height:1.06;letter-spacing:-.045em}
+.st-auth-story-heading h1 em {color:#2864d7;font-style:normal}
+.st-auth-story-heading p {max-width:570px;color:#536783;font-size:14px;line-height:1.75}
+.st-auth-story-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.st-auth-story-card {
+  overflow:hidden;min-width:0;border:1px solid #d9e5f7;border-radius:20px;
+  background:#fff;box-shadow:0 12px 30px rgba(27,65,130,.08);
+  transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s ease,border-color .3s ease;
+}
+.st-auth-story-card > div {padding:16px 15px 12px}
+.st-auth-story-card b {color:#2864d7;font-size:9px;letter-spacing:.09em}
+.st-auth-story-card h2 {margin:7px 0 5px;color:#142b50;font-size:15px;font-weight:850}
+.st-auth-story-card p {min-height:58px;color:#62748d;font-size:11px;line-height:1.55}
+.st-auth-story-card img {display:block;width:100%;height:112px;object-fit:cover;transition:transform .65s cubic-bezier(.2,.8,.2,1)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+ .st-auth-story-card:hover {transform:translateY(-6px);border-color:#9bb9ed;box-shadow:0 20px 42px rgba(27,65,130,.15)}
+ .st-auth-story-card:hover img {transform:scale(1.07)}
+}
+html body .st-auth-page > :not(.st-auth-story) {order:1;flex:0 1 470px;width:min(100%,470px);max-width:470px;min-width:0;margin:0!important}
+html body .st-auth-login-page > :not(.st-auth-story) > div.max-w-md,
+html body .st-auth-register-page > div.max-w-lg {
+  width:100%!important;max-width:100%!important;margin:0!important;
+  padding:clamp(22px,3vw,34px)!important;border:1px solid #d8e4f5!important;
+  border-radius:26px!important;background:rgba(255,255,255,.97)!important;
+  color:#172b4d!important;box-shadow:0 24px 70px rgba(26,61,120,.15)!important;
+  backdrop-filter:blur(18px);
+  animation:st-auth-card-enter .7s cubic-bezier(.2,.8,.2,1) both;
+}
+html body .st-auth-page :is(h1,h2,h3,label,span,p) { }
+html body .st-auth-page .font-mono {letter-spacing:normal}
+html body .st-auth-page input:not([type=checkbox]),html body .st-auth-page select {
+  color:#172b4d!important;background:#f7faff!important;border:1px solid #d5e1f1!important;
+  border-radius:12px!important;transition:border-color .25s ease,box-shadow .25s ease,background .25s ease;
+}
+html body .st-auth-page input:focus,html body .st-auth-page select:focus {
+  border-color:#2864d7!important;background:#fff!important;box-shadow:0 0 0 4px rgba(40,100,215,.12)!important;outline:none!important;
+}
+html body .st-auth-page button[type=submit],
+html body .st-auth-page a[class*="bg-emerald"] {
+  background:linear-gradient(135deg,#2864d7,#1748ad)!important;color:#fff!important;
+  border:1px solid #2864d7!important;box-shadow:0 9px 22px rgba(37,91,190,.22)!important;
+  transition:transform .3s ease,box-shadow .3s ease,filter .3s ease!important;
+}
+html body .st-auth-page button[type=submit]:hover,
+html body .st-auth-page a[class*="bg-emerald"]:hover {
+  background:linear-gradient(135deg,#3478ef,#1c54bd)!important;transform:translateY(-2px);
+  box-shadow:0 13px 28px rgba(37,91,190,.3)!important;
+}
+html body .st-auth-page :is(a,button):focus-visible {outline:3px solid rgba(40,100,215,.3)!important;outline-offset:3px}
+@keyframes st-auth-card-enter {from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:1050px) {
+ html body .st-auth-page {gap:24px!important;padding:22px!important}
+ .st-auth-story-grid {grid-template-columns:1fr}
+ .st-auth-story-card {display:grid;grid-template-columns:1fr 112px;align-items:stretch}
+ .st-auth-story-card img {height:100%;min-height:130px}
+ .st-auth-story-card p {min-height:0}
+}
+@media(max-width:760px) {
+ html body .st-auth-page {flex-direction:column!important;align-items:stretch!important;gap:24px!important;padding:18px 14px!important}
+ html body .st-auth-page > :not(.st-auth-story) {order:1;flex:1 1 auto;width:100%;max-width:560px;margin:0 auto!important}
+ html body .st-auth-page > .st-auth-story {order:2;flex:1 1 auto;width:100%;max-width:560px;margin:0 auto}
+ .st-auth-story-heading h1 {font-size:32px}
+ .st-auth-story-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .st-auth-story-card {display:flex;flex-direction:column}
+ .st-auth-story-card img {height:100px;min-height:0}
+ .st-auth-story-card > div {padding:12px}
+ .st-auth-story-card h2 {font-size:13px}
+ .st-auth-story-card p {font-size:10px}
+}
+@media(max-width:480px) {
+ .st-auth-story-grid {grid-template-columns:1fr}
+ .st-auth-story-card {display:grid;grid-template-columns:1fr 112px}
+ .st-auth-story-card img {height:100%;min-height:115px}
+}
+
+/* Make white action buttons clearly blue on white/light page surfaces across portals. */
+html body button[class*="bg-white"],html body a[class*="bg-white"],
+html body button[class*="bg-slate-50"],html body a[class*="bg-slate-50"],
+html body button[class*="bg-gray-50"],html body a[class*="bg-gray-50"],
+html body button[class*="bg-neutral-50"],html body a[class*="bg-neutral-50"] {
+  background:linear-gradient(135deg,#2864d7,#1748ad)!important;
+  border-color:#2864d7!important;color:#fff!important;
+  box-shadow:0 6px 18px rgba(37,91,190,.16);
+  transition:transform .28s ease,box-shadow .28s ease,filter .28s ease;
+}
+html body button[class*="bg-white"] :is(span,svg),html body a[class*="bg-white"] :is(span,svg),
+html body button[class*="bg-slate-50"] :is(span,svg),html body a[class*="bg-slate-50"] :is(span,svg),
+html body button[class*="bg-gray-50"] :is(span,svg),html body a[class*="bg-gray-50"] :is(span,svg) {color:#fff!important}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+ html body button[class*="bg-white"]:hover,html body a[class*="bg-white"]:hover,
+ html body button[class*="bg-slate-50"]:hover,html body a[class*="bg-slate-50"]:hover,
+ html body button[class*="bg-gray-50"]:hover,html body a[class*="bg-gray-50"]:hover {
+  transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 10px 24px rgba(37,91,190,.24)
+ }
+}
+@media(prefers-reduced-motion:reduce) {
+ .st-auth-story-card,.st-auth-story-card img,html body .st-auth-page * {animation:none!important;transition:none!important}
+}
