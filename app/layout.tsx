@@ -35,6 +35,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <link rel="apple-touch-icon" href="/icons/icon.svg" />
       </head>
       <body className="bg-[#141416] text-[#EAEAE6] antialiased selection:bg-[#EAEAE6] selection:text-[#141416] relative min-h-screen">
+        <FooterParticleBackground variant="global" />
         <PWAProvider>
           <ToastProvider>
             <CommandPalette />
