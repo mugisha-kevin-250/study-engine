@@ -213,10 +213,14 @@ export async function POST(request:Request){
    }
    const user=await requirePracticalUser(request);
    if(body.action==="teacher-unlock"){
-    const allowedEmails=(process.env.PRACTICAL_TEACHER_EMAILS||process.env.PRACTICAL_TEACHER_EMAIL||"mugishaaimekevin@gmail.com").split(",").map((value:string)=>value.trim().toLowerCase()).filter(Boolean);
-    const assignedTeacher=await (await practicalDb()).collection("staff").findOne({uid:user.uid,role:"teacher",status:"active"});
-    if(!allowedEmails.includes((user.email||"").toLowerCase())&&!assignedTeacher)throw new Error("TEACHER_REQUIRED");
-    const response=NextResponse.json({unlocked:true});response.headers.set("Set-Cookie",teacherCookie(user.uid));return response;
+    // requirePracticalUser has already verified the Firebase token or signed
+    // teacher session and enriched valid teacher records from MongoDB.
+    // Avoid a stricter UID + status:"active" lookup that rejects approved
+    // teachers and accounts whose legacy UID mapping differs.
+    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
+    const response=NextResponse.json({unlocked:true});
+    response.headers.set("Set-Cookie",teacherCookie(String(user.uid),String(user.email||"")));
+    return response;
    }
    const db=await practicalDb();
    if(body.action==="create-task"){
