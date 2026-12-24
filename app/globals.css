@@ -1597,3 +1597,39 @@ html body .st-auth-info-panel::after {width:220px;height:220px;left:-125px;botto
  html body .st-auth-login-page > :not(.st-auth-story) > div.max-w-md,
  html body .st-auth-teacher-page .st-auth-form-shell {height:auto!important}
 }
+
+
+/* Give student and teacher login forms a more spacious, balanced layout. */
+@media(min-width:901px) {
+  html body .st-auth-login-page > div:has(> div.max-w-md) {
+    width:min(100%,540px)!important;
+    max-width:540px!important;
+  }
+  html body .st-auth-login-page > div:has(> div.max-w-md) > div.max-w-md {
+    width:100%!important;
+    max-width:540px!important;
+    padding:clamp(30px,3.2vw,42px)!important;
+  }
+  html body .st-auth-teacher-page .st-auth-form-shell {
+    flex:0 1 540px!important;
+    width:min(100%,540px)!important;
+    max-width:540px!important;
+    padding:clamp(30px,3.2vw,42px)!important;
+  }
+}
+@media(max-width:900px) {
+  html body .st-auth-login-page > div:has(> div.max-w-md) {
+    width:100%!important;
+    max-width:560px!important;
+  }
+  html body .st-auth-login-page > div:has(> div.max-w-md) > div.max-w-md {
+    width:100%!important;
+    max-width:560px!important;
+    padding:clamp(26px,5vw,36px)!important;
+  }
+  html body .st-auth-teacher-page .st-auth-form-shell {
+    width:100%!important;
+    max-width:560px!important;
+    padding:clamp(26px,5vw,36px)!important;
+  }
+}
