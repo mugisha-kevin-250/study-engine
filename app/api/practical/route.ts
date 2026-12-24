@@ -219,7 +219,15 @@ export async function POST(request:Request){
     if(!title||!trade||!instructions||!markingInstructions||!rubric.length)throw new Error("Title, trade, student instructions, AI marking instructions and rubric are required");
     if(!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4")))throw new Error("This class or level is not assigned to your teacher account.");
     const durationMinutes=Math.max(1,Math.min(480,Math.round(Number(body.durationMinutes)||60)));
-    const task={title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4"),software:String(body.software||"Any").slice(0,180),destination:body.destination==="assessment"?"assessment":"examquiz",instructions:instructions.slice(0,12000),markingInstructions:markingInstructions.slice(0,16000),durationMinutes,dueAt:body.dueAt?new Date(body.dueAt):null,
+    const courseId=String(body.courseId||"").trim();
+    if(!courseId)throw new Error("Select an assigned course for this practical assessment.");
+    const courseDoc=await adminDb().collection("syllabi").doc(courseId).get();
+    if(!courseDoc.exists||courseDoc.data()?.status!=="published")throw new Error("The selected course is not published.");
+    const courseData=courseDoc.data()||{};
+    if(String(courseData.level||"")!==String(body.level||"Level 4"))throw new Error("The selected course does not match this study level.");
+    const assignedCourses=(user as any).staffAssignments?.courseIds||[];
+    if(!isPrimaryAdmin(user)&&!assignedCourses.includes(courseId))throw new Error("This course is not assigned to your teacher account.");
+    const task={title:title.slice(0,180),trade:trade.slice(0,180),level:String(body.level||"Level 4"),syllabusId:courseId,courseCode:String(courseData.courseCode||""),courseTitle:String(courseData.title||""),software:String(body.software||"Any").slice(0,180),destination:body.destination==="assessment"?"assessment":"examquiz",instructions:instructions.slice(0,12000),markingInstructions:markingInstructions.slice(0,16000),durationMinutes,dueAt:body.dueAt?new Date(body.dueAt):null,
      rubric:rubric.slice(0,20).map((r:{criterion?:string;points?:number})=>({criterion:String(r.criterion||"").slice(0,300),points:Math.max(0,Math.min(100,Number(r.points)||0))})).filter((r:{criterion:string;points:number})=>r.criterion&&r.points>0),
      requiredDeliverables:Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).slice(0,300)).filter(Boolean).slice(0,20):[],
      rules:Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).slice(0,500)).filter(Boolean).slice(0,30):[],
@@ -241,6 +249,14 @@ export async function POST(request:Request){
     const db=await practicalDb(),id=new ObjectId(taskId);
     const existing=await db.collection("practical_tasks").findOne({_id:id});
     if(!existing)throw new Error("Practical examination not found.");
+    const courseId=String(body.courseId||existing.syllabusId||"").trim();
+    if(!courseId)throw new Error("Select an assigned course for this practical assessment.");
+    const courseDoc=await adminDb().collection("syllabi").doc(courseId).get();
+    if(!courseDoc.exists||courseDoc.data()?.status!=="published")throw new Error("The selected course is not published.");
+    const courseData=courseDoc.data()||{};
+    if(String(courseData.level||"")!==String(body.level||existing.level||"Level 4"))throw new Error("The selected course does not match this study level.");
+    const assignedCourses=(user as any).staffAssignments?.courseIds||[];
+    if(!isPrimaryAdmin(user)&&!assignedCourses.includes(courseId))throw new Error("This course is not assigned to your teacher account.");
     if(!canAccessTeacherAssignment(user,String(existing.trade||""),String(existing.level||""))||!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4")))throw new Error("This practical assessment is outside your assigned classes or levels.");
     const nextRules=Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).trim()).filter(Boolean).slice(0,30):[];
     const nextDeliverables=Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).trim()).filter(Boolean).slice(0,20):[];
