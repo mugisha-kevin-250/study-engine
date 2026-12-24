@@ -1294,8 +1294,8 @@ html body .st-site-footer .st-footer-particles { opacity:.72!important; }
 }
 
 /* Site-wide Three.js particles: render above opaque page backgrounds, never intercept clicks. */
-html body .st-global-particles {z-index:8!important;opacity:.34!important;mix-blend-mode:screen;pointer-events:none!important}
-html body .st-global-particles canvas {opacity:.72!important;mix-blend-mode:screen!important}
+html body .st-global-particles {z-index:8!important;opacity:.92!important;mix-blend-mode:normal!important;pointer-events:none!important}
+html body .st-global-particles canvas {opacity:1!important;mix-blend-mode:normal!important}
 
 
 /* Authentication: story panel left, form panel right. */
