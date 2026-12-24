@@ -44,7 +44,9 @@ export async function GET(request: Request) {
     if (!teacher) return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
     const { classOptions } = await catalogue(db);
     const allowed = new Set([...(teacher.classes || []), ...(teacher.tradeIds || [])]);
-    return NextResponse.json({ teacher: { ...teacher, classOptions: classOptions.filter((trade: any) => allowed.has(String(trade.id))) } });
+    const courseSnap = await adminDb().collection("syllabi").where("status", "==", "published").get();
+    const courseOptions = courseSnap.docs.map((doc: any) => ({ id: doc.id, courseCode: doc.data().courseCode || "", title: doc.data().title || "", tradeId: doc.data().tradeId || "", level: doc.data().level || "" })).filter((course: any) => (teacher.courseIds || []).includes(course.id));
+    return NextResponse.json({ teacher: { ...teacher, classOptions: classOptions.filter((trade: any) => allowed.has(String(trade.id))), courseOptions } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load staff";
     return NextResponse.json({ error: message }, { status: message === "AUTH_REQUIRED" ? 401 : 500 });
@@ -61,7 +63,7 @@ export async function POST(request: Request) {
     const requestedClasses: string[] = Array.isArray(body.classes) ? body.classes.map((v: unknown) => String(v).trim()).filter((v: string) => Boolean(v)).slice(0, 50) : [];
     const levelsAssigned: string[] = Array.isArray(body.levels) ? Array.from(new Set<string>(body.levels.map((v: unknown) => String(v).trim()).filter((v: string) => Boolean(v)))) : [];
     const courseIds: string[] = Array.isArray(body.courseIds) ? Array.from(new Set<string>(body.courseIds.map((v: unknown) => String(v).trim()).filter(Boolean))) : [];
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !fullName || !requestedClasses.length || !levelsAssigned.length) {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !fullName || !requestedClasses.length || !levelsAssigned.length || !courseIds.length) {
       return NextResponse.json({ error: "Enter the teacher name and email, then select at least one class/trade and level." }, { status: 400 });
     }
     const db = await practicalDb();
