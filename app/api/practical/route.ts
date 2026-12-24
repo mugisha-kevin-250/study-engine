@@ -124,8 +124,11 @@ export async function GET(request:Request){
   }
   const user=await requirePracticalUser(request);
   if(new URL(request.url).searchParams.get("view")==="student-results"){
-   if(isTeacher(user,request)) return NextResponse.json({sessions:[]});
+   // An explicitly approved student profile takes precedence over the legacy
+   // hard-coded admin-email check. Some school accounts may share that email;
+   // returning an empty result list here hides both attempts and marks.
    const studentProfile=await db.collection("users").findOne({uid:user.uid,role:"student",status:"approved"},{projection:{_id:0,email:1}});
+   if(!studentProfile && isTeacher(user,request)) return NextResponse.json({sessions:[]});
    const emails=[user.email,studentProfile?.email].map((value:any)=>String(value||"").trim().toLowerCase()).filter(Boolean);
    const studentIdentity:any[]=[{studentUid:user.uid}];
    // Match legacy sessions by normalized email as well as the verified UID.
@@ -287,10 +290,10 @@ export async function POST(request:Request){
     return NextResponse.json({published:true,markingMode:guideApproved?"gemini-approved":"teacher-rubric"});
    }
    if(body.action==="start-session"){
-    // A valid login alone is not enough: only an approved student profile may start an exam.
-    // This blocks teacher/admin Firebase accounts even if a stale student-facing page is open.
-    if(isTeacher(user,request))throw new Error("Only approved student accounts can start practical examinations. Teachers must use the Practical Examination Workspace.");
+    // A verified approved student profile is authoritative even if the same
+    // email is also recognized by the legacy primary-admin email check.
     const studentProfile=await db.collection("users").findOne({uid:user.uid,role:"student",status:"approved"},{projection:{uid:1,email:1,role:1,status:1}});
+    if(!studentProfile && isTeacher(user,request))throw new Error("Only approved student accounts can start practical examinations. Teachers must use the Practical Examination Workspace.");
     if(!studentProfile)throw new Error("Only an approved student account can start a practical examination. Sign in with your approved student account.");
     if(body.rulesAcknowledged!==true)throw new Error("Read and accept the examination rules before starting.");
     const taskId=String(body.taskId||"");if(!ObjectId.isValid(taskId))throw new Error("Invalid task");
@@ -302,7 +305,7 @@ export async function POST(request:Request){
     if(previousAttempt)throw new Error(previousAttempt.status==="marked"?"You have already completed this practical and your mark has been approved. View it in My practical results.":"You have already started or submitted this practical. Check My practical results or contact your teacher if marking is still processing.");
     if(task.dueAt && new Date(task.dueAt).getTime()<Date.now())throw new Error("This practical task deadline has passed.");
     const startedAt=new Date(),durationMinutes=Math.max(1,Math.min(480,Number(task.durationMinutes)||60)),deadlineAt=new Date(startedAt.getTime()+durationMinutes*60000);
-    const result=await db.collection("practical_sessions").insertOne({taskId:task._id,taskTitle:task.title,studentUid:user.uid,studentEmail:user.email||"",trade:task.trade,status:"recording",monitorSource:body.monitorSource==="desktop"?"desktop":"browser",monitorPlatform:["win32","darwin","linux"].includes(String(body.monitorPlatform))?String(body.monitorPlatform):null,startedAt,deadlineAt,durationMinutes,rulesAcknowledgedAt:new Date(),rulesSnapshot:task.rules||[],events:[],uploads:[],createdAt:new Date()});
+    const result=await db.collection("practical_sessions").insertOne({taskId:task._id,taskTitle:task.title,studentUid:user.uid,studentEmail:verifiedEmail,trade:task.trade,status:"recording",monitorSource:body.monitorSource==="desktop"?"desktop":"browser",monitorPlatform:["win32","darwin","linux"].includes(String(body.monitorPlatform))?String(body.monitorPlatform):null,startedAt,deadlineAt,durationMinutes,rulesAcknowledgedAt:new Date(),rulesSnapshot:task.rules||[],events:[],uploads:[],createdAt:new Date()});
     const studentTask={_id:task._id,title:task.title,trade:task.trade,level:task.level,software:task.software,instructions:task.instructions,durationMinutes:task.durationMinutes,rubric:task.rubric,rules:task.rules,requiredDeliverables:task.requiredDeliverables,aiPolicy:task.aiPolicy};
     return NextResponse.json({sessionId:String(result.insertedId),task:studentTask,startedAt,deadlineAt,durationMinutes});
    }
