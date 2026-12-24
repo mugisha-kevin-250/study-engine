@@ -26,15 +26,28 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
   const [updateWorker, setUpdateWorker] = useState<ServiceWorker | null>(null);
   const [isForcingRefresh, setIsForcingRefresh] = useState(false);
   const [offlineDismissed, setOfflineDismissed] = useState(false);
+  const [isMobileDevice, setIsMobileDevice] = useState(false);
 
   useEffect(() => {
     setIsOnline(navigator.onLine);
+    // Only offer installation on mobile devices; do not rely on viewport width,
+    // since desktop browsers can be resized to narrow windows.
+    const mobileDevice = /Android|iPhone|iPod|iPad|Mobile/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    setIsMobileDevice(mobileDevice);
     const onOnline = () => { setIsOnline(true); setOfflineDismissed(false); };
     const onOffline = () => { setIsOnline(false); setOfflineDismissed(false); };
-    const onInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); };
+    const onInstall = (event: Event) => {
+      event.preventDefault();
+      if (mobileDevice && !isStandalone) setInstallPrompt(event as InstallPromptEvent);
+    };
+    const onAppInstalled = () => setInstallPrompt(null);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     window.addEventListener("beforeinstallprompt", onInstall);
+    window.addEventListener("appinstalled", onAppInstalled);
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js", { scope: "/" })
@@ -56,6 +69,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("beforeinstallprompt", onInstall);
+      window.removeEventListener("appinstalled", onAppInstalled);
       unsubRefresh();
     };
   }, []);
@@ -82,9 +96,9 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
           <button type="button" aria-label="Dismiss offline notice" onClick={() => setOfflineDismissed(true)} className="rounded-lg p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
         </div>
       )}
-      {installPrompt && (
+      {isMobileDevice && installPrompt && (
         <button type="button" onClick={promptInstall} className="fixed bottom-4 right-4 z-[80] inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#141416] shadow-xl hover:bg-white/90">
-          <Download className="h-4 w-4" /> Install SkillTrack
+          <Download className="h-4 w-4" /> Install Study Engine
         </button>
       )}
       {updateWorker && (
