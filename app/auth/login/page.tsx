@@ -282,14 +282,13 @@ export default function LoginPage() {
       <aside className="st-auth-story">
         <header className="st-auth-story-heading"><span>STUDY ENGINE · SKILLTRACK RWANDA</span><h1>Learn skills that<br/><em>move you forward.</em></h1><p>Your learning space brings trade knowledge, practical activities and progress tracking together. Choose a trade, learn at your pace and build confidence step by step.</p></header>
         <div className="st-auth-info-panel">
-          <div className="st-auth-info-emoji" aria-hidden="true">🎓 ✨</div>
           <span className="st-auth-info-kicker">YOUR SKILLS JOURNEY STARTS HERE</span>
           <h2>Learn today.<br/><strong>Build tomorrow.</strong></h2>
           <p>Welcome to Study Engine — your learning space for Rwanda’s TVET trades. Explore course notes, complete assignments and prepare for practical assessments at your own pace.</p>
           <div className="st-auth-info-points">
-            <div><span>📘</span><p><b>Learn with purpose</b><small>Access syllabi, modules and useful learning resources.</small></p></div>
-            <div><span>🛠️</span><p><b>Practise real skills</b><small>Build confidence through assignments and practical work.</small></p></div>
-            <div><span>🚀</span><p><b>Track your progress</b><small>Understand your results and keep improving every day.</small></p></div>
+            <div><p><b>Learn with purpose</b><small>Access syllabi, modules and useful learning resources.</small></p></div>
+            <div><p><b>Practise real skills</b><small>Build confidence through assignments and practical work.</small></p></div>
+            <div><p><b>Track your progress</b><small>Understand your results and keep improving every day.</small></p></div>
           </div>
           <div className="st-auth-info-footer">WORK · COURAGE · SOLIDARITY</div>
         </div>
