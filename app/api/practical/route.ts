@@ -125,11 +125,21 @@ export async function GET(request:Request){
   const user=await requirePracticalUser(request);
   if(new URL(request.url).searchParams.get("view")==="student-results"){
    if(isTeacher(user,request)) return NextResponse.json({sessions:[]});
-   const normalizedEmail=String(user.email||"").trim().toLowerCase();
+   const studentProfile=await db.collection("users").findOne({uid:user.uid,role:"student",status:"approved"},{projection:{_id:0,email:1}});
+   const emails=[user.email,studentProfile?.email].map((value:any)=>String(value||"").trim()).filter(Boolean);
+   const studentIdentity:any[]=[{studentUid:user.uid}];
+   // Match legacy session email values case-insensitively and tolerate whitespace
+   // differences from older imports. The email always comes from the verified
+   // practical session or the approved MongoDB student profile.
+   for(const email of emails){
+    const escaped=email.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\   const normalizedEmail=String(user.email||"").trim().toLowerCase();
    const studentIdentity:any[]=[{studentUid:user.uid}];
    if(normalizedEmail) studentIdentity.push({studentEmail:normalizedEmail});
    // The verified account email is a migration-safe fallback for older sessions
    // created before the Mongo-backed student cookie and Firebase UID were synchronized.
+   const sessions=await db.collection("practical_sessions").find({$or:studentIdentity}).sort({startedAt:-1}).limit(100).toArray();");
+    studentIdentity.push({studentEmail:{$regex:"^\\\\s*"+escaped+"\\\\s*$",$options:"i"}});
+   }
    const sessions=await db.collection("practical_sessions").find({$or:studentIdentity}).sort({startedAt:-1}).limit(100).toArray();
    const taskIds=sessions.map((session:any)=>session.taskId).filter((id:any)=>id);
    const tasks=taskIds.length?await db.collection("practical_tasks").find({_id:{$in:taskIds}},{projection:{_id:1,destination:1}}).toArray():[];
@@ -291,7 +301,13 @@ export async function POST(request:Request){
     if(body.rulesAcknowledged!==true)throw new Error("Read and accept the examination rules before starting.");
     const taskId=String(body.taskId||"");if(!ObjectId.isValid(taskId))throw new Error("Invalid task");
     const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(taskId),status:"published"});if(!task)throw new Error("Task not available");
-    const previousAttempt=await db.collection("practical_sessions").findOne({taskId:task._id,studentUid:user.uid},{projection:{_id:1,status:1}});
+    const verifiedEmail=String(studentProfile.email||user.email||"").trim();
+    const attemptIdentity:any[]=[{studentUid:user.uid}];
+    if(verifiedEmail){
+     const escaped=verifiedEmail.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\    const previousAttempt=await db.collection("practical_sessions").findOne({taskId:task._id,studentUid:user.uid},{projection:{_id:1,status:1}});");
+     attemptIdentity.push({studentEmail:{$regex:"^\\\\s*"+escaped+"\\\\s*$",$options:"i"}});
+    }
+    const previousAttempt=await db.collection("practical_sessions").findOne({taskId:task._id,$or:attemptIdentity},{projection:{_id:1,status:1}});
     if(previousAttempt)throw new Error(previousAttempt.status==="marked"?"You have already completed this practical and your mark has been approved. View it in My practical results.":"You have already started or submitted this practical. Check My practical results or contact your teacher if marking is still processing.");
     if(task.dueAt && new Date(task.dueAt).getTime()<Date.now())throw new Error("This practical task deadline has passed.");
     const startedAt=new Date(),durationMinutes=Math.max(1,Math.min(480,Number(task.durationMinutes)||60)),deadlineAt=new Date(startedAt.getTime()+durationMinutes*60000);
