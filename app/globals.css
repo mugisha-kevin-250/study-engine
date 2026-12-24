@@ -1688,3 +1688,42 @@ html body .st-teacher-management {background:#f5f8ff!important;color:#172b4d!imp
  .st-teacher-list-item>div:last-child:has(.st-teacher-danger) {justify-content:flex-end}
  .st-teacher-count {align-self:flex-start}
 }
+
+
+/* Improve contrast in the teacher/admin dashboard navigation and practical assessment links. */
+html body a[href="/admin/teachers"] {
+  background:#e0f2fe!important;border-color:#7dd3fc!important;color:#075985!important;
+}
+html body a[href="/admin/teachers"] svg {color:#0284c7!important;opacity:1!important}
+html body a[href="/admin/teachers"]:hover {background:#c9eaff!important;color:#064e75!important}
+html body a[href="/teacher/questions"] {
+  background:#ede9fe!important;border-color:#c4b5fd!important;color:#5b21b6!important;
+}
+html body a[href="/teacher/questions"] svg {color:#6d28d9!important;opacity:1!important}
+html body a[href="/teacher/questions"]:hover {background:#ddd6fe!important;color:#4c1d95!important}
+html body a[title="Open Practical Examination Workspace"] {
+  background:#ede9fe!important;border-color:#a78bfa!important;color:#5b21b6!important;
+  box-shadow:0 3px 10px rgba(91,33,182,.09)!important;
+}
+html body a[title="Open Practical Examination Workspace"] svg {color:#6d28d9!important;opacity:1!important}
+html body a[title="Open Practical Examination Workspace"]:hover {background:#ddd6fe!important;border-color:#8b5cf6!important;color:#4c1d95!important}
+html body a[href="/admin/practical"].mb-5 {
+  background:linear-gradient(110deg,#f3efff,#e9e2ff)!important;border-color:#c4b5fd!important;
+}
+html body a[href="/admin/practical"].mb-5>div>span {
+  background:#ddd6fe!important;color:#5b21b6!important;
+}
+html body a[href="/admin/practical"].mb-5>div>span svg {color:#6d28d9!important;opacity:1!important}
+html body a[href="/admin/practical"].mb-5>span {
+  color:#4c1d95!important;font-weight:800!important;opacity:1!important;
+}
+html body a[href="/admin/practical"].mb-5>span svg {color:#5b21b6!important;opacity:1!important}
+html body a[href="/admin/practical"].mb-5:hover {background:#e4dcff!important;border-color:#a78bfa!important}
+html body button[title*="Group Work Mode is ACTIVE"],
+html body button[title*="Strict Focus Mode is ACTIVE"] {
+  color:#fff!important;opacity:1!important;
+}
+html body button[title*="Group Work Mode is ACTIVE"] span,
+html body button[title*="Group Work Mode is ACTIVE"] svg {color:#fff!important;opacity:1!important}
+html body button[title*="Strict Focus Mode is ACTIVE"] span,
+html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!important;opacity:1!important}
