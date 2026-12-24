@@ -275,7 +275,11 @@ export async function POST(request:Request){
     return NextResponse.json({published:true,markingMode:guideApproved?"gemini-approved":"teacher-rubric"});
    }
    if(body.action==="start-session"){
-    if(isTeacher(user,request))throw new Error("Only an approved student account can start a practical examination. Sign out of the teacher account and sign in as a student.");
+    // A valid login alone is not enough: only an approved student profile may start an exam.
+    // This blocks teacher/admin Firebase accounts even if a stale student-facing page is open.
+    if(isTeacher(user,request))throw new Error("Only approved student accounts can start practical examinations. Teachers must use the Practical Examination Workspace.");
+    const studentProfile=await db.collection("users").findOne({uid:user.uid,role:"student",status:"approved"},{projection:{uid:1,email:1,role:1,status:1}});
+    if(!studentProfile)throw new Error("Only an approved student account can start a practical examination. Sign in with your approved student account.");
     if(body.rulesAcknowledged!==true)throw new Error("Read and accept the examination rules before starting.");
     const taskId=String(body.taskId||"");if(!ObjectId.isValid(taskId))throw new Error("Invalid task");
     const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(taskId),status:"published"});if(!task)throw new Error("Task not available");
@@ -307,18 +311,25 @@ export async function POST(request:Request){
     queuePracticalGrade(db,readySession,user.uid);
     return NextResponse.json({submitted:true,autoSubmitted:expired,gradingStatus:"in-progress",message:"Your evidence is saved. Gemini is assessing it in the background; the teacher workspace will update when marking is complete."},{status:202});
    }
-   if(body.action==="bulk-grade-approve"){
+   if(body.action==="bulk-approve-marks"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
     const taskFilter=await teacherTaskFilter(db,user);
     const assignedTasks=await db.collection("practical_tasks").find(taskFilter,{projection:{_id:1}}).toArray();
-    const eligible=await db.collection("practical_sessions").find({taskId:{$in:assignedTasks.map((task:any)=>task._id)},status:{$nin:["recording","marked"]}}).sort({startedAt:1}).limit(200).toArray();
-    let queued=0,skipped=0;
+    const eligible=await db.collection("practical_sessions").find({
+     taskId:{$in:assignedTasks.map((task:any)=>task._id)},
+     status:{$nin:["recording","grading","marked"]},
+     "aiAssessment.totalScore":{$type:"number"}
+    }).sort({startedAt:1}).limit(500).toArray();
+    let approved=0,skipped=0;
     for(const session of eligible){
-     if(session.status==="grading"&&session.gradingStartedAt&&Date.now()-new Date(session.gradingStartedAt).getTime()<5*60*1000){skipped++;continue;}
-     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:new Date(),gradingError:null,finalScore:null,teacherFeedback:""}});
-     queuePracticalGrade(db,{...session,status:"grading",aiAssessment:null},user.uid,true);queued++;
+     const score=Math.max(0,Math.min(100,Number(session.aiAssessment.totalScore)));
+     const result=await db.collection("practical_sessions").updateOne(
+      {_id:session._id,status:{$ne:"marked"},"aiAssessment.totalScore":{$type:"number"}},
+      {$set:{finalScore:score,teacherFeedback:"Reviewed and approved by teacher through bulk approval.",markedBy:user.uid,markedAt:new Date(),status:"marked",updatedAt:new Date()}}
+     );
+     if(result.modifiedCount)approved++;else skipped++;
     }
-    return NextResponse.json({queued,skipped,total:eligible.length,message:"All eligible submissions are being reassessed with the current task-specific marking rules. Final marks will be published automatically when Gemini completes."},{status:202});
+    return NextResponse.json({approved,skipped,total:eligible.length,message:approved? "All eligible provisional marks have been saved and approved. Approved records cannot be approved again.":"There are no unapproved AI marks ready for approval."});
    }
    if(body.action==="grade"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
@@ -334,8 +345,16 @@ export async function POST(request:Request){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
     if(!ObjectId.isValid(String(body.sessionId)))throw new Error("Invalid session");
     const score=Number(body.score);if(!Number.isFinite(score)||score<0||score>100)throw new Error("Score must be between 0 and 100");
-    const result=await db.collection("practical_sessions").updateOne({_id:new ObjectId(body.sessionId)},{$set:{finalScore:score,teacherFeedback:String(body.feedback||"").slice(0,3000),markedBy:user.uid,markedAt:new Date(),status:"marked"}});
-    if(!result.matchedCount)throw new Error("Session not found");return NextResponse.json({marked:true});
+    const result=await db.collection("practical_sessions").updateOne(
+     {_id:new ObjectId(body.sessionId),status:{$ne:"marked"}},
+     {$set:{finalScore:score,teacherFeedback:String(body.feedback||"").slice(0,3000),markedBy:user.uid,markedAt:new Date(),status:"marked",updatedAt:new Date()}}
+    );
+    if(!result.matchedCount){
+     const existing=await db.collection("practical_sessions").findOne({_id:new ObjectId(body.sessionId)},{projection:{_id:1,status:1}});
+     if(!existing)throw new Error("Session not found");
+     throw new Error("This mark is already approved and cannot be changed or approved again.");
+    }
+    return NextResponse.json({marked:true,alreadyApproved:false});
    }
    throw new Error("Unknown action");
   }
