@@ -71,9 +71,10 @@ export default function StudentPracticalTasks({ destination }: { destination: "e
       setTasks((Array.isArray(taskData.tasks) ? taskData.tasks : []).filter((task: PracticalTask) =>
         (task.destination || "examquiz") === destination && (!task.status || task.status.toLowerCase() === "published")
       ));
-      setResults((Array.isArray(resultData.sessions) ? resultData.sessions : []).filter((item: PracticalResult) =>
-        (item.destination || "examquiz") === destination
-      ));
+      // Keep every verified attempt for one-attempt enforcement, even when
+      // an older task's destination metadata cannot be resolved. Only marks
+      // displayed below are filtered to this section.
+      setResults(Array.isArray(resultData.sessions) ? resultData.sessions : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load practical assessments.");
     } finally {
@@ -87,6 +88,9 @@ export default function StudentPracticalTasks({ destination }: { destination: "e
     return () => window.clearInterval(timer);
   }, [load]);
 
+  const visibleResults = results.filter(result => (result.destination || "examquiz") === destination);
+  const hasAttempt = (task: PracticalTask) => results.some(result => String(result.taskId || "") === String(task._id));
+
   if (loading) return <section className="mt-6 rounded-2xl border border-white/10 bg-white/[.035] p-5 text-sm text-[#A5A5A0]">Loading practical assessments and your marks…</section>;
   return (
     <section className="mt-6 space-y-4 rounded-2xl border border-cyan-300/20 bg-cyan-300/[.04] p-5">
@@ -99,10 +103,10 @@ export default function StudentPracticalTasks({ destination }: { destination: "e
       </div>
       {error && <p className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-100">{error}</p>}
 
-      {results.length > 0 && (
+      {visibleResults.length > 0 && (
         <div className="space-y-3">
           <h3 className="flex items-center gap-2 font-semibold text-[#EAEAE6]"><CheckCircle2 size={16}/> My practical assessment marks</h3>
-          {results.map(result => (
+          {visibleResults.map(result => (
             <article key={result._id} className="space-y-2 rounded-xl border border-emerald-300/20 bg-black/20 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -130,7 +134,7 @@ export default function StudentPracticalTasks({ destination }: { destination: "e
 
       <div className="space-y-3">
         <h3 className="font-semibold text-[#EAEAE6]">Available practical tasks</h3>
-        {tasks.filter(task => !results.some(result => result.taskId === task._id)).length ? tasks.filter(task => !results.some(result => result.taskId === task._id)).map(task => (
+        {tasks.filter(task => !hasAttempt(task)).length ? tasks.filter(task => !hasAttempt(task)).map(task => (
           <article key={task._id} className="rounded-xl border border-white/10 bg-black/20 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-semibold text-[#EAEAE6]">{task.title}</h4>
