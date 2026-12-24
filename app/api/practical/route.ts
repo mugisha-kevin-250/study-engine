@@ -78,8 +78,7 @@ function queuePracticalGrade(db: any, session: any, assessorUid: string, autoApp
 
 async function teacherTaskFilter(db: any, user: any) {
  if (isPrimaryAdmin(user)) return {};
- const assignments = user?.staffAssignments;
- if (!assignments) return {}; // Legacy unrestricted instructor accounts retain their existing access.
+ const assignments = user?.staffAssignments || {};
  const classes = Array.isArray(assignments.classes) ? assignments.classes.map(String).filter(Boolean) : [];
  const tradeIds = Array.isArray(assignments.tradeIds) ? assignments.tradeIds.map(String).filter(Boolean) : [];
  const tradeDocs = tradeIds.length
@@ -87,9 +86,12 @@ async function teacherTaskFilter(db: any, user: any) {
   : [];
  const tradeValues = [...new Set([...classes, ...tradeIds, ...tradeDocs.map((item: any) => String(item.name || "")).filter(Boolean)])];
  const levels = Array.isArray(assignments.levels) ? assignments.levels.map(String).filter(Boolean) : [];
+ const courseIds = Array.isArray(assignments.courseIds) ? assignments.courseIds.map(String).filter(Boolean) : [];
+ if (!tradeValues.length || !levels.length || !courseIds.length) return { _id: { $exists: false } };
  return {
-  trade: { $in: tradeValues.length ? tradeValues : ["__no_assigned_trade__"] },
-  level: { $in: levels.length ? levels : ["__no_assigned_level__"] }
+  trade: { $in: tradeValues },
+  level: { $in: levels },
+  $or: [{ syllabusId: { $in: courseIds } }, { courseId: { $in: courseIds } }, { courseCode: { $in: courseIds } }]
  };
 }
 
