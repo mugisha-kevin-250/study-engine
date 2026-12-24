@@ -1727,3 +1727,77 @@ html body button[title*="Group Work Mode is ACTIVE"] span,
 html body button[title*="Group Work Mode is ACTIVE"] svg {color:#fff!important;opacity:1!important}
 html body button[title*="Strict Focus Mode is ACTIVE"] span,
 html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!important;opacity:1!important}
+
+
+/* ==========================================================================
+   Mobile-first layout hardening across the public, student, teacher and admin
+   pages. Desktop styling is deliberately left unchanged.
+   ========================================================================== */
+@media (max-width: 768px) {
+  html, body {width:100%;max-width:100%;overflow-x:hidden!important}
+  body {font-size:14px}
+  #__next, body > div {width:100%;max-width:100%;min-width:0}
+  main, section, article, header, footer, aside, form,
+  [role="main"], [class*="max-w-"] {min-width:0;max-width:100%}
+  img, video, iframe, canvas {max-width:100%;height:auto}
+  pre, code {overflow-wrap:anywhere;white-space:pre-wrap}
+  /* Prevent fixed-width content and nested flex children from pushing the viewport. */
+  .flex > *, [class*="flex-"] > * {min-width:0}
+  .flex:not(.flex-col):not([class*="flex-col"]) {flex-wrap:wrap}
+  /* Content grids become readable single-column stacks on phones and compact tablets. */
+  .grid {grid-template-columns:minmax(0,1fr)!important}
+  /* Keep action bars and tab rows usable without shrinking controls to unreadable sizes. */
+  [role="tablist"], nav[aria-label], .overflow-x-auto {
+    max-width:100%;overflow-x:auto!important;overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;scrollbar-width:thin
+  }
+  [role="tablist"] > *, nav[aria-label] > * {flex:0 0 auto}
+  /* Tables remain accessible and scroll inside their own region. */
+  table {width:100%;max-width:100%;display:block;overflow-x:auto;white-space:nowrap}
+  /* Inputs and buttons stay within the screen and are comfortable to tap. */
+  input, select, textarea {width:100%;max-width:100%;min-width:0;font-size:16px!important}
+  button, a[role="button"], input[type="submit"] {max-width:100%;min-height:40px}
+  /* Dialogs, popovers and floating panels fit the visible screen. */
+  [role="dialog"], [aria-modal="true"] {
+    width:min(100% - 20px, 560px)!important;max-width:calc(100vw - 20px)!important;
+    max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain
+  }
+  /* Avoid large desktop gutters on smaller displays. */
+  .st-teacher-management {padding-left:14px!important;padding-right:14px!important}
+  .st-teacher-management-inner {gap:18px}
+  .st-teacher-panel {padding:16px!important;border-radius:16px!important}
+  .st-teacher-list-item {width:100%;overflow-wrap:anywhere}
+  .st-teacher-list-item > div {max-width:100%}
+  .st-teacher-tags {max-width:100%}
+  .st-teacher-sort {white-space:normal}
+  /* Homepage and auth panels use the available viewport width. */
+  .st-auth-login-page, .st-auth-teacher-page,
+  .st-home-page, .st-home-shell {width:100%;max-width:100%;padding-left:14px;padding-right:14px}
+  .st-auth-story, .st-auth-info-panel {min-width:0;max-width:100%;height:auto!important}
+  /* Large headings and cards scale down without clipping. */
+  h1 {overflow-wrap:anywhere}
+  .text-h1 {font-size:1.3rem}
+}
+@media (max-width: 480px) {
+  body {font-size:13px}
+  .st-teacher-management {padding-top:14px!important}
+  .st-teacher-panel {padding:14px!important}
+  .st-teacher-page-heading h1 {font-size:29px!important}
+  .st-teacher-page-heading p {font-size:12px!important;line-height:1.6}
+  .st-teacher-section-heading {align-items:flex-start!important}
+  .st-teacher-list-item {padding:12px!important;gap:12px!important}
+  .st-teacher-list-item > div:last-child {gap:8px}
+  .st-teacher-primary,.st-teacher-secondary,.st-teacher-danger {padding:8px 11px;font-size:11px}
+  .st-teacher-count {white-space:normal}
+  /* Keep long navigation/header rows from extending beyond the screen. */
+  header {max-width:100%;min-width:0}
+  header > * {min-width:0}
+  /* Keep full-screen actions reachable above the mobile browser safe area. */
+  .fixed.bottom-6 {bottom:max(12px,env(safe-area-inset-bottom))!important}
+}
+@media (max-width: 360px) {
+  .st-teacher-page-heading h1 {font-size:25px!important}
+  .st-teacher-panel {padding:12px!important}
+  .st-teacher-sort {align-items:stretch;flex-direction:column}
+  .st-teacher-sort select {width:100%;max-width:none}
+}
