@@ -493,11 +493,7 @@ export default function CatalogPage() {
                       </button>
                     </div>
                   )
-                ) : null
-
-
-
-
+                ) : null}
 
                 <div className="st-header-green-actions">
                 <Link href="/student/questions" className="st-header-action-green">
