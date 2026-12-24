@@ -9,6 +9,14 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 let lastEvidenceCleanupAt = 0;
+let evidenceCleanupTimer: ReturnType<typeof setInterval> | null = null;
+function ensureEvidenceCleanupTimer() {
+ if (evidenceCleanupTimer) return;
+ evidenceCleanupTimer = setInterval(() => {
+  void practicalDb().then(db => purgeExpiredPracticalEvidence(db)).catch(error => console.warn("[practical-evidence-retention] scheduled cleanup deferred", error));
+ }, 15 * 60 * 1000);
+ (evidenceCleanupTimer as any).unref?.();
+}
 async function purgeExpiredPracticalEvidence(db: any) {
  if (Date.now() - lastEvidenceCleanupAt < 15 * 60 * 1000) return;
  lastEvidenceCleanupAt = Date.now();
@@ -98,6 +106,7 @@ export async function GET(request:Request){
  try{
   const view=new URL(request.url).searchParams.get("view");
   const db=await practicalDb();
+  ensureEvidenceCleanupTimer();
   try { await purgeExpiredPracticalEvidence(db); } catch (cleanupError) { console.warn("[practical-evidence-retention] cleanup deferred", cleanupError); }
   // The published assessment catalogue is course material. Keep it readable
   // if the short-lived student practical cookie has expired; all session
