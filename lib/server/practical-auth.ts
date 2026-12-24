@@ -41,7 +41,8 @@ function readSignedCookie(request: Request, name: string): { uid: string; email?
 }
 export async function findActiveTeacherRecord(db: any, uid: string, email: string) {
   const normalizedEmail = String(email || "").trim().toLowerCase();
-  const emailPattern = normalizedEmail ? new RegExp("^" + normalizedEmail.replace(/\./g, "\\.") + "$", "i") : null;
+  const escapedEmail = normalizedEmail.replace(/[.*+?^${()|[\\]\\\\]/g, "\\\\  const emailPattern = normalizedEmail ? new RegExp("^" + normalizedEmail.replace(/\./g, "\\.") + "$", "i") : null;");
+  const emailPattern = normalizedEmail ? new RegExp("^" + escapedEmail + "$", "i") : null;
   const alternatives: any[] = [];
   if (uid) alternatives.push({ uid });
   if (emailPattern) alternatives.push({ email: emailPattern });
@@ -107,7 +108,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
     const account = await db.collection("users").findOne({
       $or: [
         ...(sessionUid ? [{ uid: sessionUid }] : []),
-        ...(sessionEmail ? [{ email: sessionEmail }] : [])
+        ...(sessionEmail ? [{ email: new RegExp("^" + sessionEmail.replace(/[.*+?^${()|[\\]\\\\]/g, "\\\\      ...(sessionEmail ? [{ email: sessionEmail }] : [])") + "$", "i") }] : [])
       ],
       role: /^teacher$/i,
       status: { $nin: ["deleted", "rejected", "suspended", "pending_approval"] }
