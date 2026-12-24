@@ -271,7 +271,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#141416] p-4 text-[#EAEAE6]">
+    <div className="st-auth-page st-auth-login-page flex min-h-screen items-center justify-center bg-[#141416] p-4 text-[#EAEAE6]">
       <Suspense fallback={
         <div className="w-full max-w-md rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-8 shadow-2xl flex justify-center items-center h-64">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#EAEAE6] border-t-transparent" />
