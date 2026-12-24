@@ -41,13 +41,13 @@ function readSignedCookie(request: Request, name: string): { uid: string; email?
 }
 export async function findActiveTeacherRecord(db: any, uid: string, email: string) {
   const normalizedEmail = String(email || "").trim().toLowerCase();
-  const escapedEmail = normalizedEmail.replace(/[.*+?^${()|[\\]\\\\]/g, "\\\\  const emailPattern = normalizedEmail ? new RegExp("^" + normalizedEmail.replace(/\./g, "\\.") + "$", "i") : null;");
+  const escapedEmail = normalizedEmail.replaceAll(".", "\\.").replaceAll("+", "\\+");
   const emailPattern = normalizedEmail ? new RegExp("^" + escapedEmail + "$", "i") : null;
   const alternatives: any[] = [];
   if (uid) alternatives.push({ uid });
   if (emailPattern) alternatives.push({ email: emailPattern });
   if (!alternatives.length) return null;
-  return db.collection("staff").findOne({ role: /^teacher$/i, status: /^\s*(active|approved)\s*$/i, $or: alternatives });
+  return db.collection("staff").findOne({ role: /^teacher$/i, status: /^\\s*(active|approved)\\s*$/i, $or: alternatives });
 }
 export async function findTeacherForRequest(db: any, user: PracticalUser, request: Request) {
   const session = readSignedCookie(request, "practical_teacher_session");
@@ -108,7 +108,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
     const account = await db.collection("users").findOne({
       $or: [
         ...(sessionUid ? [{ uid: sessionUid }] : []),
-        ...(sessionEmail ? [{ email: new RegExp("^" + sessionEmail.replace(/[.*+?^${()|[\\]\\\\]/g, "\\\\      ...(sessionEmail ? [{ email: sessionEmail }] : [])") + "$", "i") }] : [])
+        ...(sessionEmail ? [{ email: new RegExp("^" + sessionEmail.replace(/[.*+?^${()|[\\]\\\\]/g, "\\\\      ...(sessionEmail ? [{ email: new RegExp("^" + sessionEmail.replaceAll(".", "\\.").replaceAll("+", "\\+") + "$", "i") }] : [])") + "$", "i") }] : [])
       ],
       role: /^teacher$/i,
       status: { $nin: ["deleted", "rejected", "suspended", "pending_approval"] }
