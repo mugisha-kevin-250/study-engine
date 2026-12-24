@@ -7,7 +7,7 @@ import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus,
 
 type TradeOption = { id: string; name: string };
 type Task = { _id: string; destination?: "examquiz" | "assessment"; durationMinutes?: number; title: string; trade: string; level: string; software: string; instructions: string; markingInstructions?: string; status?: string; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
-type Session = { _id: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[]; teacherFeedback?: string; gradingError?: string };
+type Session = { _id: string; taskId?: string; studentEmail?: string; taskTitle: string; status: string; startedAt: string; finalScore?: number; aiAssessment?: any; monitorSource?: "desktop" | "browser"; events?: { type: string; at: string; detail?: string }[]; uploads?: { filename: string; kind: string; fileId: string }[]; teacherFeedback?: string; gradingError?: string };
 
 async function requestHeaders(json = true) {
   const headers: Record<string, string> = {};
@@ -458,7 +458,7 @@ export default function PracticalAssessmentPage() {
           <div className="grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-lg font-semibold"><BookOpen size={18}/> Published practical tasks</h2><button type="button" onClick={() => void load()} disabled={busy} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-[#EAEAE6] disabled:opacity-40">Refresh exams</button></div>
-              {tasks.length ? tasks.map(task => (
+              {tasks.filter(task => !myResults.some(result => result.taskId === task._id && ["recording","grading","awaiting-teacher-review","marked","submitted","grading-failed"].includes(result.status))).length ? tasks.filter(task => !myResults.some(result => result.taskId === task._id && ["recording","grading","awaiting-teacher-review","marked","submitted","grading-failed"].includes(result.status))).map(task => (
                 <article key={task._id} className="space-y-3 rounded-2xl border border-white/10 bg-white/[.035] p-5">
                   <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{task.title}</h3><span className="text-xs text-[#A5A5A0]">{trades.find(trade => trade.id === task.trade)?.name || task.trade} · {task.level}</span></div>
                   <p className="text-sm text-[#B8B8B2]">{task.software || "Trade-specific tools"} · {task.durationMinutes || 60} minutes allowed</p>
@@ -466,7 +466,7 @@ export default function PracticalAssessmentPage() {
                   <p className="text-xs text-[#A5A5A0]">Rubric: {task.rubric.map(item => `${item.criterion} (${item.points})`).join(" · ")}</p>
                   <button disabled={busy} onClick={() => { setSelectedTask(task); setRulesAccepted(false); }} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/> Start supervised task</button>
                 </article>
-              )) : <div className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-[#A5A5A0]">No published practical tasks yet.</div>}
+              )) : <div className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-[#A5A5A0]">{tasks.length ? "You have already attempted all currently published practical tasks. Check My practical assessment results below for marking updates." : "No published practical tasks yet."}</div>}
             {myResults.length > 0 && <section className="mt-6 space-y-3 rounded-2xl border border-emerald-300/20 bg-emerald-300/5 p-5">
               <h2 className="flex items-center gap-2 text-lg font-semibold"><CheckCircle2 size={18}/> My practical assessment results</h2>
               {myResults.map(result => <article key={result._id} className="space-y-2 rounded-xl border border-white/10 p-4">
