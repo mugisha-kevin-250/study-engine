@@ -17,6 +17,7 @@ type PracticalTask = {
 };
 type PracticalResult = {
   _id: string;
+  taskId?: string;
   taskTitle: string;
   trade?: string;
   destination?: "examquiz" | "assessment";
@@ -129,7 +130,7 @@ export default function StudentPracticalTasks({ destination }: { destination: "e
 
       <div className="space-y-3">
         <h3 className="font-semibold text-[#EAEAE6]">Available practical tasks</h3>
-        {tasks.length ? tasks.map(task => (
+        {tasks.filter(task => !results.some(result => result.taskId === task._id)).length ? tasks.filter(task => !results.some(result => result.taskId === task._id)).map(task => (
           <article key={task._id} className="rounded-xl border border-white/10 bg-black/20 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="font-semibold text-[#EAEAE6]">{task.title}</h4>
@@ -141,7 +142,7 @@ export default function StudentPracticalTasks({ destination }: { destination: "e
               Read instructions &amp; start <ArrowRight size={16}/>
             </a>
           </article>
-        )) : <p className="rounded-xl border border-dashed border-white/15 p-5 text-center text-sm text-[#A5A5A0]">No practical tasks have been published in this section yet.</p>}
+        )) : <p className="rounded-xl border border-dashed border-white/15 p-5 text-center text-sm text-[#A5A5A0]">{tasks.length ? "You have already attempted all available practical tasks. Check your results above for submission and approval updates." : "No practical tasks have been published in this section yet."}</p>}
       </div>
     </section>
   );
