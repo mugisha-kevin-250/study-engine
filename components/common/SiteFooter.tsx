@@ -2,114 +2,136 @@
 
 import React from "react";
 import Link from "next/link";
-import { BookOpen, ArrowUpRight, ShieldCheck, LogIn, UserPlus, GraduationCap } from "lucide-react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  GraduationCap,
+  ShieldCheck,
+  LogIn,
+  UserPlus,
+  Download,
+  CircleHelp,
+  Sparkles,
+  Layers3,
+} from "lucide-react";
+
+const installerUrl =
+  "https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe";
+
+const linkClass =
+  "group inline-flex items-center gap-2.5 text-sm font-medium text-blue-100/75 transition-colors duration-200 hover:text-white";
 
 export default function SiteFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="glow-border mt-6 rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-6 sm:p-10 text-[#EAEAE6] shadow-2xl">
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-12 pb-8 border-b border-[#2E2E34]">
-        {/* Brand & Platform Description */}
-        <div className="md:col-span-6 space-y-4">
-          <div className="inline-flex items-center space-x-2.5 rounded-full bg-[#EAEAE6] text-[#141416] px-4 py-1.5 shadow-sm">
-            <BookOpen className="h-4 w-4" />
-            <span className="font-mono text-xs font-extrabold tracking-tight uppercase">
-              Syllabus Engine
-            </span>
-          </div>
-
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight max-w-md leading-snug">
-            Structured curriculum notes, assignments, and proctored assessments in one fast workspace.
-          </h2>
-
-          <p className="text-xs sm:text-sm text-[#A1A1AA] max-w-lg leading-relaxed">
-            Built for technical and software development cohorts to master 5-level learning outcomes, collaborate in study groups, submit coursework on schedule, and complete secure online examinations.
-          </p>
-        </div>
-
-        {/* Quick Links: Portals */}
-        <div className="md:col-span-3 space-y-3">
-          <span className="block text-[11px] font-mono font-bold uppercase tracking-widest text-[#71717A]">
-            Portals &amp; Access
-          </span>
-          <ul className="space-y-2.5 text-xs font-semibold">
-            <li>
-              <Link href="/" className="inline-flex items-center space-x-2 text-[#EAEAE6] hover:text-emerald-400 transition-colors">
-                <GraduationCap className="h-3.5 w-3.5 text-[#A1A1AA]" />
-                <span>Course Catalog</span>
-              </Link>
-            </li>
-            <li>
-              <Link href="/auth/login" prefetch={false} className="inline-flex items-center space-x-2 text-[#EAEAE6] hover:text-emerald-400 transition-colors">
-                <LogIn className="h-3.5 w-3.5 text-[#A1A1AA]" />
-                <span>Student Login</span>
-              </Link>
-            </li>
-            <li>
-              <Link href="/auth/register" prefetch={false} className="inline-flex items-center space-x-2 text-[#EAEAE6] hover:text-emerald-400 transition-colors">
-                <UserPlus className="h-3.5 w-3.5 text-[#A1A1AA]" />
-                <span>Register Student</span>
-              </Link>
-            </li>
-            <li>
-              <Link href="/admin" prefetch={false} className="inline-flex items-center space-x-2 text-[#EAEAE6] hover:text-emerald-400 transition-colors">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#A1A1AA]" />
-                <span>Teacher Admin Portal</span>
-              </Link>
-            </li>
-          </ul>
-        </div>
-
-        {/* Quick Links: Resources */}
-        <div className="md:col-span-3 space-y-3">
-          <span className="block text-[11px] font-mono font-bold uppercase tracking-widest text-[#71717A]">
-            Resources
-          </span>
-          <ul className="space-y-2.5 text-xs font-semibold">
-            <li>
-              <Link href="/tips" prefetch={false} className="text-[#EAEAE6] hover:text-emerald-400 transition-colors">
-                Developer Tips
-              </Link>
-            </li>
-            <li>
-              <Link href="/admin/login" prefetch={false} className="text-[#EAEAE6] hover:text-emerald-400 transition-colors">
-                Instructor 2FA Sign In
-              </Link>
-            </li>
-            <li>
-              <a
-                href="https://mugisha-aime-kevin.web.app/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center space-x-1 text-emerald-400 hover:text-emerald-300 transition-colors"
-              >
-                <span>Mugisha Aime Kevin.com</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-            </li>
-          </ul>
-        </div>
+    <footer className="st-site-footer relative isolate mt-8 overflow-hidden rounded-[30px] border border-[#173d7d] bg-[#071a3b] text-white shadow-[0_24px_70px_rgba(8,31,75,.22)]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <div className="absolute -right-24 -top-40 h-[360px] w-[360px] rounded-full border border-blue-300/10 shadow-[0_0_0_32px_rgba(96,165,250,.035),0_0_0_72px_rgba(96,165,250,.025)]" />
+        <div className="absolute -bottom-48 left-[28%] h-[320px] w-[320px] rounded-full bg-blue-500/10 blur-3xl" />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-300/50 to-transparent" />
       </div>
 
-      {/* Big "by Mugisha Aime Kevin.com" Display Row */}
-      <div className="pt-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-none">
-          <span className="text-[#71717A] mr-2 sm:mr-3">by</span>
-          <a
-            href="https://mugisha-aime-kevin.web.app/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-[#EAEAE6] hover:text-emerald-400 underline decoration-[#2E2E34] hover:decoration-emerald-400 underline-offset-8 transition-all"
-          >
-            <span>Mugisha Aime Kevin.com</span>
-            <ArrowUpRight className="h-7 w-7 sm:h-10 sm:w-10 shrink-0" />
-          </a>
-        </div>
+      <div className="grid gap-10 px-6 py-8 sm:px-9 sm:py-10 lg:grid-cols-12 lg:gap-8">
+        <section className="lg:col-span-5">
+          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/20 bg-blue-300/10 px-3.5 py-2 text-xs font-extrabold uppercase tracking-[.16em] text-blue-100">
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-blue-400 text-[#071a3b]">
+              <BookOpen className="h-3.5 w-3.5" />
+            </span>
+            Study Engine
+          </div>
 
-        <p className="text-[11px] font-mono text-[#71717A]">
-          &copy; {year} Syllabus Engine &bull; All rights reserved.
+          <h2 className="mt-6 max-w-md text-3xl font-black leading-[1.08] tracking-tight sm:text-4xl">
+            Learn a trade.
+            <span className="block bg-gradient-to-r from-sky-300 via-blue-200 to-white bg-clip-text text-transparent">
+              Build your future.
+            </span>
+          </h2>
+          <p className="mt-4 max-w-lg text-sm leading-7 text-blue-100/70">
+            One learning space for Rwanda&apos;s TVET students and educators — bringing
+            course syllabi, practical work, assessments and collaboration together.
+          </p>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              href="/auth/register"
+              prefetch={false}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-emerald-500 px-5 py-3 text-sm font-extrabold text-white shadow-lg shadow-emerald-950/30 transition-all hover:-translate-y-0.5 hover:bg-emerald-400 hover:shadow-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#071a3b]"
+            >
+              <UserPlus className="h-4 w-4" />
+              Join Study Engine
+            </Link>
+            <a
+              href={installerUrl}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-blue-200/25 bg-white/5 px-5 py-3 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:border-blue-200/50 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+            >
+              <Download className="h-4 w-4" />
+              Desktop installer
+            </a>
+          </div>
+        </section>
+
+        <section className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7 lg:pl-8">
+          <div>
+            <div className="mb-5 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[.18em] text-sky-300">
+              <GraduationCap className="h-4 w-4" />
+              Student access
+            </div>
+            <ul className="space-y-4">
+              <li><Link href="/" className={linkClass}><BookOpen className="h-4 w-4 text-sky-300/80" />Course catalog</Link></li>
+              <li><Link href="/auth/login" prefetch={false} className={linkClass}><LogIn className="h-4 w-4 text-sky-300/80" />Student login</Link></li>
+              <li><Link href="/auth/register" prefetch={false} className={linkClass}><UserPlus className="h-4 w-4 text-sky-300/80" />Create account</Link></li>
+              <li><Link href="/student/questions" prefetch={false} className={linkClass}><CircleHelp className="h-4 w-4 text-sky-300/80" />Questions</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <div className="mb-5 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[.18em] text-sky-300">
+              <ShieldCheck className="h-4 w-4" />
+              Educators
+            </div>
+            <ul className="space-y-4">
+              <li><Link href="/admin" prefetch={false} className={linkClass}><Layers3 className="h-4 w-4 text-sky-300/80" />Teacher portal</Link></li>
+              <li><Link href="/admin/login" prefetch={false} className={linkClass}><ShieldCheck className="h-4 w-4 text-sky-300/80" />Secure sign in</Link></li>
+              <li><Link href="/tips" prefetch={false} className={linkClass}><Sparkles className="h-4 w-4 text-sky-300/80" />Learning tips</Link></li>
+            </ul>
+          </div>
+
+          <div className="col-span-2 sm:col-span-1">
+            <div className="mb-5 text-[11px] font-extrabold uppercase tracking-[.18em] text-sky-300">
+              About
+            </div>
+            <p className="max-w-[210px] text-sm leading-6 text-blue-100/65">
+              Supporting skills, confidence and practical learning through technology.
+            </p>
+            <a
+              href="https://mugisha-aime-kevin.web.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-white transition-colors hover:text-sky-300"
+            >
+              Mugisha Aime Kevin
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <div className="mx-6 border-t border-blue-100/15 sm:mx-9" />
+      <div className="flex flex-col gap-3 px-6 py-5 text-xs text-blue-100/55 sm:flex-row sm:items-center sm:justify-between sm:px-9">
+        <p>© {year} Study Engine. All rights reserved.</p>
+        <p className="font-semibold tracking-wide text-blue-100/65">
+          WORK <span className="px-1.5 text-emerald-400">•</span> COURAGE
+          <span className="px-1.5 text-emerald-400">•</span> SOLIDARITY
         </p>
+        <a
+          href="https://mugisha-aime-kevin.web.app/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 transition-colors hover:text-white"
+        >
+          Built by Mugisha Aime Kevin <ArrowUpRight className="h-3.5 w-3.5" />
+        </a>
       </div>
     </footer>
   );
