@@ -395,7 +395,7 @@ export default function CatalogPage() {
           <div className="rounded-[28px] bg-[#1C1C1F] border border-[#2D2D32] p-3 sm:p-4 shadow-2xl space-y-3 sm:space-y-4">
 
             {/* TOP NOTCHED HEADER BAR */}
-            <header className="flex flex-wrap items-center justify-between gap-3 px-2 py-1">
+            <header className="st-student-header grid grid-cols-1 gap-3 px-2 py-1 sm:grid-cols-[auto_1fr] sm:items-center">
               <Link
                 href="/"
                 className="inline-flex items-center space-x-2.5 rounded-full bg-[#EAEAE6] text-[#141416] px-4 py-2 shadow-sm hover:bg-white transition-colors"
@@ -436,7 +436,7 @@ export default function CatalogPage() {
                       </button>
                     );
                   })}
-                <Link href="/student/questions" className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 px-3.5 py-1.5 text-xs font-bold text-cyan-200 hover:bg-cyan-400/10"><FileQuestion className="h-3.5 w-3.5" /><span>Questions</span></Link>
+                <Link href="/student/questions" className="st-header-action st-header-action-green"><FileQuestion className="h-3.5 w-3.5" /><span>Questions</span></Link>
                 </nav>
               ) : (
                 <div className="hidden md:flex items-center space-x-2 text-[11px] font-mono text-[#A1A1AA]">
@@ -448,7 +448,7 @@ export default function CatalogPage() {
                 </div>
               )}
 
-              <div className="flex items-center space-x-2">
+              <div className="st-header-utilities flex flex-wrap items-center gap-2 sm:col-span-2">
                 <LiveDateTimeCalendarPill currentUser={currentUser} />
 
                 {currentUser && <NotificationBell userId={currentUser.uid} />}
@@ -497,14 +497,14 @@ export default function CatalogPage() {
                   <Link
                     href={adminUser ? "/admin" : "/admin/login"}
                     prefetch={false}
-                    className="glow-border inline-flex items-center space-x-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-[#141416] transition-all"
+                    className="glow-border st-header-action st-header-action-green"
                   >
                     <ShieldCheck className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">Teacher Portal</span>
                   </Link>
                 )}
 
-                <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe" className="inline-flex items-center space-x-1.5 rounded-full border border-cyan-400/40 bg-cyan-400/15 px-3 py-1.5 text-xs font-bold text-cyan-200 hover:bg-cyan-400 hover:text-[#141416] transition-all" aria-label="Download SkillTrack Rwanda installer">
+                <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe" className="st-header-action st-header-action-green" aria-label="Download SkillTrack Rwanda installer">
                   <span>Download Installer</span>
                 </a>
               </div>
