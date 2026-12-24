@@ -1049,10 +1049,10 @@ html body .st-practical-results-heading svg {color:#2457c5 !important}
 .st-student-header .st-header-action-green {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
   min-height:38px;padding:9px 15px!important;
-  border:1px solid #16a34a!important;border-radius:999px!important;
-  background:linear-gradient(135deg,#16a34a 0%,#059669 100%)!important;
+  border:1px solid #22c55e!important;border-radius:999px!important;
+  background:linear-gradient(135deg,#22c55e 0%,#16a34a 100%)!important;
   color:#fff!important;font-size:12px;font-weight:800;line-height:1;
-  box-shadow:0 5px 14px rgba(22,163,74,.2);
+  box-shadow:0 5px 16px rgba(34,197,94,.24);
   text-decoration:none!important;
   transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,filter .28s ease!important;
 }
@@ -1060,7 +1060,7 @@ html body .st-practical-results-heading svg {color:#2457c5 !important}
 @media(hover:hover) and (prefers-reduced-motion:no-preference) {
   .st-student-header .st-header-action-green:hover {
     transform:translateY(-2px);filter:brightness(1.06);
-    box-shadow:0 9px 20px rgba(22,163,74,.3);
+    box-shadow:0 10px 22px rgba(34,197,94,.34);
   }
 }
 .st-student-header .st-header-action-green:focus-visible {
@@ -1090,4 +1090,16 @@ html body .st-practical-results-heading svg {color:#2457c5 !important}
 @media(max-width:640px) {
   .st-header-green-actions { width:100%; margin-left:0; }
   .st-header-green-actions > a { flex:0 0 auto; }
+}
+
+
+/* Keep the student profile control in the top navigation at the former Questions position. */
+.st-student-header .st-student-profile-menu { margin-left:auto; flex:0 0 auto; }
+.st-student-header .st-student-profile-menu > button {
+  background:linear-gradient(135deg,#2563eb 0%,#1d4ed8 100%)!important;
+  border:1px solid #60a5fa!important;color:#fff!important;
+}
+.st-student-header .st-student-profile-menu > button svg {color:#fff!important}
+@media(max-width:640px) {
+  .st-student-header .st-student-profile-menu { margin-left:0; }
 }
