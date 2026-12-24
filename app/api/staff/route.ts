@@ -128,8 +128,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Enter the teacher name and email, then select at least one class/trade and level." }, { status: 400 });
     }
     const db = await practicalDb();
-    const escapedEmail = email.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\const account = await db.collection("users").findOne({ email });");
-    const account = await db.collection("users").findOne({ email: new RegExp("^" + escapedEmail + "$", "i") });
+    const account = await db.collection("users").findOne({ $expr: { $eq: [{ $toLower: "$email" }, email] } });
     if (!account || account.status === "deleted" || account.status === "rejected") {
       return NextResponse.json({ error: "No active SkillTrack account uses this email. Ask the teacher to create or activate their SkillTrack account first, then assign the same email here." }, { status: 404 });
     }
