@@ -85,6 +85,16 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
   return (
     <PWAContext.Provider value={{ isOnline, isSyncing, pendingCount, canInstall: Boolean(installPrompt), promptInstall, syncNow }}>
       {children}
+      {installPrompt && (
+        <div role="status" className="fixed bottom-4 left-4 right-4 z-[95] mx-auto flex max-w-lg flex-wrap items-center gap-3 rounded-2xl border border-blue-200 bg-white p-4 text-slate-900 shadow-2xl">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-extrabold">Install Study Engine</p>
+            <p className="mt-1 text-xs text-slate-600">Add the learning workspace to your device for quicker access.</p>
+          </div>
+          <button type="button" onClick={() => void promptInstall()} className="rounded-full bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 hover:bg-emerald-400">Install app</button>
+          <button type="button" onClick={() => setInstallPrompt(null)} aria-label="Dismiss install prompt" className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X className="h-4 w-4"/></button>
+        </div>
+      )}
       {!isOnline && !offlineDismissed && (
         <div role="status" aria-live="polite" className="fixed bottom-4 left-4 right-4 z-[90] mx-auto flex max-w-xl items-center gap-3 rounded-xl border border-amber-400/30 bg-[#1C1C1F]/95 p-3 text-sm text-amber-100 shadow-2xl backdrop-blur">
           <WifiOff className="h-5 w-5 shrink-0 text-amber-300" />
