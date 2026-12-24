@@ -1103,3 +1103,62 @@ html body .st-practical-results-heading svg {color:#2457c5 !important}
 @media(max-width:640px) {
   .st-student-header .st-student-profile-menu { margin-left:0; }
 }
+
+
+/* Footer contrast repair: protect footer typography from broad theme overrides. */
+html body .st-site-footer,
+html body .st-site-footer * {
+  text-shadow:none;
+}
+html body .st-site-footer { color:#fff !important; }
+html body .st-site-footer h2,
+html body .st-site-footer h2:first-line {
+  color:#fff !important;
+}
+html body .st-site-footer h2 span {
+  color:#8bdcff !important;
+  background:none !important;
+  -webkit-background-clip:border-box !important;
+  background-clip:border-box !important;
+  -webkit-text-fill-color:#8bdcff !important;
+}
+html body .st-site-footer p {
+  color:#dbeafe !important;
+}
+html body .st-site-footer .st-footer-link,
+html body .st-site-footer .st-footer-link:visited {
+  color:#dbeafe !important;
+  opacity:1 !important;
+}
+html body .st-site-footer .st-footer-link:hover,
+html body .st-site-footer .st-footer-link:focus-visible {
+  color:#fff !important;
+}
+html body .st-site-footer .st-footer-link svg {
+  color:#7dd3fc !important;
+  opacity:1 !important;
+}
+html body .st-site-footer .st-footer-installer,
+html body .st-site-footer .st-footer-installer * {
+  color:#fff !important;
+  -webkit-text-fill-color:#fff !important;
+  opacity:1 !important;
+  visibility:visible !important;
+}
+html body .st-site-footer .st-footer-installer {
+  background:rgba(30,64,120,.72) !important;
+  border-color:rgba(191,219,254,.55) !important;
+}
+html body .st-site-footer .st-footer-installer:hover {
+  background:#1e40af !important;
+  border-color:#bfdbfe !important;
+}
+html body .st-site-footer .st-footer-installer svg {
+  display:block !important;
+  color:#fff !important;
+  fill:none !important;
+}
+html body .st-site-footer a:focus-visible {
+  outline:2px solid #7dd3fc !important;
+  outline-offset:4px;
+}
