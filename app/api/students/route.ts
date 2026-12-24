@@ -284,12 +284,24 @@ export async function PATCH(request: Request) {
       if (!uid || !decision) return NextResponse.json({ error: "Choose approve or reject." }, { status: 400 });
       const database = await practicalDb();
       const applicant = await database.collection("users").findOne({
-        uid, role: /^(teacher|instructor)$/i,
-        status: /^(pending_approval|pending|pending approval|awaiting_approval)$/i
+        uid,
+        $and: [
+          { $or: [
+            { role: /^(teacher|instructor)$/i },
+            { roles: { $in: ["teacher", "instructor"] } },
+            { accountType: /^(teacher|instructor)$/i },
+            { userType: /^(teacher|instructor)$/i },
+            { isTeacher: true }
+          ] },
+          { $or: [
+            { status: /^(pending_approval|pending|pending approval|awaiting_approval)$/i },
+            { status: { $exists: false } }
+          ] }
+        ]
       });
       if (!applicant) return NextResponse.json({ error: "Pending teacher application not found." }, { status: 404 });
       if (decision === "reject") {
-        await database.collection("users").updateOne({ uid, role: /^(teacher|instructor)$/i }, { $set: { status: "rejected", rejectionReason: "Teacher registration was not approved by the administrator.", updatedAt: new Date().toISOString() } });
+        await database.collection("users").updateOne({ uid }, { $set: { status: "rejected", rejectionReason: "Teacher registration was not approved by the administrator.", updatedAt: new Date().toISOString() } });
         return NextResponse.json({ success: true, decision });
       }
       const tradeId = String(applicant.tradeId || "").trim();
@@ -303,7 +315,7 @@ export async function PATCH(request: Request) {
         { $set: { uid, email, fullName: applicant.fullName, role: "teacher", classes: [tradeId], tradeIds: [tradeId], levels: [level], status: "active", updatedAt: new Date(), updatedBy: user.uid }, $setOnInsert: { createdAt: new Date(), createdBy: user.uid } },
         { upsert: true }
       );
-      await database.collection("users").updateOne({ uid, role: /^(teacher|instructor)$/i }, { $set: { status: "active", approvedAt: new Date().toISOString(), approvedBy: user.uid, updatedAt: new Date().toISOString() } });
+      await database.collection("users").updateOne({ uid }, { $set: { role: "teacher", status: "active", approvedAt: new Date().toISOString(), approvedBy: user.uid, updatedAt: new Date().toISOString() } });
       return NextResponse.json({ success: true, decision });
     }
     const uid = String(body.uid || "").trim();
