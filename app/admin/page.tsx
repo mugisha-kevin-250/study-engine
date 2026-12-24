@@ -494,7 +494,7 @@ export default function AdminDashboardPage() {
             title="Return to Teacher Welcome Page"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Catalog</span>
+            <span>Welcome page</span>
           </Link>
 
           <div className="flex items-center space-x-2 min-w-0">
