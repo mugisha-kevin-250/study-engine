@@ -97,7 +97,7 @@ async function teacherTaskFilter(db: any, user: any) {
  return {
   trade: { $in: tradeValues },
   level: { $in: levels },
-  $or: [{ syllabusId: { $in: courseIds } }, { courseId: { $in: courseIds } }, { courseCode: { $in: courseIds } }]
+  $or: [{ syllabusId: { $in: courseIds } }, { courseId: { $in: courseIds } }, { courseCode: { $in: courseIds } }, { createdBy: user.uid, syllabusId: { $exists: false } }]
  };
 }
 
