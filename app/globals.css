@@ -1418,3 +1418,31 @@ html body .st-auth-page > :not(.st-auth-story) :is(.text-\[\#A1A1AA\],.text-\[\#
 html body .st-auth-page > :not(.st-auth-story) .border-b {border-color:#e1e9f5!important}
 html body .st-auth-page > :not(.st-auth-story) .bg-\[\#EAEAE6\] {background:#2864d7!important;color:#fff!important}
 html body .st-auth-page > :not(.st-auth-story) .bg-\[\#EAEAE6\] svg {color:#fff!important}
+
+
+/* Refined typography and resilient auth-card photography. */
+html body .st-auth-page,
+html body .st-auth-page :is(h1,h2,h3,p,label,span,a,button,input,select) {
+  font-family: Inter, "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif !important;
+  font-kerning: normal;
+}
+html body .st-auth-page .font-mono,
+html body .st-auth-page label {
+  font-family: Inter, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif !important;
+  letter-spacing: .005em !important;
+}
+html body .st-auth-page input,
+html body .st-auth-page select {font-size:14px!important;font-weight:500;line-height:1.45}
+html body .st-auth-page label {font-size:12px!important;font-weight:650!important;color:#425675!important}
+html body .st-auth-page button,
+html body .st-auth-page a {font-weight:650}
+html body .st-auth-story-card img {
+  display:block!important;width:100%!important;height:112px!important;min-height:112px!important;
+  object-fit:cover!important;object-position:center 42%!important;background:linear-gradient(135deg,#dce9ff,#a9c5f5);
+}
+@media(max-width:1050px) {
+ html body .st-auth-story-card img {height:100%!important;min-height:130px!important}
+}
+@media(max-width:760px) {
+ html body .st-auth-story-card img {height:100px!important;min-height:100px!important}
+}
