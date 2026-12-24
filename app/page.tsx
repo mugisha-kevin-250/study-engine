@@ -547,9 +547,9 @@ export default function CatalogPage() {
               </div>
             )}
 
-            {/* BENTO ROW 1: LEFT EDITORIAL CARD (OFF-WHITE) + RIGHT FEATURED PANEL (CHARCOAL) */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
-              <div className="lg:col-span-6 rounded-[24px] bg-[#EAEAE6] text-[#141416] p-6 sm:p-7 flex flex-col justify-between min-h-[230px]">
+            {/* HOME FEATURE ROW: welcome panel and progress dashboard */}
+            <div className="st-home-feature-grid grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+              <div className="st-home-hero lg:col-span-7 rounded-[28px] p-6 sm:p-8 flex flex-col justify-between min-h-[250px]">
                 <div>
                   <div className="inline-flex items-center space-x-2 rounded-full bg-[#141416] text-[#EAEAE6] px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider mb-4">
                     <span>All Trades</span>
@@ -601,7 +601,7 @@ export default function CatalogPage() {
                 </div>
               </div>
 
-              <div className="lg:col-span-6 rounded-[24px] bg-[#141416] border border-[#2E2E34] p-6 sm:p-7 flex flex-col justify-between min-h-[230px]">
+              <div className="st-home-progress lg:col-span-5 rounded-[28px] border p-6 sm:p-7 flex flex-col justify-between min-h-[250px]">
                 {currentUser && currentUser.role === "student" ? (
                   <>
                     <div className="flex items-start justify-between gap-3">
@@ -688,9 +688,9 @@ export default function CatalogPage() {
               </div>
             </div>
 
-            {/* BENTO ROW 2: LEFT SEARCH & LEVEL FILTER CARD + RIGHT 3 SQUARE BENTO TILES */}
+            {/* HOME SHORTCUTS: compact search rail beside action tiles */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
-              <div className="lg:col-span-5 rounded-[24px] bg-[#EAEAE6] text-[#141416] p-5 flex flex-col justify-between space-y-4">
+              <div className="st-home-search lg:col-span-4 rounded-[26px] p-5 sm:p-6 flex flex-col justify-between space-y-4">
                 <div className="space-y-2.5">
                   <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider text-[#52525B]">
                     Filter &amp; Search Courses
@@ -747,15 +747,11 @@ export default function CatalogPage() {
                 )}
               </div>
 
-              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+              <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <button
                   type="button"
                   onClick={() => setStudentPortalTab("courses")}
-                  className={`text-left rounded-[24px] p-5 border transition-all flex flex-col justify-between min-h-[140px] ${
-                    studentPortalTab === "courses"
-                      ? "bg-[#EAEAE6] text-[#141416] border-[#EAEAE6]"
-                      : "bg-[#141416] text-[#EAEAE6] border-[#2E2E34] hover:border-[#52525B]"
-                  }`}
+                  className={`st-home-action text-left rounded-[24px] p-5 sm:p-6 border flex flex-col justify-between min-h-[160px] ${studentPortalTab === "courses" ? "is-active" : ""}`}
                 >
                   <div className="flex items-center justify-between">
                     <BookOpen className="h-5 w-5" />
@@ -773,11 +769,7 @@ export default function CatalogPage() {
                     if (currentUser) setStudentPortalTab("assignments");
                     else router.push("/auth/login");
                   }}
-                  className={`text-left rounded-[24px] p-5 border transition-all flex flex-col justify-between min-h-[140px] ${
-                    studentPortalTab === "assignments"
-                      ? "bg-[#EAEAE6] text-[#141416] border-[#EAEAE6]"
-                      : "bg-[#141416] text-[#EAEAE6] border-[#2E2E34] hover:border-[#52525B]"
-                  }`}
+                  className={`st-home-action text-left rounded-[24px] p-5 sm:p-6 border flex flex-col justify-between min-h-[160px] ${studentPortalTab === "assignments" ? "is-active" : ""}`}
                 >
                   <div className="flex items-center justify-between">
                     <Award className="h-5 w-5" />
@@ -795,11 +787,7 @@ export default function CatalogPage() {
                     if (currentUser) setStudentPortalTab("exams");
                     else router.push("/auth/login");
                   }}
-                  className={`text-left rounded-[24px] p-5 border transition-all flex flex-col justify-between min-h-[140px] ${
-                    studentPortalTab === "exams" || studentPortalTab === "groups"
-                      ? "bg-[#EAEAE6] text-[#141416] border-[#EAEAE6]"
-                      : "bg-[#141416] text-[#EAEAE6] border-[#2E2E34] hover:border-[#52525B]"
-                  }`}
+                  className={`st-home-action text-left rounded-[24px] p-5 sm:p-6 border flex flex-col justify-between min-h-[160px] ${studentPortalTab === "exams" || studentPortalTab === "groups" ? "is-active" : ""}`}
                 >
                   <div className="flex items-center justify-between">
                     <FileQuestion className="h-5 w-5" />
