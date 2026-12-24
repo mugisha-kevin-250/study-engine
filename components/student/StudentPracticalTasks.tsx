@@ -127,9 +127,9 @@ export default function StudentPracticalTasks({ destination }: { destination: "e
 
       {visibleResults.length > 0 && (
         <div className="space-y-3">
-          <h3 className="flex items-center gap-2 font-semibold text-[#EAEAE6]"><CheckCircle2 size={16}/> My practical assessment marks</h3>
+          <h3 className="st-practical-results-heading flex items-center gap-2 font-semibold"><CheckCircle2 size={16}/> My practical assessment marks</h3>
           {visibleResults.map(result => (
-            <article key={result._id} className="space-y-2 rounded-xl border border-emerald-300/20 bg-black/20 p-4">
+            <article key={result._id} className="st-practical-result-card space-y-2 rounded-xl border p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="font-semibold text-[#EAEAE6]">{result.taskTitle}</h4>
