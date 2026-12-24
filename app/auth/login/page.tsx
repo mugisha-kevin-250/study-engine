@@ -279,6 +279,15 @@ export default function LoginPage() {
       }>
         <LoginForm />
       </Suspense>
+      <aside className="st-auth-story">
+        <header className="st-auth-story-heading"><span>STUDY ENGINE · SKILLTRACK RWANDA</span><h1>Learn skills that<br/><em>move you forward.</em></h1><p>Your next opportunity begins with practical knowledge, confidence and consistent learning.</p></header>
+        <div className="st-auth-story-grid">
+          <article className="st-auth-story-card"><div><b>01 · PRACTICAL LEARNING</b><h2>Build real skills</h2><p>Strengthen the abilities that matter in your chosen trade.</p></div><img src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85" alt="Technical skills training"/></article>
+          <article className="st-auth-story-card"><div><b>02 · YOUR PROGRESS</b><h2>See how you grow</h2><p>Follow learning, assessments and achievements in one place.</p></div><img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=900&q=85" alt="Students learning together"/></article>
+          <article className="st-auth-story-card"><div><b>03 · YOUR FUTURE</b><h2>Prepare for opportunity</h2><p>Turn knowledge into confidence and prepare for your next step.</p></div><img src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=85" alt="Graduates celebrating"/></article>
+        </div>
+      </aside>
+    </div>
     </div>
   );
 }
