@@ -336,6 +336,7 @@ export async function POST(request:Request){
     if(!ObjectId.isValid(String(body.sessionId)))throw new Error("Invalid session");
     const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(body.sessionId)});
     if(!session)throw new Error("Session not found");
+    if(session.status==="marked")throw new Error("This mark is already approved. Approved submissions are locked and cannot be reassessed.");
     if(session.status==="grading"&&session.gradingStartedAt&&Date.now()-new Date(session.gradingStartedAt).getTime()<5*60*1000) return NextResponse.json({gradingStatus:"in-progress"});
     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:new Date(),gradingError:null}});
     queuePracticalGrade(db,{...session,status:"grading"},user.uid);
