@@ -7,14 +7,7 @@ type Option = { id:string; name:string };
 type CourseOption = { id:string; courseCode:string; title:string; tradeId:string; level:string };
 type TeacherApplication = { uid:string; fullName:string; email:string; tradeId:string; level:string; createdAt:string };
 type SortMode = "trade" | "level" | "name" | "status" | "email";
-async function headers() {
-  if (!auth) throw new Error("Firebase authentication is unavailable. Refresh the page and sign in again.");
-  await auth.authStateReady();
-  const currentUser = auth.currentUser;
-  if (!currentUser) throw new Error("Your administrator session is not connected to Firebase. Sign out of the Admin Portal, sign in again, then reopen Teacher Management.");
-  const token = await currentUser.getIdToken(true);
-  return { Authorization: "Bearer " + token, "Content-Type": "application/json" };
-}
+async function headers() { return { "Content-Type": "application/json" }; }
 export default function TeacherManagementPage(){
  const [teachers,setTeachers]=useState<Teacher[]>([]);
  const [pendingApplications,setPendingApplications]=useState<TeacherApplication[]>([]);
