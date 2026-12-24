@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AuthLoadingOverlay from "@/components/common/AuthLoadingOverlay";
 import { saveAdminSession } from "@/lib/auth";
+import { ArrowLeft, GraduationCap, Eye, EyeOff, ShieldCheck, AlertCircle } from "lucide-react";
 
 export default function TeacherLoginPage() {
   const router = useRouter();
   const [email,setEmail] = useState("");
   const [password,setPassword] = useState("");
+  const [showPassword,setShowPassword] = useState(false);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   async function submit(event:React.FormEvent<HTMLFormElement>) {
@@ -26,5 +28,34 @@ export default function TeacherLoginPage() {
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to sign in."); }
     finally { if (!navigating) setBusy(false); }
   }
-  return <main className="flex min-h-screen items-center justify-center bg-[#0c1018] p-5 text-white">{busy && <AuthLoadingOverlay title="Opening teacher workspace" detail="Verifying your account and loading teacher tools…" />}<form onSubmit={submit} className="w-full max-w-md space-y-5 rounded-2xl border border-white/10 bg-white/5 p-7"><Link href="/" className="text-sm text-cyan-300">← Home</Link><header><h1 className="text-2xl font-bold">Teacher Login</h1><p className="mt-2 text-sm text-slate-400">Use your existing SkillTrack email and password.</p></header>{error&&<p className="rounded-lg bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}<label className="block text-sm">Email<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} className="mt-1 w-full rounded-lg bg-slate-900 p-3"/></label><label className="block text-sm">Password<input required type="password" value={password} onChange={e=>setPassword(e.target.value)} className="mt-1 w-full rounded-lg bg-slate-900 p-3"/></label><button disabled={busy} className="w-full rounded-lg bg-cyan-400 p-3 font-bold text-slate-950 disabled:opacity-50">{busy?"Signing in…":"Sign in as teacher"}</button><p className="text-center text-sm text-slate-400">Not a teacher? <Link href="/auth/login" className="font-semibold text-cyan-300">Student login</Link></p><p className="text-center text-sm text-slate-400">New teacher? <Link href="/teacher/register" className="font-semibold text-cyan-300">Register here</Link></p></form></main>;
+  return <main className="st-auth-page st-auth-login-page st-auth-teacher-page flex min-h-screen items-center justify-center p-4">
+    {busy && <AuthLoadingOverlay title="Opening teacher workspace" detail="Verifying your account and loading teacher tools…" />}
+    <section className="st-auth-form-shell">
+      <div className="st-auth-form-heading">
+        <Link href="/" className="st-auth-back"><ArrowLeft size={15}/> Home</Link>
+        <div className="st-auth-brand-mark"><ShieldCheck size={18}/></div>
+        <span className="st-auth-form-kicker">TEACHER ACCESS</span>
+        <h2>Welcome back</h2>
+        <p>Sign in to continue to your teaching workspace.</p>
+      </div>
+      <form onSubmit={submit} className="space-y-4">
+        {error && <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0"/><span>{error}</span></div>}
+        <div><label className="st-auth-field-label" htmlFor="teacher-email">Email address</label><input id="teacher-email" required type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@school.rw" className="mt-1 w-full rounded-xl border p-3 text-sm"/></div>
+        <div><div className="flex items-center justify-between"><label className="st-auth-field-label" htmlFor="teacher-password">Password</label><Link href="/auth/login" className="text-xs font-semibold text-blue-700 hover:underline">Student login</Link></div>
+          <div className="relative mt-1"><input id="teacher-password" required type={showPassword?"text":"password"} autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password" className="w-full rounded-xl border p-3 pr-11 text-sm"/><button type="button" onClick={()=>setShowPassword(v=>!v)} className="absolute right-3 top-3 text-slate-500" aria-label={showPassword?"Hide password":"Show password"}>{showPassword?<EyeOff size={18}/>:<Eye size={18}/>}</button></div>
+        </div>
+        <button disabled={busy} type="submit" className="st-auth-submit w-full rounded-xl py-3 text-sm font-bold">{busy?"Signing in…":"Sign in to Teacher Workspace"}</button>
+        <p className="pt-3 text-center text-sm text-slate-600">Need a teacher account? <Link href="/teacher/register" className="font-bold text-blue-700 hover:underline">Register here</Link></p>
+      </form>
+      <div className="st-auth-security-note"><ShieldCheck size={16}/> Secure access for approved teachers</div>
+    </section>
+    <aside className="st-auth-story">
+  <header className="st-auth-story-heading"><span>STUDY ENGINE · TEACHER WORKSPACE</span><h1>Teach with clarity<br/><em>support every learner.</em></h1><p>Access your assigned teaching workspace to prepare learning activities, manage assessments and guide student progress.</p></header>
+  <div className="st-auth-story-grid">
+    <article className="st-auth-story-card"><div className="st-auth-card-number">01</div><div className="st-auth-card-copy"><b>TEACHER ACCESS</b><h2>Use your approved account</h2><p>Sign in with the email and password linked to your approved teacher profile.</p></div></article>
+    <article className="st-auth-story-card"><div className="st-auth-card-number">02</div><div className="st-auth-card-copy"><b>ASSESSMENT TOOLS</b><h2>Prepare and review work</h2><p>Create learning activities, review submissions and provide useful feedback to learners.</p></div></article>
+    <article className="st-auth-story-card"><div className="st-auth-card-number">03</div><div className="st-auth-card-copy"><b>STUDENT PROGRESS</b><h2>Support better outcomes</h2><p>Use class and assessment information to identify progress and areas that need more support.</p></div></article>
+  </div>
+</aside>
+  </main>;
 }
