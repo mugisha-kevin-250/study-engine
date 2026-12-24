@@ -81,6 +81,48 @@ export async function findTeacherForRequest(db: any, user: PracticalUser, reques
   return null;
 }
 export async function requirePracticalUser(request: Request): Promise<PracticalUser> {
+  // The teacher login endpoint issues this signed Mongo-backed cookie after
+  // verifying the account password. Resolve it before any Firebase bearer
+  // token: browsers can retain an older student/admin token which otherwise
+  // masks the valid teacher session and makes /api/staff report no profile.
+  const signedTeacherSession = readSignedCookie(request, "practical_teacher_session");
+  if (signedTeacherSession?.role === "teacher") {
+    const db = await practicalDb();
+    const sessionUid = String(signedTeacherSession.uid || "");
+    const sessionEmail = String(signedTeacherSession.email || "").trim().toLowerCase();
+    const staff = await findActiveTeacherRecord(db, sessionUid, sessionEmail);
+    if (staff) {
+      return {
+        uid: String(staff.uid || sessionUid),
+        email: String(staff.email || sessionEmail),
+        role: "teacher",
+        staffAssignments: {
+          classes: staff.classes || [],
+          tradeIds: staff.tradeIds || staff.classes || [],
+          levels: staff.levels || [],
+          courseIds: staff.courseIds || []
+        }
+      } as unknown as PracticalUser;
+    }
+    const account = await db.collection("users").findOne({
+      $or: [
+        ...(sessionUid ? [{ uid: sessionUid }] : []),
+        ...(sessionEmail ? [{ email: sessionEmail }] : [])
+      ],
+      role: /^teacher$/i,
+      status: { $nin: ["deleted", "rejected", "suspended", "pending_approval"] }
+    }, { projection: { _id: 0, uid: 1, email: 1, role: 1, status: 1 } });
+    if (account) {
+      return {
+        uid: String(account.uid || sessionUid),
+        email: String(account.email || sessionEmail),
+        role: "teacher",
+        staffAssignments: { classes: [], tradeIds: [], levels: [], courseIds: [] }
+      } as unknown as PracticalUser;
+    }
+    throw new Error("TEACHER_ACCESS_REQUIRED");
+  }
+
   const header = request.headers.get("authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (token) {
