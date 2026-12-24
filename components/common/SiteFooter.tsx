@@ -41,9 +41,9 @@ export default function SiteFooter() {
             Study Engine
           </div>
 
-          <h2 className="mt-6 max-w-md text-3xl font-black leading-[1.08] tracking-tight sm:text-4xl">
+          <h2 className="mt-6 max-w-md text-3xl font-black leading-[1.08] tracking-tight text-white sm:text-4xl" style={{ color: "#ffffff" }}>
             Learn a trade.
-            <span className="block bg-gradient-to-r from-sky-300 via-blue-200 to-white bg-clip-text text-transparent">
+            <span className="block text-sky-300">
               Build your future.
             </span>
           </h2>
@@ -63,7 +63,7 @@ export default function SiteFooter() {
             </Link>
             <a
               href={installerUrl}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-blue-200/25 bg-white/5 px-5 py-3 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:border-blue-200/50 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+              className="st-footer-installer inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-blue-200/35 bg-blue-900/60 px-5 py-3 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:border-blue-200/60 hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
             >
               <Download className="h-4 w-4" />
               Desktop installer
@@ -78,7 +78,7 @@ export default function SiteFooter() {
               Student access
             </div>
             <ul className="space-y-4">
-              <li><Link href="/" className={linkClass}><BookOpen className="h-4 w-4 text-sky-300/80" />Course catalog</Link></li>
+              <li><Link href="/" className={linkClass + " st-footer-link"}><BookOpen className="h-4 w-4 text-sky-300/80" />Course catalog</Link></li>
               <li><Link href="/auth/login" prefetch={false} className={linkClass}><LogIn className="h-4 w-4 text-sky-300/80" />Student login</Link></li>
               <li><Link href="/auth/register" prefetch={false} className={linkClass}><UserPlus className="h-4 w-4 text-sky-300/80" />Create account</Link></li>
               <li><Link href="/student/questions" prefetch={false} className={linkClass}><CircleHelp className="h-4 w-4 text-sky-300/80" />Questions</Link></li>
