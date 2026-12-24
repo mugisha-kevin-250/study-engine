@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { UserProfile } from "@/types/auth";
 import { Syllabus } from "@/types/syllabus";
 import { ExamAttempt } from "@/types/exam";
@@ -360,6 +361,7 @@ export default function StudentAcademicStanding({
               </div>
             )}
 
+            <Link href="/student/results" className="inline-flex items-center rounded-xl border border-blue-400/40 bg-blue-500/10 px-3.5 py-2 text-xs font-bold text-blue-200 hover:bg-blue-500/20">Full results</Link>
             <button
               onClick={() => setShowReportCard(true)}
               className="inline-flex items-center space-x-1.5 rounded-xl border border-[#EAEAE6]/40 bg-[#EAEAE6]/10 px-3.5 py-2 text-xs font-mono font-bold text-[#EAEAE6] hover:bg-[#EAEAE6]/20 transition-all shadow-sm"
