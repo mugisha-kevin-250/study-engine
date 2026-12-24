@@ -556,36 +556,114 @@ html.dark .st-theme-toggle:hover{background:#27272d;border-color:#777783}
 @media(prefers-reduced-motion:reduce){.st-loader-spinner,.st-navigation-loader-track span{animation:none}.st-navigation-loader-track span{width:100%}}
 
 
-/* Permanent dark interface: no user-facing light theme. */
+/* Permanent blue-and-white interface across student, teacher and admin portals. */
 :root {
-  color-scheme: dark !important;
-  --background: #141416;
-  --foreground: #eaeae6;
+  color-scheme: light !important;
+  --background: #ffffff;
+  --foreground: #14213d;
+  --st-page: #f4f8ff;
+  --st-panel: #ffffff;
+  --st-panel-muted: #f7faff;
+  --st-line: #d9e5f7;
+  --st-ink: #14213d;
+  --st-copy: #344765;
+  --st-muted: #64748b;
+  --st-blue: #2457c5;
+  --st-blue-hover: #1947a8;
+  --st-blue-soft: #eaf1ff;
 }
 html, body {
-  background: #141416 !important;
-  color: #eaeae6;
-  color-scheme: dark !important;
+  background: #f4f8ff !important;
+  color: #344765 !important;
+  color-scheme: light !important;
+}
+body {
+  background-image: radial-gradient(ellipse at top, rgba(36,87,197,.055), transparent 55%);
+}
+html.dark, html.dark body {
+  background: #f4f8ff !important;
+  color: #344765 !important;
+  color-scheme: light !important;
 }
 input, select, textarea, option {
-  color-scheme: dark !important;
+  color-scheme: light !important;
+  background-color: #fff !important;
+  color: #14213d !important;
+  border-color: #d9e5f7 !important;
 }
-.bg-white, [class~="bg-white"] {
-  background-color: #1c1c1f !important;
-  color: #eaeae6 !important;
+input::placeholder, textarea::placeholder { color: #8291a8 !important; }
+
+/* Convert legacy charcoal surfaces to clean white/soft-blue panels. */
+html body :is(
+  [class*="bg-[#141416]"], [class*="bg-[#1C1C1F]"],
+  [class*="bg-gray-900"], [class*="bg-slate-900"],
+  [class*="bg-zinc-900"], [class*="bg-neutral-900"],
+  [class*="bg-gray-800"], [class*="bg-slate-800"],
+  [class*="bg-zinc-800"], [class*="bg-neutral-800"]
+):not(.visual-word-sheet):not(.visual-editor):not(.visual-editor [contenteditable="true"]) {
+  background-color: #fff !important;
 }
-.bg-gray-50, .bg-gray-100, .bg-slate-50, .bg-slate-100 {
-  background-color: #202025 !important;
-  color: #eaeae6 !important;
+html body :is(
+  [class*="bg-gray-50"], [class*="bg-gray-100"],
+  [class*="bg-slate-50"], [class*="bg-slate-100"],
+  [class*="bg-zinc-50"], [class*="bg-zinc-100"]
+):not(.visual-word-sheet):not(.visual-editor) {
+  background-color: #f4f8ff !important;
 }
-.text-black, .text-gray-900, .text-slate-900 {
-  color: #f4f4f5 !important;
+html body :is(
+  [class*="border-[#2E2E34]"], [class*="border-gray-700"],
+  [class*="border-gray-800"], [class*="border-slate-700"],
+  [class*="border-slate-800"], [class*="border-zinc-700"],
+  [class*="border-zinc-800"]
+) { border-color: #d9e5f7 !important; }
+
+/* Dark-theme text utilities become readable navy; retain white on solid blue controls. */
+html body :is(
+  [class*="text-[#EAEAE6]"], [class*="text-[#A1A1AA]"],
+  [class*="text-gray-100"], [class*="text-gray-200"],
+  [class*="text-gray-300"], [class*="text-slate-100"],
+  [class*="text-slate-200"], [class*="text-slate-300"],
+  [class*="text-zinc-100"], [class*="text-zinc-200"],
+  [class*="text-zinc-300"], .text-white
+):not(.visual-word-sheet):not(.visual-editor) {
+  color: #14213d !important;
 }
-.border-gray-100, .border-gray-200, .border-gray-300, .border-slate-200 {
-  border-color: #34343a !important;
+html body :is(
+  button, a, [role="button"]
+):is([class*="bg-blue-"],[class*="bg-indigo-"],[class*="bg-sky-"],[class*="bg-[#2457c5]"]) {
+  color: #fff !important;
 }
-input::placeholder, textarea::placeholder {
-  color: #8b8b96 !important;
+html body :is(
+  button, a, [role="button"]
+):is([class*="bg-blue-"],[class*="bg-indigo-"],[class*="bg-sky-"]) :is(span,svg) {
+  color: inherit;
+}
+html body :is([class*="hover:bg-[#141416]"],[class*="hover:bg-[#1C1C1F]"]):hover {
+  background-color: #eaf1ff !important;
+}
+html body :is([class*="hover:text-white"]):hover { color: #1947a8 !important; }
+
+/* Blue accents for active navigation, links, focus and progress indicators. */
+html body .lo-active {
+  background: #eaf1ff !important;
+  border-left-color: #2457c5 !important;
+  color: #1947a8 !important;
+}
+html body a:not([class*="bg-"]) { color: #2457c5; }
+html body :where(button,a,input,select,textarea,[tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid rgba(36,87,197,.72) !important;
+  outline-offset: 3px;
+}
+html body .st-navigation-loader-track { background: rgba(36,87,197,.12); }
+html body .st-navigation-loader-track span { background: #2457c5; }
+html body .st-loader-spinner { border-color: rgba(36,87,197,.2); border-top-color: #2457c5; }
+html body .glow-border::before, html body .glow-border::after { display: none !important; }
+html body .glow-border { isolation: auto; }
+
+/* Keep the document editor's paper and black document text unchanged. */
+.visual-word-sheet, .visual-editor [contenteditable="true"] {
+  background: #fff !important;
+  color: #000 !important;
 }
 
 
