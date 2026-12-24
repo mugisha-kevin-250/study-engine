@@ -74,7 +74,7 @@ export async function GET(request:Request){
     if(asText(s.studentUid)!==uid)continue;
     const task=taskById.get(String(s.taskId));if(!task)continue;
     const trade=asText(task.trade),level=asText(task.level),code=asText(task.courseCode||task.syllabusId||"PRACTICAL");
-    if(!teacherCanCourse(code,trade,level))continue;
+    if(!teacherCanCourse(code,trade,level)&&!(teacher&&!admin&&asText(task.createdBy)===asText(user.uid)))continue;
     const score=Math.max(0,numeric(s.finalScore)??numeric(s.aiAssessment?.totalScore)??0),max=100;
     items.push({id:"practical:"+String(s._id),title:asText(task.title||s.taskTitle)||"Practical assessment",courseCode:code,courseTitle:asText(task.courseTitle)||asText(syllabusByCode.get(code.toLowerCase())?.title)||code,type:"Practical assessment",score,maxScore:max,percentage:score,date:asText(s.markedAt||s.submittedAt)});
    }
