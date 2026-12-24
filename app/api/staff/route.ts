@@ -25,7 +25,7 @@ function isTeacherRecord(item: any) {
   return values.some((v: string) => v === "teacher" || v === "instructor") || item.isTeacher === true;
 }
 function normalizedStatus(item: any) {
-  const status = String(item.status || "").trim().toLowerCase().replace(/[\\s-]+/g, "_");
+  const status = String(item.status || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (!status) return "active"; // legacy accounts created before status was required
   if (["pending", "pending_approval", "awaiting_approval"].includes(status)) return "pending";
   if (["deleted", "rejected", "suspended", "disabled"].includes(status)) return status;
