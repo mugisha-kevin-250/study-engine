@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-async function gradePracticalSession(db: any, session: any, assessorUid: string) {
+async function gradePracticalSession(db: any, session: any, assessorUid: string, autoApprove = false) {
  const task=await db.collection("practical_tasks").findOne({_id:session.taskId});
  if(!task) throw new Error("Task not found for this practical session");
  const evidence=await extractPracticalEvidence((session.uploads||[]) as any);
@@ -37,12 +37,13 @@ This assessment engine serves ALL Rwanda TVET trades: agriculture, animal produc
  const score=Number(assessment.totalScore);
  if(!Number.isFinite(score)) throw new Error("Gemini response did not include a numeric totalScore.");
  assessment.totalScore=Math.max(0,Math.min(100,score));
- await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{aiAssessment:assessment,aiAssessedAt:new Date(),aiAssessedBy:assessorUid,status:"awaiting-teacher-review",gradingError:null}});
+ const approvedAt=new Date();
+ await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{aiAssessment:assessment,aiAssessedAt:approvedAt,aiAssessedBy:assessorUid,status:autoApprove?"marked":"awaiting-teacher-review",gradingError:null,...(autoApprove?{finalScore:assessment.totalScore,teacherFeedback:"AI assessment approved by teacher through the bulk marking action.",markedBy:assessorUid,markedAt:approvedAt}:{})}});
  return assessment;
 }
 
-function queuePracticalGrade(db: any, session: any, assessorUid: string) {
- void gradePracticalSession(db,session,assessorUid).catch(async error => {
+function queuePracticalGrade(db: any, session: any, assessorUid: string, autoApprove = false) {
+ void gradePracticalSession(db,session,assessorUid,autoApprove).catch(async error => {
   const gradingError=error instanceof Error?error.message:"Gemini assessment failed";
   console.error("[practical-auto-grade]",gradingError);
   try {
@@ -119,6 +120,17 @@ export async function GET(request:Request){
   }
   if(new URL(request.url).searchParams.get("view")==="sessions"){
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
+   // Evidence is retained for 24 hours after submission/start, then removed from GridFS.
+   // Assessment scores, feedback and session records remain available to teachers and students.
+   const evidenceCutoff=new Date(Date.now()-24*60*60*1000);
+   const expiredEvidence=await db.collection("practical_sessions").find({uploads:{$exists:true,$ne:[]},$or:[{submittedAt:{$lte:evidenceCutoff}},{submittedAt:{$exists:false},startedAt:{$lte:evidenceCutoff}}]}).limit(200).toArray();
+   if(expiredEvidence.length){
+    const bucket=await recordingsBucket();
+    for(const oldSession of expiredEvidence){
+     for(const upload of oldSession.uploads||[]){try{if(upload.fileId)await bucket.delete(upload.fileId);}catch{/* file may already have expired */}}
+     await db.collection("practical_sessions").updateOne({_id:oldSession._id},{$unset:{uploads:""},$set:{evidencePurgedAt:new Date()}});
+    }
+   }
    const taskFilter=await teacherTaskFilter(db,user);
    const assignedTasks=await db.collection("practical_tasks").find(taskFilter,{projection:{_id:1}}).toArray();
    const filter: any={taskId:{$in:assignedTasks.map((task:any)=>task._id)}};
@@ -250,6 +262,7 @@ export async function POST(request:Request){
     return NextResponse.json({published:true,markingMode:guideApproved?"gemini-approved":"teacher-rubric"});
    }
    if(body.action==="start-session"){
+    if(isTeacher(user,request))throw new Error("Only an approved student account can start a practical examination. Sign out of the teacher account and sign in as a student.");
     if(body.rulesAcknowledged!==true)throw new Error("Read and accept the examination rules before starting.");
     const taskId=String(body.taskId||"");if(!ObjectId.isValid(taskId))throw new Error("Invalid task");
     const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(taskId),status:"published"});if(!task)throw new Error("Task not available");
@@ -280,6 +293,24 @@ export async function POST(request:Request){
     const readySession={...session,status:"grading",submittedAt:now,submissionNote};
     queuePracticalGrade(db,readySession,user.uid);
     return NextResponse.json({submitted:true,autoSubmitted:expired,gradingStatus:"in-progress",message:"Your evidence is saved. Gemini is assessing it in the background; the teacher workspace will update when marking is complete."},{status:202});
+   }
+   if(body.action==="bulk-grade-approve"){
+    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
+    const taskFilter=await teacherTaskFilter(db,user);
+    const assignedTasks=await db.collection("practical_tasks").find(taskFilter,{projection:{_id:1}}).toArray();
+    const eligible=await db.collection("practical_sessions").find({taskId:{$in:assignedTasks.map((task:any)=>task._id)},status:{$nin:["recording","marked"]}}).sort({startedAt:1}).limit(200).toArray();
+    let approved=0,queued=0,skipped=0;
+    for(const session of eligible){
+     if(session.aiAssessment&&Number.isFinite(Number(session.aiAssessment.totalScore))){
+      const score=Math.max(0,Math.min(100,Number(session.aiAssessment.totalScore))),now=new Date();
+      await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{finalScore:score,teacherFeedback:"AI provisional mark approved by teacher through the bulk marking action.",markedBy:user.uid,markedAt:now,status:"marked"}});approved++;
+     }else if(session.status==="grading"&&session.gradingStartedAt&&Date.now()-new Date(session.gradingStartedAt).getTime()<5*60*1000){skipped++;
+     }else{
+      await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:new Date(),gradingError:null}});
+      queuePracticalGrade(db,{...session,status:"grading"},user.uid,true);queued++;
+     }
+    }
+    return NextResponse.json({approved,queued,skipped,total:eligible.length,message:"Bulk AI marking has started. Existing provisional marks were approved; newly queued marks will be approved automatically when Gemini finishes."},{status:202});
    }
    if(body.action==="grade"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
