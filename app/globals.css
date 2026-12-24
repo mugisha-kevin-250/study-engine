@@ -973,3 +973,61 @@ html body :is(
 @media(prefers-reduced-motion:reduce) {
   .st-home-dashboard,.st-home-command-hero,.st-home-primary-cta,.st-home-progress-panel,.st-home-search-panel,.st-home-feature-tile,.st-home-feature-tile::after,.st-home-tile-icon {animation:none!important;transition:none!important;transform:none!important}
 }
+
+
+/* Contrast repair: keep the new blue hero legible and practical results clean. */
+html body .st-home-command-hero {
+  color:#fff !important;
+  background:linear-gradient(125deg,#123b91 0%,#2057c4 48%,#3984ed 100%) !important;
+}
+html body .st-home-command-hero :is(h1,h2,h3,h4,p,span,small,label,svg) {
+  color:#fff !important;
+}
+html body .st-home-command-hero .st-home-primary-cta,
+html body .st-home-command-hero .st-home-primary-cta :is(span,svg) {
+  color:#1746a2 !important;
+}
+html body .st-home-command-hero .st-home-primary-cta {
+  background:#fff !important;
+}
+html body .st-home-command-hero > div:first-of-type > div:first-child {
+  background:rgba(255,255,255,.13) !important;
+  border-color:rgba(255,255,255,.3) !important;
+}
+html body .st-practical-result-card {
+  background:#fff !important;
+  color:#14213d !important;
+  border:1px solid #d8e5f7 !important;
+  box-shadow:0 8px 22px rgba(25,55,105,.07);
+}
+html body .st-practical-result-card :is(h4,b,strong) {color:#14213d !important}
+html body .st-practical-result-card :is(p,li,summary,div) {color:#344765}
+html body .st-practical-result-card p.text-2xl,
+html body .st-practical-result-card p.text-xl {
+  color:#1746a2 !important;
+  font-weight:850 !important;
+}
+html body .st-practical-result-card p.text-xs,
+html body .st-practical-result-card p.text-\[11px\],
+html body .st-practical-result-card p.text-sm {color:#526681 !important}
+html body .st-practical-result-card > div > span {
+  background:#edf4ff !important;
+  border-color:#c8daf5 !important;
+  color:#2457c5 !important;
+}
+html body .st-practical-result-card details {
+  background:#f3f7ff !important;
+  border:1px solid #d7e5fa !important;
+}
+html body .st-practical-result-card details summary,
+html body .st-practical-result-card details :is(b,strong,li,p,span) {
+  color:#263c5c !important;
+}
+html body .st-practical-result-card details :is([class*="bg-black"],[class*="bg-violet"],[class*="bg-rose"]) {
+  background:#fff !important;
+}
+html body .st-practical-result-card details :is([class*="text-violet"],[class*="text-cyan"],[class*="text-emerald"],[class*="text-rose"],[class*="text-amber"]) {
+  color:#2457c5 !important;
+}
+html body .st-practical-results-heading {color:#14213d !important}
+html body .st-practical-results-heading svg {color:#2457c5 !important}
