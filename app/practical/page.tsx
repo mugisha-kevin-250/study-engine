@@ -25,7 +25,7 @@ async function requestHeaders(json = true) {
   return headers;
 }
 async function post(body: unknown) {
-  const response = await fetch("/api/practical", { method: "POST", headers: await requestHeaders(), body: JSON.stringify(body) });
+  const response = await fetch("/api/practical", { method: "POST", credentials: "include", headers: await requestHeaders(), body: JSON.stringify(body) });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || "Request failed");
   return data;
@@ -68,7 +68,7 @@ export default function PracticalAssessmentPage() {
       if (studentSession?.uid) {
         setTeacher(false);
         setSessions([]);
-        const taskResponse = await fetch("/api/practical", { headers, cache: "no-store" });
+        const taskResponse = await fetch("/api/practical", { headers, cache: "no-store", credentials: "include" });
         if (taskResponse.ok) {
           const data = await taskResponse.json();
           const loadedTasks = Array.isArray(data.tasks) ? data.tasks : [];
@@ -80,7 +80,7 @@ export default function PracticalAssessmentPage() {
             if (requestedTask) setSelectedTask(requestedTask);
             else setMessage("That practical task is not published for your account, trade or level.");
           }
-          const resultsResponse = await fetch("/api/practical?view=student-results", { headers, cache: "no-store" });
+          const resultsResponse = await fetch("/api/practical?view=student-results", { headers, cache: "no-store", credentials: "include" });
           if (resultsResponse.ok) setMyResults((await resultsResponse.json()).sessions || []);
           return;
         }
@@ -194,6 +194,8 @@ export default function PracticalAssessmentPage() {
       const currentActive = { id: started.sessionId, task, deadlineAt };
       activeRef.current = currentActive;
       setActive(currentActive);
+      setSelectedTask(null);
+      setRulesAccepted(false);
       await post({ action: "event", sessionId: started.sessionId, event: { type: "monitoring-started", detail: "Student granted screen-share permission; periodic screenshot evidence enabled" } });
       const mimeType = ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type => MediaRecorder.isTypeSupported(type));
       const media = mimeType ? new MediaRecorder(screen, { mimeType, videoBitsPerSecond: 1200000 }) : new MediaRecorder(screen, { videoBitsPerSecond: 1200000 });
@@ -420,7 +422,7 @@ export default function PracticalAssessmentPage() {
             <h1 className="mt-2 text-3xl font-bold">Practical Assessment Studio</h1>
             <p className="mt-1 text-sm text-[#A5A5A0]">Rwanda TVET · Accounting · Software Development</p>
           </div>
-          <span className="flex items-center gap-2 rounded-full border border-white/10 px-3 py-2 text-xs text-emerald-200"><ShieldCheck size={15}/> Consent-based proctoring</span>
+          <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe" target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-xl bg-blue-300 px-4 py-3 text-xs font-bold text-slate-950"><ShieldCheck size={15}/> Download Installer</a>
         </header>
         {message && <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-sm">{message}</div>}
 
@@ -445,7 +447,7 @@ export default function PracticalAssessmentPage() {
             <div className="rounded-xl border border-white/10 bg-black/20 p-4"><h3 className="font-semibold">Teacher instructions</h3><p className="mt-2 whitespace-pre-wrap text-sm text-[#C8C8C2]">{selectedTask.instructions}</p></div>
             <div className="rounded-xl border border-amber-300/20 bg-amber-300/5 p-4"><h3 className="font-semibold text-amber-100">Examination rules</h3><ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-[#D5D0C0]">{(selectedTask.rules?.length ? selectedTask.rules : ["Keep screen sharing active throughout the assessment.","Submit all required work before finishing.","Monitoring records only the screen you explicitly choose to share."]).map((rule,i)=><li key={i}>{rule}</li>)}</ul></div>
             <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={rulesAccepted} onChange={e=>setRulesAccepted(e.target.checked)} className="mt-1 h-4 w-4 accent-blue-500"/><span>I have read and agree to follow the teacher’s examination rules and understand that my shared screen and submitted evidence will be recorded for assessment.</span></label>
-            <div className="flex flex-wrap gap-3"><button onClick={()=>{setSelectedTask(null);setRulesAccepted(false);}} className="rounded-lg border border-white/15 px-4 py-3 text-sm">Back to tasks</button><button disabled={!rulesAccepted||busy} onClick={()=>{const task=selectedTask;setSelectedTask(null);setRulesAccepted(false);void start(task);}} className="rounded-lg bg-blue-400 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-40">Accept rules & start monitored exam</button></div>
+            <div className="flex flex-wrap gap-3"><button onClick={()=>{setSelectedTask(null);setRulesAccepted(false);}} className="rounded-lg border border-white/15 px-4 py-3 text-sm">Back to tasks</button><button disabled={!rulesAccepted||busy} onClick={()=>{const task=selectedTask;void start(task);}} className="rounded-lg bg-blue-400 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-40">{busy ? "Starting monitored exam…" : "Accept rules & start monitored exam"}</button></div>
           </section>
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
@@ -488,25 +490,7 @@ export default function PracticalAssessmentPage() {
                   <li>• Gemini marks are provisional until teacher review.</li>
                 </ul>
               </div>
-              <div className="space-y-3 rounded-2xl border border-blue-400/20 bg-blue-400/5 p-5">
-                <div className="flex items-center gap-2 font-semibold"><Monitor size={18}/> Download Study Engine PC Monitor setup</div>
-                <p className="text-sm text-[#B8B8B2]">Download and install the setup on the computer used for the practical exam. The learner opens Study Engine PC Monitor and signs in with their own approved Study Engine student account before starting the assessment.</p>
-                <ul className="space-y-1 text-xs text-[#A5A5A0]">
-                  <li>• Windows 10/11 (64-bit), macOS (Intel and Apple silicon), and Linux (64-bit)</li>
-                  <li>• Advanced mode: periodic screen snapshots and 5-second foreground-app checks where supported</li>
-                  <li>• Student signs in with the same approved Study Engine account</li>
-                  <li>• Screen monitoring starts only after consent and full-display selection</li>
-                  <li>• Browser screen monitoring remains available if installation is not possible</li>
-                </ul>
-                <div className="flex flex-wrap gap-2">
-                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-Windows-Setup.exe" className="inline-flex items-center gap-2 rounded-lg bg-blue-300 px-3 py-2 text-sm font-semibold text-slate-950" target="_blank" rel="noreferrer">Download setup (Windows)</a>
-                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-macOS-arm64.dmg" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">Download setup (macOS Apple silicon)</a>
-                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-macOS-x64.dmg" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">Download setup (macOS Intel)</a>
-                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-Linux-x64.AppImage" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">Download setup (Linux AppImage)</a>
-                  <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/StudyEnginePCMonitor-Linux-x64.deb" className="inline-flex items-center gap-2 rounded-lg border border-blue-300/40 px-3 py-2 text-sm font-semibold text-blue-100" target="_blank" rel="noreferrer">Download setup (Linux DEB)</a>
-                </div>
-                <p className="text-[11px] text-[#A5A5A0]">After downloading, run the setup and open Study Engine PC Monitor. Sign in using the learner’s normal Study Engine login details. The installer is provided by the project’s latest published release; macOS packages are unsigned and may require approval in System Settings.</p>
-              </div>
+
               <div className="flex gap-3 rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4">
                 <AlertTriangle size={18} className="shrink-0 text-amber-300"/>
                 <p className="text-xs text-[#C9C2AE]">A browser cannot reliably identify every desktop app or prove AI use. Alerts are review signals, never automatic proof or an automatic zero.</p>
