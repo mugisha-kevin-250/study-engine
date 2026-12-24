@@ -9,7 +9,7 @@ import { ArrowLeft, BookOpen, CheckCircle2, CircleAlert, Plus, ShieldCheck, Spar
 
 type RubricRow = { criterion: string; points: number };
 type Exam = { _id: string; title: string; trade: string; level: string; software: string; status: string; rules?: string[]; rubric?: RubricRow[]; teacherDemo?: { filename: string }; aiMarkingGuide?: any; aiMarkingGuideStatus?: string; generatedByAI?: boolean; generatedFromTopic?: string; creationSource?: string };
-type Session = { _id: string; taskTitle: string; studentEmail?: string; status: string; startedAt: string; monitorSource?: "desktop" | "browser"; monitorPlatform?: "win32" | "darwin" | "linux" | null; events?: { type: string; at: string; detail?: string }[]; finalScore?: number; aiAssessment?: any };
+type Session = { _id: string; taskTitle: string; studentEmail?: string; status: string; startedAt: string; markedAt?: string | null; teacherFeedback?: string; monitorSource?: "desktop" | "browser"; monitorPlatform?: "win32" | "darwin" | "linux" | null; events?: { type: string; at: string; detail?: string }[]; finalScore?: number; aiAssessment?: any };
 type TradeOption = { id: string; name: string; description?: string };
 
 async function authHeaders(json = true) {
