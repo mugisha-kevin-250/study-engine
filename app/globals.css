@@ -1031,3 +1031,46 @@ html body .st-practical-result-card details :is([class*="text-violet"],[class*="
 }
 html body .st-practical-results-heading {color:#14213d !important}
 html body .st-practical-results-heading svg {color:#2457c5 !important}
+
+
+/* Student header: clear navigation row + utility/action row */
+.st-student-header {row-gap:12px!important}
+.st-student-header > nav {
+  display:flex;align-items:center;justify-content:flex-end;
+  flex-wrap:wrap;gap:7px!important;min-width:0;
+}
+.st-student-header > nav > a,
+.st-student-header > nav > button {white-space:nowrap}
+.st-student-header .st-header-utilities {
+  display:flex;align-items:center;justify-content:flex-start;
+  flex-wrap:wrap;gap:9px!important;
+  padding-top:10px;border-top:1px solid rgba(148,163,184,.2);
+}
+.st-student-header .st-header-action-green {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:38px;padding:9px 15px!important;
+  border:1px solid #16a34a!important;border-radius:999px!important;
+  background:linear-gradient(135deg,#16a34a 0%,#059669 100%)!important;
+  color:#fff!important;font-size:12px;font-weight:800;line-height:1;
+  box-shadow:0 5px 14px rgba(22,163,74,.2);
+  text-decoration:none!important;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease,filter .28s ease!important;
+}
+.st-student-header .st-header-action-green :is(span,svg) {color:#fff!important}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .st-student-header .st-header-action-green:hover {
+    transform:translateY(-2px);filter:brightness(1.06);
+    box-shadow:0 9px 20px rgba(22,163,74,.3);
+  }
+}
+.st-student-header .st-header-action-green:focus-visible {
+  outline:3px solid rgba(34,197,94,.35);outline-offset:3px;
+}
+@media(max-width:640px) {
+  .st-student-header > nav {justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;padding:2px 0 5px}
+  .st-student-header .st-header-utilities {justify-content:flex-start}
+  .st-student-header .st-header-action-green {min-height:36px;padding:8px 12px!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  .st-student-header .st-header-action-green {transition:none!important}
+}
