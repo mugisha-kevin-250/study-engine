@@ -1587,3 +1587,15 @@ html body .st-auth-info-panel::after {width:220px;height:220px;left:-125px;botto
  .st-auth-info-panel h2 {font-size:34px}
  .st-auth-info-points small {font-size:11px}
 }
+
+/* Keep the login panel and the single blue information panel exactly aligned in height. */
+@media(min-width:901px) {
+ html body .st-auth-login-page {min-height:unset!important;height:auto!important}
+ html body .st-auth-login-page > :not(.st-auth-story) {align-self:stretch!important}
+ html body .st-auth-login-page > :not(.st-auth-story) > div.max-w-md,
+ html body .st-auth-teacher-page .st-auth-form-shell {height:100%!important}
+}
+@media(max-width:900px) {
+ html body .st-auth-login-page > :not(.st-auth-story) > div.max-w-md,
+ html body .st-auth-teacher-page .st-auth-form-shell {height:auto!important}
+}
