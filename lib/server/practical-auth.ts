@@ -47,7 +47,7 @@ export async function findActiveTeacherRecord(db: any, uid: string, email: strin
   if (uid) alternatives.push({ uid });
   if (emailPattern) alternatives.push({ email: emailPattern });
   if (!alternatives.length) return null;
-  return db.collection("staff").findOne({ role: /^teacher$/i, status: /^\\s*(active|approved)\\s*$/i, $or: alternatives });
+  return db.collection("staff").findOne({ role: /^teacher$/i, status: /^\s*(active|approved)\s*$/i, $or: alternatives });
 }
 export async function findTeacherForRequest(db: any, user: PracticalUser, request: Request) {
   const session = readSignedCookie(request, "practical_teacher_session");
