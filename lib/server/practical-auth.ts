@@ -113,7 +113,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
       const teacherSession = readSignedCookie(request, "practical_teacher_session");
       if (teacherSession?.role === "teacher") {
         const staff = await findActiveTeacherRecord(await practicalDb(), teacherSession.uid, String(teacherSession.email || ""));
-        if (staff) return { uid: staff.uid, email: staff.email || teacherSession.email || "", role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
+        if (staff) return { uid: staff.uid, email: staff.email || teacherSession.email || "", role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [], courseIds: staff.courseIds || [] } } as unknown as PracticalUser;
       }
       const session = readSignedCookie(request, "practical_student_session");
       if (session?.role === "student") return { uid: session.uid, email: session.email || "", role: "student" } as unknown as PracticalUser;
