@@ -120,7 +120,7 @@ export default function AdminLoginPage() {
         <p className="mt-6 border-t border-[#2E2E34] pt-4 text-center text-xs text-[#A1A1AA]">
           Need Student Portal access? <Link href="/auth/login" prefetch={false} className="font-bold text-white hover:underline">Student Login</Link>
         </p>
-        <p className="mt-3 text-center text-[11px] text-[#71717A]">Protected by Firebase email/password authentication.</p>
+        <p className="mt-3 text-center text-[11px] text-[#71717A]">Protected by MongoDB Atlas administrator authentication.</p>
       </section>
     </main>
   );
