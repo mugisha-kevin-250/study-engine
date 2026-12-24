@@ -208,7 +208,7 @@ export default function PracticalWorkspacePage() {
 
   const grade = async (session: Session) => {
     setBusy(true);
-    try { const result = await send({ action: "grade", sessionId: session._id }); setGuide(result.assessment); setMessage("Gemini produced a provisional assessment. A teacher must review and approve the final mark."); await refresh(); }
+    try { const result = await send({ action: "grade", sessionId: session._id }); setGuide(result.assessment || null); setMessage(result.gradingStatus === "in-progress" ? "Gemini marking has started in the background. This submission will update automatically when the assessment is ready." : "Gemini marking request completed. Review the provisional result before approving."); await refresh(); }
     catch (e) { setMessage(e instanceof Error ? e.message : "AI marking failed"); }
     finally { setBusy(false); }
   };
