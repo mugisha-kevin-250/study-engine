@@ -1526,3 +1526,64 @@ html body .st-auth-teacher-page .st-auth-story-grid {grid-template-columns:repea
   box-shadow:0 5px 16px rgba(36,87,197,.25)!important;
 }
 .st-student-header > nav > button.st-nav-active svg {color:#fff!important}
+
+
+/* Selected student dashboard tiles: strong blue surface with always-visible icons and text. */
+html body .st-home-feature-tile:is(.is-selected,:hover,:focus-visible) {
+  background:linear-gradient(135deg,#1746a2 0%,#245fc9 58%,#3478e8 100%)!important;
+  border-color:#1746a2!important;color:#fff!important;
+  box-shadow:0 16px 38px rgba(30,83,184,.25),inset 0 0 0 1px rgba(255,255,255,.12)!important;
+}
+html body .st-home-feature-tile:is(.is-selected,:hover,:focus-visible) :is(h4,p,span,svg) {
+  color:#fff!important;
+}
+html body .st-home-feature-tile:is(.is-selected,:hover,:focus-visible) .st-home-tile-icon {
+  background:#fff!important;color:#1746a2!important;border:1px solid rgba(255,255,255,.8)!important;
+}
+html body .st-home-feature-tile:is(.is-selected,:hover,:focus-visible) .st-home-tile-icon svg {
+  color:#1746a2!important;stroke:#1746a2!important;opacity:1!important;visibility:visible!important;
+}
+html body .st-home-feature-tile:is(.is-selected,:hover,:focus-visible)::after {background:rgba(255,255,255,.12)!important}
+
+/* Login pages use one blue information panel matched to the form height. */
+html body .st-auth-login-page {align-items:stretch!important;min-height:100vh!important}
+html body .st-auth-login-page > .st-auth-story {
+  align-self:stretch!important;display:flex!important;align-items:stretch!important;
+  flex:1 1 58%!important;max-width:760px!important;min-width:0!important;
+}
+html body .st-auth-login-page .st-auth-story-heading {display:none!important}
+html body .st-auth-info-panel {
+  width:100%;min-height:100%;height:100%;display:flex;flex-direction:column;justify-content:center;
+  gap:clamp(14px,2vh,22px);padding:clamp(26px,4vw,54px);
+  overflow:hidden;position:relative;border:1px solid rgba(255,255,255,.24);border-radius:30px;
+  color:#fff;background:linear-gradient(145deg,#123b91 0%,#2057c4 52%,#3984ed 100%);
+  box-shadow:0 26px 70px rgba(20,65,150,.25);
+}
+html body .st-auth-info-panel::before,html body .st-auth-info-panel::after {
+  content:"";position:absolute;border:1px solid rgba(255,255,255,.13);border-radius:50%;pointer-events:none;
+}
+html body .st-auth-info-panel::before {width:300px;height:300px;right:-125px;top:-145px}
+html body .st-auth-info-panel::after {width:220px;height:220px;left:-125px;bottom:-125px}
+.st-auth-info-emoji {font-size:clamp(32px,4vw,48px);letter-spacing:.12em;line-height:1.2}
+.st-auth-info-kicker {font-size:10px;font-weight:900;letter-spacing:.19em;color:#dbeafe}
+.st-auth-info-panel h2 {margin:0;color:#fff;font-size:clamp(32px,4.2vw,54px);font-weight:850;line-height:1.08;letter-spacing:-.045em}
+.st-auth-info-panel h2 strong {color:#bfdbfe;font-weight:900}
+.st-auth-info-panel > p {max-width:600px;margin:0;color:#eaf2ff;font-size:clamp(13px,1.2vw,16px);line-height:1.8}
+.st-auth-info-points {display:grid;gap:clamp(12px,1.8vh,18px);margin-top:4px}
+.st-auth-info-points > div {display:flex;align-items:flex-start;gap:14px}
+.st-auth-info-points > div > span {display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid rgba(255,255,255,.28);border-radius:14px;background:rgba(255,255,255,.14);font-size:21px}
+.st-auth-info-points p {display:grid;gap:3px;margin:0}
+.st-auth-info-points b {color:#fff;font-size:14px;font-weight:850}
+.st-auth-info-points small {color:#dbeafe;font-size:12px;line-height:1.55}
+.st-auth-info-footer {padding-top:12px;border-top:1px solid rgba(255,255,255,.2);color:#dbeafe;font-size:10px;font-weight:900;letter-spacing:.2em}
+@media(max-width:900px) {
+ html body .st-auth-login-page {align-items:center!important;flex-direction:column!important}
+ html body .st-auth-login-page > .st-auth-story {width:100%!important;max-width:600px!important;flex:none!important}
+ html body .st-auth-info-panel {min-height:unset;height:auto;padding:28px;border-radius:24px}
+ html body .st-auth-login-page > :not(.st-auth-story) {flex:0 1 auto!important}
+}
+@media(max-width:520px) {
+ html body .st-auth-info-panel {padding:24px 20px;gap:14px}
+ .st-auth-info-panel h2 {font-size:34px}
+ .st-auth-info-points small {font-size:11px}
+}
