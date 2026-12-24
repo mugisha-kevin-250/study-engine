@@ -49,6 +49,19 @@ export async function findActiveTeacherRecord(db: any, uid: string, email: strin
   if (!alternatives.length) return null;
   return db.collection("staff").findOne({ role: /^teacher$/i, status: /^\s*(active|approved)\s*$/i, $or: alternatives });
 }
+export async function findTeacherAccount(db: any, uid: string, email: string) {
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  const escapedEmail = normalizedEmail.replace(/[.*+?^\${}()|[\]\\]/g, "\\export async function findTeacherForRequest(db: any, user: PracticalUser, request: Request) {");
+  const identity: any[] = [];
+  if (uid) identity.push({ uid: String(uid) });
+  if (normalizedEmail) identity.push({ email: new RegExp("^" + escapedEmail + "$", "i") });
+  if (!identity.length) return null;
+  return db.collection("users").findOne({
+    $or: identity,
+    role: /^(teacher|instructor)$/i,
+    status: { $nin: ["deleted", "rejected", "suspended", "pending_approval"] }
+  }, { projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, role: 1, status: 1 } });
+}
 export async function findTeacherForRequest(db: any, user: PracticalUser, request: Request) {
   const session = readSignedCookie(request, "practical_teacher_session");
   const sessionUid = String(session?.uid || "");
@@ -105,14 +118,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
         }
       } as unknown as PracticalUser;
     }
-    const account = await db.collection("users").findOne({
-      $or: [
-        ...(sessionUid ? [{ uid: sessionUid }] : []),
-        ...(sessionEmail ? [{ email: new RegExp("^" + sessionEmail.toLowerCase().replaceAll(".", "\\.") + "$", "i") }] : [])
-      ],
-      role: /^teacher$/i,
-      status: { $nin: ["deleted", "rejected", "suspended", "pending_approval"] }
-    }, { projection: { _id: 0, uid: 1, email: 1, role: 1, status: 1 } });
+    const account = await findTeacherAccount(db, sessionUid, sessionEmail);
     if (account) {
       return {
         uid: String(account.uid || sessionUid),
@@ -145,6 +151,8 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
             }
           }
           if (staff) return { ...decoded, uid: String(staff.uid || decoded.uid), email: String(staff.email || decoded.email || ""), role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [], courseIds: staff.courseIds || [] } } as unknown as PracticalUser;
+          const teacherAccount = await findTeacherAccount(db, decoded.uid, String(decoded.email || ""));
+          if (teacherAccount) return { ...decoded, uid: String(teacherAccount.uid || decoded.uid), email: String(teacherAccount.email || decoded.email || ""), role: "teacher", staffAssignments: { classes: [], tradeIds: [], levels: [], courseIds: [] } } as unknown as PracticalUser;
         } catch (staffLookupError) {
           console.warn("[auth] staff assignment lookup unavailable", staffLookupError);
         }
