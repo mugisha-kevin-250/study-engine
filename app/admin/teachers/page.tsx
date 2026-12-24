@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { auth } from "@/lib/firebase";
 import Link from "next/link";
 
 type Teacher = { uid:string; email:string; fullName:string; classes:string[]; classNames?:string[]; levels:string[]; courseIds?:string[]; status:string };
