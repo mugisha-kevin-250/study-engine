@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { generateWithPracticalGemini } from "@/lib/server/practical-gemini";
 import { extractPracticalEvidence, extractPracticalScreenshots, selectPracticalScreenshotUploads } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
-import { isTeacher, isPrimaryAdmin, requirePracticalUser, studentCookie, teacherCookie, canAccessTeacherAssignment, adminDb } from "@/lib/server/practical-auth";
+import { isTeacher, isPrimaryAdmin, requirePracticalUser, studentCookie, teacherCookie, canAccessTeacherAssignment } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -231,9 +231,9 @@ export async function POST(request:Request){
     const durationMinutes=Math.max(1,Math.min(480,Math.round(Number(body.durationMinutes)||60)));
     const courseId=String(body.courseId||"").trim();
     if(!courseId)throw new Error("Select an assigned course for this practical assessment.");
-    const courseDoc=await adminDb().collection("syllabi").doc(courseId).get();
-    if(!courseDoc.exists||courseDoc.data()?.status!=="published")throw new Error("The selected course is not published.");
-    const courseData=courseDoc.data()||{};
+    const courseDoc=await db.collection("syllabi").findOne({$or:[{id:courseId},...(ObjectId.isValid(courseId)?[{_id:new ObjectId(courseId)}]:[])]});
+    if(!courseDoc||courseDoc.status!=="published")throw new Error("The selected course is not published.");
+    const courseData=courseDoc;
     if(String(courseData.level||"")!==String(body.level||"Level 4"))throw new Error("The selected course does not match this study level.");
     const assignedCourses=(user as any).staffAssignments?.courseIds||[];
     if(!isPrimaryAdmin(user)&&!assignedCourses.includes(courseId))throw new Error("This course is not assigned to your teacher account.");
@@ -261,9 +261,9 @@ export async function POST(request:Request){
     if(!existing)throw new Error("Practical examination not found.");
     const courseId=String(body.courseId||existing.syllabusId||"").trim();
     if(!courseId)throw new Error("Select an assigned course for this practical assessment.");
-    const courseDoc=await adminDb().collection("syllabi").doc(courseId).get();
-    if(!courseDoc.exists||courseDoc.data()?.status!=="published")throw new Error("The selected course is not published.");
-    const courseData=courseDoc.data()||{};
+    const courseDoc=await db.collection("syllabi").findOne({$or:[{id:courseId},...(ObjectId.isValid(courseId)?[{_id:new ObjectId(courseId)}]:[])]});
+    if(!courseDoc||courseDoc.status!=="published")throw new Error("The selected course is not published.");
+    const courseData=courseDoc;
     if(String(courseData.level||"")!==String(body.level||existing.level||"Level 4"))throw new Error("The selected course does not match this study level.");
     const assignedCourses=(user as any).staffAssignments?.courseIds||[];
     if(!isPrimaryAdmin(user)&&!assignedCourses.includes(courseId))throw new Error("This course is not assigned to your teacher account.");
