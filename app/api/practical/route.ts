@@ -130,9 +130,6 @@ export async function GET(request:Request){
    const studentIdentity:any[]=[{studentUid:user.uid}];
    // Match legacy sessions by normalized email as well as the verified UID.
    if(emails.length) studentIdentity.push({$expr:{$in:[{$toLower:{$trim:{input:{$ifNull:["$studentEmail",""]}}}},[...new Set(emails)]]}});
-   const sessions=await db.collection("practical_sessions").find({$or:studentIdentity}).sort({startedAt:-1}).limit(100).toArray();");
-    studentIdentity.push({studentEmail:{$regex:"^\\\\s*"+escaped+"\\\\s*$",$options:"i"}});
-   }
    const sessions=await db.collection("practical_sessions").find({$or:studentIdentity}).sort({startedAt:-1}).limit(100).toArray();
    const taskIds=sessions.map((session:any)=>session.taskId).filter((id:any)=>id);
    const tasks=taskIds.length?await db.collection("practical_tasks").find({_id:{$in:taskIds}},{projection:{_id:1,destination:1}}).toArray():[];
