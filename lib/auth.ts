@@ -313,23 +313,20 @@ export async function loginAdmin(
   email: string,
   password: string
 ): Promise<{ success: boolean; admin?: UserProfile; message?: string }> {
-  const cleanEmail = email.trim().toLowerCase();
-  if (cleanEmail !== "mugishaaimekevin@gmail.com") {
-    return { success: false, message: "This email is not authorized for the administrator portal." };
-  }
-  if (!auth) return { success: false, message: "Authentication service unavailable. Check Firebase Authentication configuration." };
-  if (!password) return { success: false, message: "Enter your password." };
-
   try {
-    let authTimeout: ReturnType<typeof setTimeout> | undefined;
-    const credential = await Promise.race([
-      signInWithEmailAndPassword(auth, cleanEmail, password),
-      new Promise<never>((_, reject) => { authTimeout = setTimeout(() => reject(new Error("AUTH_TIMEOUT")), 20000); }),
-    ]).finally(() => { if (authTimeout) clearTimeout(authTimeout); });
+    const response = await fetch("/api/admin/auth", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "login", email: email.trim().toLowerCase(), password }),
+      cache: "no-store",
+    });
+    const result = await response.json();
+    if (!response.ok) return { success: false, message: result.error || "Unable to sign in." };
     const adminProfile: UserProfile = {
-      uid: credential.user.uid,
-      fullName: credential.user.displayName || "Mugisha Aime Kevin",
-      email: cleanEmail,
+      uid: result.admin.uid,
+      fullName: result.admin.fullName || "Mugisha Aime Kevin",
+      email: result.admin.email,
       username: "mugishaimekevin",
       tradeId: "all",
       level: "Level 5",
@@ -341,45 +338,26 @@ export async function loginAdmin(
     };
     saveAdminSession(adminProfile);
     saveStoredSession(null);
-    try {
-      void logActivity({
-        userId: adminProfile.uid,
-        userName: adminProfile.fullName,
-        userEmail: adminProfile.email,
-        userLevel: adminProfile.level,
-        action: "ADMIN_LOGIN",
-        details: "Administrator signed in with Firebase email/password authentication.",
-      });
-    } catch (activityError) {
-      console.warn("Admin login activity could not be recorded:", activityError);
-    }
     return { success: true, admin: adminProfile };
-  } catch (error: any) {
-    console.warn("Firebase admin sign-in failed:", error?.code || error?.message);
-    const messages: Record<string, string> = {
-      "auth/invalid-credential": "Incorrect email or password.",
-      "auth/wrong-password": "Incorrect email or password.",
-      "auth/user-not-found": "Administrator account was not found. Create it in Firebase Authentication first.",
-      "auth/too-many-requests": "Too many attempts. Wait a while and try again.",
-      "auth/network-request-failed": "Network error. Check your internet connection.",
-      "auth/invalid-api-key": "Firebase Authentication configuration is invalid.",
-      "AUTH_TIMEOUT": "Administrator sign-in timed out. Check your connection and try again.",
-    };
-    return { success: false, message: messages[error?.code] || messages[error?.message] || "Unable to sign in. Check your email, password and Firebase Authentication settings." };
+  } catch (error) {
+    console.error("[AUTH] Atlas administrator sign-in failed:", error);
+    return { success: false, message: "Unable to reach MongoDB Atlas. Check your connection and try again." };
   }
 }
-
 export async function logoutAdmin() {
-  // Remove the browser session first so a slow Firebase request can never
-  // leave the user appearing authenticated on this device.
   saveAdminSession(null);
-  if (auth) {
-    void signOut(auth).catch((error) => {
-      console.warn("Firebase admin sign-out cleanup failed:", error);
+  try {
+    await fetch("/api/admin/auth", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "logout" }),
+      cache: "no-store",
     });
+  } catch (error) {
+    console.warn("[AUTH] Atlas administrator logout cleanup failed:", error);
   }
 }
-
 export async function logoutStudent(user?: UserProfile | null, isAutoTimeout: boolean = false) {
   const current = user || getStoredSession();
 
