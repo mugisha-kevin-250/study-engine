@@ -130,7 +130,7 @@ export async function GET(request:Request){
    const tasks=taskIds.length?await db.collection("practical_tasks").find({_id:{$in:taskIds}},{projection:{_id:1,destination:1}}).toArray():[];
    const destinationByTask=new Map(tasks.map((task:any)=>[String(task._id),task.destination==="assessment"?"assessment":"examquiz"]));
    return NextResponse.json({sessions:sessions.map((session:any)=>({
-    _id:String(session._id),taskTitle:session.taskTitle,trade:session.trade,status:session.status,startedAt:session.startedAt,
+    _id:String(session._id),taskId:String(session.taskId||""),taskTitle:session.taskTitle,trade:session.trade,status:session.status,startedAt:session.startedAt,submittedAt:session.submittedAt||null,markedAt:session.markedAt||null,
     destination:destinationByTask.get(String(session.taskId))||"examquiz",
     aiAssessment:session.aiAssessment||null,finalScore:session.finalScore,teacherFeedback:session.teacherFeedback||"",
     gradingError:session.gradingError||null
@@ -283,6 +283,8 @@ export async function POST(request:Request){
     if(body.rulesAcknowledged!==true)throw new Error("Read and accept the examination rules before starting.");
     const taskId=String(body.taskId||"");if(!ObjectId.isValid(taskId))throw new Error("Invalid task");
     const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(taskId),status:"published"});if(!task)throw new Error("Task not available");
+    const previousAttempt=await db.collection("practical_sessions").findOne({taskId:task._id,studentUid:user.uid},{projection:{_id:1,status:1}});
+    if(previousAttempt)throw new Error(previousAttempt.status==="marked"?"You have already completed this practical and your mark has been approved. View it in My practical results.":"You have already started or submitted this practical. Check My practical results or contact your teacher if marking is still processing.");
     if(task.dueAt && new Date(task.dueAt).getTime()<Date.now())throw new Error("This practical task deadline has passed.");
     const startedAt=new Date(),durationMinutes=Math.max(1,Math.min(480,Number(task.durationMinutes)||60)),deadlineAt=new Date(startedAt.getTime()+durationMinutes*60000);
     const result=await db.collection("practical_sessions").insertOne({taskId:task._id,taskTitle:task.title,studentUid:user.uid,studentEmail:user.email||"",trade:task.trade,status:"recording",monitorSource:body.monitorSource==="desktop"?"desktop":"browser",monitorPlatform:["win32","darwin","linux"].includes(String(body.monitorPlatform))?String(body.monitorPlatform):null,startedAt,deadlineAt,durationMinutes,rulesAcknowledgedAt:new Date(),rulesSnapshot:task.rules||[],events:[],uploads:[],createdAt:new Date()});
