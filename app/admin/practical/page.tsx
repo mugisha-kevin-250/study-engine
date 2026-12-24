@@ -11,6 +11,7 @@ type RubricRow = { criterion: string; points: number };
 type Exam = { _id: string; title: string; trade: string; level: string; software: string; status: string; rules?: string[]; rubric?: RubricRow[]; teacherDemo?: { filename: string }; aiMarkingGuide?: any; aiMarkingGuideStatus?: string; generatedByAI?: boolean; generatedFromTopic?: string; creationSource?: string };
 type Session = { _id: string; taskTitle: string; studentEmail?: string; status: string; startedAt: string; markedAt?: string | null; teacherFeedback?: string; monitorSource?: "desktop" | "browser"; monitorPlatform?: "win32" | "darwin" | "linux" | null; events?: { type: string; at: string; detail?: string }[]; finalScore?: number; aiAssessment?: any };
 type TradeOption = { id: string; name: string; description?: string };
+type CourseOption = { id:string; courseCode:string; title:string; tradeId:string; level:string };
 
 function AiMarkingFeedback({ assessment, sessionId }: { assessment: any; sessionId: string }) {
   if (!assessment) return null;
@@ -98,6 +99,8 @@ export default function PracticalWorkspacePage() {
   const [addingTrade, setAddingTrade] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [level, setLevel] = useState("Level 4");
+  const [courseId, setCourseId] = useState("");
+  const [courseOptions, setCourseOptions] = useState<CourseOption[]>([]);
   const [software, setSoftware] = useState("Sage 50");
   const [destination, setDestination] = useState<"examquiz" | "assessment">("examquiz");
   const [instructions, setInstructions] = useState("");
@@ -121,6 +124,8 @@ export default function PracticalWorkspacePage() {
     const status = await statusRes.json();
     if (!statusRes.ok) throw new Error(status.error || "Teacher access is required.");
     setGemini(status.gemini); setStorage(status.storage);
+    const staffRes = await fetch("/api/staff", { headers, credentials: "include", cache: "no-store" });
+    if (staffRes.ok) { const staffData = await staffRes.json(); const assignedCourses: CourseOption[] = staffData.teacher?.courseOptions || []; setCourseOptions(assignedCourses); setCourseId(current => assignedCourses.some(course => course.id === current) ? current : (assignedCourses[0]?.id || "")); }
     const [tasksRes, sessionsRes] = await Promise.all([
       fetch("/api/practical?view=teacher-tasks", { headers }),
       fetch("/api/practical?view=sessions", { headers }),
@@ -137,7 +142,7 @@ export default function PracticalWorkspacePage() {
   }, [refresh]);
 
   const resetForm = () => {
-    setTitle(""); setTrade("Accounting"); setLevel("Level 4"); setSoftware("Sage 50"); setDestination("examquiz");
+    setTitle(""); setTrade("Accounting"); setLevel("Level 4"); setCourseId(courseOptions[0]?.id || ""); setSoftware("Sage 50"); setDestination("examquiz");
     setInstructions(""); setMarkingInstructions(""); setEditingId(null); setGuide(null);
     setRulesText("Do not use unauthorized help or communication.\nKeep the examination screen visible and screen sharing active.\nSave your work and submit all required files before the deadline.");
     setDeliverables("Final Sage company file\nTrial balance export\nProfit and loss report");
@@ -161,7 +166,7 @@ export default function PracticalWorkspacePage() {
 
   const editExam = (exam: Exam) => {
     setEditingId(exam._id); setTitle(exam.title); setTrade(exam.trade || "Accounting");
-    setLevel(exam.level || "Level 4"); setSoftware(exam.software || "Any"); setDestination((exam as any).destination === "assessment" ? "assessment" : "examquiz");
+    setLevel(exam.level || "Level 4"); setCourseId((exam as any).syllabusId || ""); setSoftware(exam.software || "Any"); setDestination((exam as any).destination === "assessment" ? "assessment" : "examquiz");
     setInstructions((exam as any).instructions || "");
     setMarkingInstructions((exam as any).markingInstructions || (exam as any).instructions || "");
     setRulesText((exam.rules || []).join("\n"));
@@ -180,7 +185,7 @@ export default function PracticalWorkspacePage() {
       }).filter(row => row.criterion && Number.isFinite(row.points) && row.points > 0);
       if (!rubric.length) throw new Error("Add at least one valid marking criterion.");
       const payload = {
-        title, trade, level, software, destination, instructions, markingInstructions: markingInstructions.trim() || instructions,
+        title, trade, level, courseId, software, destination, instructions, markingInstructions: markingInstructions.trim() || instructions,
         rules: rulesText.split("\n").map(x => x.trim()).filter(Boolean),
         requiredDeliverables: deliverables.split("\n").map(x => x.trim()).filter(Boolean),
         rubric, publish: false,
@@ -271,6 +276,7 @@ export default function PracticalWorkspacePage() {
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm">Examination title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Prepare monthly accounts in Sage" className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/></label>
           <div className="space-y-2"><label className="text-sm">Trade<select value={trade} onChange={e=>setTrade(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"><option value="">Select a trade</option>{Array.from(new Set([...trades.map(t=>t.name),trade].filter(Boolean))).map(name=><option key={name} value={name}>{name}</option>)}</select></label><div className="flex gap-2"><input value={newTradeName} onChange={e=>setNewTradeName(e.target.value)} placeholder="Add a new trade" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 p-2 text-sm"/><button type="button" disabled={addingTrade||!newTradeName.trim()} onClick={addTrade} className="inline-flex items-center gap-1 rounded-lg border border-cyan-300/30 px-3 py-2 text-xs font-semibold text-cyan-100 disabled:opacity-40"><Briefcase size={14}/>{addingTrade?"Adding…":"Add trade"}</button></div></div>
+          <label className="text-sm">Assigned course<select value={courseId} onChange={e=>setCourseId(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"><option value="">Select assigned course</option>{courseOptions.filter(course=>course.tradeId===trade||trades.find(t=>t.name===trade)?.id===course.tradeId).filter(course=>course.level===level).map(course=><option key={course.id} value={course.id}>{course.title} · {course.courseCode}</option>)}</select></label>
           <label className="text-sm">TVET level<select value={level} onChange={e=>setLevel(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3">{["Level 1","Level 2","Level 3","Level 4","Level 5"].map(x=><option key={x}>{x}</option>)}</select></label>
           <label className="text-sm">Software / equipment<input value={software} onChange={e=>setSoftware(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"/></label>
           <label className="text-sm">Student portal destination<select value={destination} onChange={e=>setDestination(e.target.value as "examquiz" | "assessment")} className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 p-3"><option value="examquiz">Exams &amp; Quizzes</option><option value="assessment">Assignments / Assessments</option></select><span className="mt-1 block text-xs text-slate-400">Published practical tasks appear in the selected student portal section.</span></label>
