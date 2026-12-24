@@ -13,7 +13,7 @@ export default function TeacherQuestionsPage(){
  const [name,setName]=useState("Teacher"),[classes,setClasses]=useState<string[]>([]),[levels,setLevels]=useState<string[]>([]),[options,setOptions]=useState<TradeOption[]>([]);
  const [className,setClassName]=useState(""),[level,setLevel]=useState(""),[deadline,setDeadline]=useState(""),[rules,setRules]=useState("Submit your own work.\nFollow the instructions carefully.\nSubmit before the deadline.");
  const [chatId,setChatId]=useState(newId()),[messages,setMessages]=useState<Message[]>([]),[chats,setChats]=useState<Chat[]>([]),[assessments,setAssessments]=useState<Draft[]>([]);
- const [input,setInput]=useState(""),[busy,setBusy]=useState(false),[thinking,setThinking]=useState(false),[error,setError]=useState(""),[draft,setDraft]=useState<Draft|null>(null),[draftIds,setDraftIds]=useState<string[]>([]),[sidebarOpen,setSidebarOpen]=useState(true),[files,setFiles]=useState<File[]>([]);
+ const [input,setInput]=useState(""),[busy,setBusy]=useState(false),[thinking,setThinking]=useState(false),[error,setError]=useState(""),[draft,setDraft]=useState<Draft|null>(null),[draftIds,setDraftIds]=useState<string[]>([]),[sidebarOpen,setSidebarOpen]=useState(false),[files,setFiles]=useState<File[]>([]);
  const displayClass=(id:string)=>options.find(o=>o.id===id)?.name||id;
  const welcome=useMemo(()=> "Hi "+name.split(" ")[0]+", what's on your mind today? I can help you plan lessons, explain topics, prepare assessments and review your questions. Just tell me what you need.",[name]);
  async function load(){
