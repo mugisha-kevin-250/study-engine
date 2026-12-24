@@ -38,6 +38,29 @@ export async function POST(request: Request) {
     const admins = db.collection("admin_accounts");
     let account = await admins.findOne({ email: ADMIN_EMAIL, status: "active" });
     if (!account) {
+      // Migrate an existing Atlas user record, if this administrator already
+      // has a SkillTrack password hash in the users collection.
+      const legacy = await db.collection("users").findOne(
+        { email: ADMIN_EMAIL },
+        { projection: { _id: 0, uid: 1, email: 1, fullName: 1, role: 1, status: 1, passwordHash: 1 } }
+      );
+      if (legacy && verifyPassword(password, String(legacy.passwordHash || "")) &&
+          !["deleted", "rejected", "suspended"].includes(String(legacy.status || "").toLowerCase())) {
+        const migrated = {
+          uid: String(legacy.uid || "admin-" + randomBytes(16).toString("hex")),
+          email: ADMIN_EMAIL,
+          fullName: legacy.fullName || "Mugisha Aime Kevin",
+          role: "admin",
+          status: "active",
+          passwordHash: String(legacy.passwordHash),
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+        await admins.updateOne({ email: ADMIN_EMAIL }, { $setOnInsert: migrated }, { upsert: true });
+        account = await admins.findOne({ email: ADMIN_EMAIL, status: "active" });
+      }
+    }
+    if (!account) {
       const bootstrapPassword = String(process.env.ADMIN_BOOTSTRAP_PASSWORD || "");
       if (!bootstrapPassword) return NextResponse.json({
         error: "Atlas administrator setup is required. Add ADMIN_BOOTSTRAP_PASSWORD in Render Environment, deploy, then sign in once with that password. It will be stored as a secure password hash in MongoDB Atlas."
