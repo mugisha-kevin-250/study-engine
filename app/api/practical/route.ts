@@ -8,6 +8,20 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+let lastEvidenceCleanupAt = 0;
+async function purgeExpiredPracticalEvidence(db: any) {
+ if (Date.now() - lastEvidenceCleanupAt < 15 * 60 * 1000) return;
+ lastEvidenceCleanupAt = Date.now();
+ const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+ const expired = await db.collection("practical_sessions").find({ uploads: { $exists: true, $ne: [] }, $or: [{ submittedAt: { $lte: cutoff } }, { submittedAt: { $exists: false }, startedAt: { $lte: cutoff } }] }).limit(200).toArray();
+ if (!expired.length) return;
+ const bucket = await recordingsBucket();
+ for (const session of expired) {
+  for (const upload of session.uploads || []) { try { if (upload.fileId) await bucket.delete(upload.fileId); } catch { /* already removed */ } }
+  await db.collection("practical_sessions").updateOne({ _id: session._id }, { $unset: { uploads: "" }, $set: { evidencePurgedAt: new Date() } });
+ }
+}
+
 async function gradePracticalSession(db: any, session: any, assessorUid: string, autoApprove = false) {
  const task=await db.collection("practical_tasks").findOne({_id:session.taskId});
  if(!task) throw new Error("Task not found for this practical session");
@@ -84,6 +98,7 @@ export async function GET(request:Request){
  try{
   const view=new URL(request.url).searchParams.get("view");
   const db=await practicalDb();
+  await purgeExpiredPracticalEvidence(db);
   // The published assessment catalogue is course material. Keep it readable
   // if the short-lived student practical cookie has expired; all session
   // creation, uploads, results and teacher views remain authenticated.
@@ -120,17 +135,6 @@ export async function GET(request:Request){
   }
   if(new URL(request.url).searchParams.get("view")==="sessions"){
    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
-   // Evidence is retained for 24 hours after submission/start, then removed from GridFS.
-   // Assessment scores, feedback and session records remain available to teachers and students.
-   const evidenceCutoff=new Date(Date.now()-24*60*60*1000);
-   const expiredEvidence=await db.collection("practical_sessions").find({uploads:{$exists:true,$ne:[]},$or:[{submittedAt:{$lte:evidenceCutoff}},{submittedAt:{$exists:false},startedAt:{$lte:evidenceCutoff}}]}).limit(200).toArray();
-   if(expiredEvidence.length){
-    const bucket=await recordingsBucket();
-    for(const oldSession of expiredEvidence){
-     for(const upload of oldSession.uploads||[]){try{if(upload.fileId)await bucket.delete(upload.fileId);}catch{/* file may already have expired */}}
-     await db.collection("practical_sessions").updateOne({_id:oldSession._id},{$unset:{uploads:""},$set:{evidencePurgedAt:new Date()}});
-    }
-   }
    const taskFilter=await teacherTaskFilter(db,user);
    const assignedTasks=await db.collection("practical_tasks").find(taskFilter,{projection:{_id:1}}).toArray();
    const filter: any={taskId:{$in:assignedTasks.map((task:any)=>task._id)}};
