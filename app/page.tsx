@@ -429,7 +429,7 @@ export default function CatalogPage() {
                         onClick={() => setStudentPortalTab(tab.id as any)}
                         className={`inline-flex items-center space-x-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                           active
-                            ? "bg-[#EAEAE6] text-[#141416] shadow-sm"
+                            ? "st-nav-active bg-[#EAEAE6] text-[#141416] shadow-sm"
                             : "text-[#A1A1AA] hover:text-white hover:bg-[#27272B]"
                         }`}
                       >
