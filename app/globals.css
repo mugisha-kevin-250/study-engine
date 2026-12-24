@@ -1074,3 +1074,20 @@ html body .st-practical-results-heading svg {color:#2457c5 !important}
 @media(prefers-reduced-motion:reduce) {
   .st-student-header .st-header-action-green {transition:none!important}
 }
+
+
+/* Keep the three green header actions together on their own lower row. */
+.st-header-green-actions {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  gap:9px;
+  margin-left:auto;
+  min-width:0;
+}
+.st-student-header > nav { align-items:center; }
+@media(max-width:640px) {
+  .st-header-green-actions { width:100%; margin-left:0; }
+  .st-header-green-actions > a { flex:0 0 auto; }
+}
