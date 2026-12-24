@@ -1,8 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { DecodedIdToken } from "firebase-admin/auth";
 import { practicalDb } from "@/lib/server/practical-db";
 
-export type PracticalUser = Partial<DecodedIdToken> & {
+export type PracticalUser = {
   uid: string;
   email?: string;
   role?: string;
@@ -58,7 +57,7 @@ export async function findActiveTeacherRecord(db: any, uid: string, email: strin
   if (uid) alternatives.push({ uid });
   if (normalizedEmail) alternatives.push({ email: new RegExp("^" + normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$", "i") });
   if (!alternatives.length) return null;
-  return db.collection("staff").findOne({ role: /^teacher$/i, status: /^\\s*(active|approved)\\s*$/i, $or: alternatives });
+  return db.collection("staff").findOne({ role: /^teacher$/i, status: /^\s*(active|approved)\s*$/i, $or: alternatives });
 }
 export async function findTeacherAccount(db: any, uid: string, email: string) {
   const alternatives: any[] = [];
