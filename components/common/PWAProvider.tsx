@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { WifiOff, RefreshCw, Download, X } from "lucide-react";
+import { WifiOff, RefreshCw, X } from "lucide-react";
 import { subscribeToGlobalClientRefresh } from "@/lib/auth";
 import { getPendingOfflineProgress, onSyncStatusChange, syncPendingOfflineChanges } from "@/lib/sync";
 
@@ -92,14 +92,6 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
           <button type="button" aria-label="Dismiss offline notice" onClick={() => setOfflineDismissed(true)} className="rounded-lg p-1 hover:bg-white/10"><X className="h-4 w-4" /></button>
         </div>
       )}
-      <a
-        href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe"
-        download
-        className="fixed bottom-4 right-4 z-[80] inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-[#141416] shadow-xl hover:bg-white/90"
-        aria-label="Download SkillTrack Rwanda desktop installer"
-      >
-        <Download className="h-4 w-4" /> Download Installer
-      </a>
       {updateWorker && (
         <div role="status" className="fixed bottom-4 right-4 z-[100] flex max-w-sm items-center gap-3 rounded-xl border border-white/15 bg-[#1C1C1F] p-3 text-sm text-white shadow-2xl">
           <RefreshCw className="h-5 w-5 shrink-0 text-emerald-300" />
