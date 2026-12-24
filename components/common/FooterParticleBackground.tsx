@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-export default function FooterParticleBackground() {
+export default function FooterParticleBackground({ variant = "footer" }: { variant?: "footer" | "global" }) {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export default function FooterParticleBackground() {
           const material = new THREE.MeshBasicMaterial({
             color: palette[i % palette.length],
             transparent: true,
-            opacity: 0.34 + Math.random() * 0.24,
+            opacity: variant === "global" ? 0.28 + Math.random() * 0.22 : 0.32 + Math.random() * 0.2,
             depthWrite: false,
           });
           const mesh = new THREE.Mesh(sphere, material);
@@ -67,7 +67,7 @@ export default function FooterParticleBackground() {
             x: (Math.random() - 0.5) * 24,
             y: (Math.random() - 0.5) * 12,
             z: -Math.random() * 12,
-            speed: 0.12 + Math.random() * 0.28,
+            speed: variant === "global" ? 0.018 + Math.random() * 0.025 : 0.045 + Math.random() * 0.06,
             phase: Math.random() * Math.PI * 2,
             radius,
           };
@@ -78,7 +78,7 @@ export default function FooterParticleBackground() {
         }
 
         // A few larger, softly glowing spheres create the signature floating-dot depth.
-        for (let i = 0; i < 8; i += 1) {
+        for (let i = 0; i < (variant === "global" ? 0 : 3); i += 1) {
           const material = new THREE.MeshBasicMaterial({
             color: i % 2 ? 0x2563eb : 0x38bdf8,
             transparent: true,
@@ -91,9 +91,9 @@ export default function FooterParticleBackground() {
             x: (Math.random() - 0.5) * 22,
             y: (Math.random() - 0.5) * 10,
             z: -5 - Math.random() * 8,
-            speed: 0.07 + Math.random() * 0.12,
+            speed: 0.025 + Math.random() * 0.035,
             phase: Math.random() * Math.PI * 2,
-            radius: 1.65 + Math.random() * 1.65,
+            radius: 0.5 + Math.random() * 0.35,
           };
           mesh.position.set(item.x, item.y, item.z);
           mesh.scale.setScalar(item.radius);
@@ -106,7 +106,7 @@ export default function FooterParticleBackground() {
           const width = Math.max(host.clientWidth, 1);
           const height = Math.max(host.clientHeight, 1);
           const aspect = width / height;
-          const viewHeight = 12;
+          const viewHeight = variant === "global" ? 18 : 12;
           camera.left = (-viewHeight * aspect) / 2;
           camera.right = (viewHeight * aspect) / 2;
           camera.top = viewHeight / 2;
@@ -137,10 +137,10 @@ export default function FooterParticleBackground() {
           const time = now * 0.00025;
 
           objects.forEach((item, index) => {
-            item.mesh.position.x = item.x + Math.sin(time * item.speed + item.phase) * 1.15;
-            item.mesh.position.y = item.y + Math.cos(time * item.speed * 0.8 + item.phase) * 0.8;
+            item.mesh.position.x = item.x + Math.sin(time * item.speed + item.phase) * (variant === "global" ? 0.38 : 0.7);
+            item.mesh.position.y = item.y + Math.cos(time * item.speed * 0.8 + item.phase) * (variant === "global" ? 0.28 : 0.5);
             item.mesh.rotation.z += elapsed * item.speed * 0.12;
-            const pulse = 1 + Math.sin(time * 1.5 + index) * 0.055;
+            const pulse = 1 + Math.sin(time * 0.45 + index) * 0.025;
             item.mesh.scale.setScalar(item.radius * pulse);
           });
 
@@ -176,7 +176,7 @@ export default function FooterParticleBackground() {
     <div
       ref={hostRef}
       aria-hidden="true"
-      className="st-footer-particles pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      className={variant === "global" ? "st-global-particles pointer-events-none fixed inset-0 z-0 overflow-hidden" : "st-footer-particles pointer-events-none absolute inset-0 z-0 overflow-hidden"}
     />
   );
 }
