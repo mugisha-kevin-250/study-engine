@@ -101,7 +101,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
               staff = await findActiveTeacherRecord(db, String(session.uid || ""), String(session.email || decoded.email || ""));
             }
           }
-          if (staff) return { ...decoded, uid: String(staff.uid || decoded.uid), email: String(staff.email || decoded.email || ""), role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
+          if (staff) return { ...decoded, uid: String(staff.uid || decoded.uid), email: String(staff.email || decoded.email || ""), role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [], courseIds: staff.courseIds || [] } } as unknown as PracticalUser;
         } catch (staffLookupError) {
           console.warn("[auth] staff assignment lookup unavailable", staffLookupError);
         }
