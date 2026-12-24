@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { practicalDb, ObjectId } from "@/lib/server/practical-db";
-import { adminDb, isPrimaryAdmin, isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
+import { isPrimaryAdmin, isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,24 +26,25 @@ export async function GET(request:Request){
   const allowedLevels=[...new Set((staff?.levels||[]).map(asText).filter(Boolean))];
   const allowedCourses=[...new Set((staff?.courseIds||[]).map(asText).filter(Boolean))];
   if(teacher&&!admin&&(!allowedTrades.length||!allowedLevels.length)) return NextResponse.json({students:[],courses:[],message:"No classes or levels have been assigned to this teacher yet."});
-  const firestore=adminDb();
-  const [usersSnap,examsSnap,subsSnap,syllabiSnap]=await Promise.all([
+  // Academic records are read exclusively from MongoDB Atlas. Firebase is not
+  // used as a data store for this report.
+  const [users,examDocs,submissionDocs,syllabusDocs]=await Promise.all([
    mongo.collection("users").find({role:"student",status:{$ne:"deleted"},...(studentUid?{uid:studentUid}:{})}).limit(2500).toArray(),
-   firestore.collection("exam_attempts").get(),
-   firestore.collection("submissions").get(),
-   firestore.collection("syllabi").get()
+   mongo.collection("exam_attempts").find({}).limit(20000).toArray(),
+   mongo.collection("submissions").find({}).limit(20000).toArray(),
+   mongo.collection("syllabi").find({}).limit(10000).toArray()
   ]);
-  const syllabi=syllabiSnap.docs.map(d=>({id:d.id,...d.data()} as any));
-  const syllabusByCode=new Map(syllabi.map(s=>[asText(s.courseCode).toLowerCase(),s]));
-  const courses=syllabi.filter(s=>s.status==="published").map(s=>({id:asText(s.id),courseCode:asText(s.courseCode),title:asText(s.title),tradeId:asText(s.tradeId),level:asText(s.level),teacherIds:Array.isArray(s.teacherIds)?s.teacherIds:[]}));
-  const exams=examsSnap.docs.map(d=>({id:d.id,...d.data()} as any));
-  const submissions=subsSnap.docs.map(d=>({id:d.id,...d.data()} as any));
+  const syllabi=syllabusDocs.map((d:any)=>({...d,id:asText(d.id||d._id)}));
+  const syllabusByCode=new Map(syllabi.map((s:any)=>[asText(s.courseCode).toLowerCase(),s]));
+  const courses=syllabi.filter((s:any)=>s.status==="published").map((s:any)=>({id:asText(s.id),courseCode:asText(s.courseCode),title:asText(s.title),tradeId:asText(s.tradeId),level:asText(s.level),teacherIds:Array.isArray(s.teacherIds)?s.teacherIds:[]}));
+  const exams=examDocs.map((d:any)=>({...d,id:asText(d.id||d._id)}));
+  const submissions=submissionDocs.map((d:any)=>({...d,id:asText(d.id||d._id)}));
   const practicalTasks=await mongo.collection("practical_tasks").find({},{projection:{_id:1,title:1,trade:1,level:1,courseCode:1,courseTitle:1,syllabusId:1,createdBy:1}}).toArray();
   const taskIds=practicalTasks.map(t=>t._id);
   const taskIdLookup:any[]=[...taskIds,...taskIds.map((id:any)=>String(id))];
   const sessions=taskIdLookup.length?await mongo.collection("practical_sessions").find({taskId:{$in:taskIdLookup},status:"marked",finalScore:{$type:"number"}}).sort({markedAt:-1}).limit(10000).toArray():[];
   const taskById=new Map(practicalTasks.map(t=>[String(t._id),t]));
-  const users=usersSnap.filter((u:any)=>!studentUid||asText(u.uid)===studentUid);
+  const studentUsers=users.filter((u:any)=>!studentUid||asText(u.uid)===studentUid);
   const teacherCanCourse=(code:string,trade:string,level:string)=>{
    if(!teacher||admin)return true;
    const syllabus=syllabusByCode.get(code.toLowerCase());
@@ -51,7 +52,7 @@ export async function GET(request:Request){
    const tradeAllowed=allowedTrades.includes(trade)||allowedTrades.includes(asText(syllabus?.tradeId));
    return allowedLevels.includes(level)&&tradeAllowed&&allowedCourses.length>0&&assignedCourse;
   };
-  const records=users.filter((u:any)=>{
+  const records=studentUsers.filter((u:any)=>{
    if(!teacher||admin)return true;
    const trade=asText(u.tradeId),level=asText(u.level);
    return allowedLevels.includes(level)&&(allowedTrades.includes(trade)||allowedTrades.includes(asText(u.tradeName)));
