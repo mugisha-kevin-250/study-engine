@@ -4,6 +4,7 @@ import PWAProvider from "@/components/common/PWAProvider";
 import ToastProvider from "@/components/common/ToastProvider";
 import CommandPalette from "@/components/common/CommandPalette";
 import NavigationLoader from "@/components/common/NavigationLoader";
+import FooterParticleBackground from "@/components/common/FooterParticleBackground";
 
 export const viewport: Viewport = {
   themeColor: "#0B2B62",
