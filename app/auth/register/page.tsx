@@ -401,7 +401,7 @@ export default function RegisterPage() {
         <div className="st-auth-story-grid">
           <article className="st-auth-story-card"><div><b>01 · CHOOSE YOUR PATH</b><h2>Your trade, your future</h2><p>Join a learning path that matches your interests and ambitions.</p></div><img src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85" alt="Hands-on technical training"/></article>
           <article className="st-auth-story-card"><div><b>02 · LEARN BY DOING</b><h2>Practice with purpose</h2><p>Build confidence through practical tasks and meaningful learning.</p></div><img src="https://images.unsplash.com/photo-1523580846011-d3a5bc25702b?auto=format&fit=crop&w=900&q=85" alt="Students collaborating in a classroom"/></article>
-          <article className="st-auth-story-card"><div><b>03 · GROW EVERY DAY</b><h2>Unlock your potential</h2><p>Keep improving your knowledge and prepare for real opportunities.</p></div><img src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=900&q=85" alt="Graduates at a university"/></article>
+          <article className="st-auth-story-card"><div><b>03 · GROW EVERY DAY</b><h2>Unlock your potential</h2><p>Keep improving your knowledge and prepare for real opportunities.</p></div><img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=900&q=85" alt="Students celebrating their learning achievements" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "https://images.unsplash.com/photo-1523580846011-d3a5bc25702b?auto=format&fit=crop&w=900&q=85"; }}/></article>
         </div>
       </aside>
     </div>
