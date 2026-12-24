@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { practicalDb } from "@/lib/server/practical-db";
-import { findActiveTeacherRecord, findTeacherForRequest, requirePracticalUser, readTeacherSession } from "@/lib/server/practical-auth";
+import { findActiveTeacherRecord, findTeacherForRequest, requirePracticalUser } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,8 +49,7 @@ export async function GET(request: Request) {
         $or: [{ uid: String(user.uid || "") }, ...(email ? [{ email }] : [])]
       }, { projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, role: 1, status: 1 } });
       const isTeacherAccount = String((user as any).role || "").toLowerCase() === "teacher" ||
-        String(account?.role || "").toLowerCase() === "teacher" ||
-        Boolean(readTeacherSession(request));
+        String(account?.role || "").toLowerCase() === "teacher";
       if (!account || !isTeacherAccount || ["deleted", "suspended", "rejected"].includes(String(account.status || "").toLowerCase())) {
         return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
       }
