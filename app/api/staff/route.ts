@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { practicalDb } from "@/lib/server/practical-db";
+import { adminDb } from "@/lib/server/practical-auth";
 import { findActiveTeacherRecord, findTeacherForRequest, requirePracticalUser } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
@@ -33,9 +34,11 @@ export async function GET(request: Request) {
         db.collection("users").find({ role: "teacher", status: "pending_approval" }, { projection: { _id: 0, passwordHash: 0, recoveryCode: 0, recoveryCodeExpiresAt: 0 } }).sort({ createdAt: -1 }).limit(500).toArray(),
       ]);
       const { classOptions, levelOptions } = await catalogue(db);
+      const courseSnap = await adminDb().collection("syllabi").where("status", "==", "published").get();
+      const courseOptions = courseSnap.docs.map((doc: any) => ({ id: doc.id, courseCode: doc.data().courseCode || "", title: doc.data().title || "", tradeId: doc.data().tradeId || "", level: doc.data().level || "" }));
       const names = new Map(classOptions.map((trade: any) => [String(trade.id), trade.name]));
       const enrichedTeachers = teachers.map((item: any) => ({ ...item, classNames: (item.classes || []).map((id: string) => names.get(id) || id) }));
-      return NextResponse.json({ teachers: enrichedTeachers, pendingApplications, classOptions, levelOptions });
+      return NextResponse.json({ teachers: enrichedTeachers, pendingApplications, classOptions, levelOptions, courseOptions });
     }
     const teacher = await findTeacherForRequest(db, user, request);
     if (!teacher) return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
@@ -57,6 +60,7 @@ export async function POST(request: Request) {
     const fullName = String(body.fullName || "").trim();
     const requestedClasses: string[] = Array.isArray(body.classes) ? body.classes.map((v: unknown) => String(v).trim()).filter((v: string) => Boolean(v)).slice(0, 50) : [];
     const levelsAssigned: string[] = Array.isArray(body.levels) ? Array.from(new Set<string>(body.levels.map((v: unknown) => String(v).trim()).filter((v: string) => Boolean(v)))) : [];
+    const courseIds: string[] = Array.isArray(body.courseIds) ? Array.from(new Set<string>(body.courseIds.map((v: unknown) => String(v).trim()).filter(Boolean))) : [];
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !fullName || !requestedClasses.length || !levelsAssigned.length) {
       return NextResponse.json({ error: "Enter the teacher name and email, then select at least one class/trade and level." }, { status: 400 });
     }
@@ -66,6 +70,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No active SkillTrack account uses this email. Ask the teacher to create or activate their SkillTrack account first, then assign the same email here." }, { status: 404 });
     }
     const { classOptions, levelOptions } = await catalogue(db);
+    const courseSnap = await adminDb().collection("syllabi").where("status", "==", "published").get();
+    const allowedCourseIds = new Set(courseSnap.docs.map((doc: any) => doc.id));
+    const invalidCourses = courseIds.filter((id: string) => !allowedCourseIds.has(id));
+    if (invalidCourses.length) return NextResponse.json({ error: "Select only published courses from the school catalogue." }, { status: 400 });
     const allowedClasses = new Set(classOptions.map((item: any) => String(item.id)));
     const allowedLevels = new Set(levelOptions);
     const invalidClasses = requestedClasses.filter((id: string) => !allowedClasses.has(id));
@@ -73,7 +81,7 @@ export async function POST(request: Request) {
     if (invalidClasses.length || invalidLevels.length) return NextResponse.json({ error: "One or more selected classes or levels are no longer in the school catalogue. Refresh and select them again." }, { status: 400 });
     const record = {
       uid: account.uid, email, fullName, role: "teacher", classes: requestedClasses,
-      tradeIds: requestedClasses, levels: levelsAssigned, status: "active",
+      tradeIds: requestedClasses, levels: levelsAssigned, courseIds, status: "active",
       updatedAt: new Date(), updatedBy: user.uid,
     };
     await db.collection("staff").updateOne({ email, role: "teacher" }, {
