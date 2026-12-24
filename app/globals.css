@@ -902,3 +902,74 @@ html body :is(
     transition:none !important;transform:none !important;animation:none !important
   }
 }
+
+
+/* Major home dashboard refresh: modern learning command centre */
+.st-home-dashboard { animation: st-home-arrive .7s cubic-bezier(.2,.75,.25,1) both; }
+.st-home-command-hero {
+  isolation:isolate;
+  background:linear-gradient(125deg,#123b91 0%,#2057c4 48%,#3984ed 100%);
+  box-shadow:0 22px 55px rgba(24,75,170,.22);
+  color:#fff;
+}
+.st-home-command-hero::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle at 78% 22%,rgba(255,255,255,.19),transparent 25%),linear-gradient(115deg,transparent 45%,rgba(255,255,255,.08));
+}
+.st-home-orbit {position:absolute;z-index:0;border:1px solid rgba(255,255,255,.15);border-radius:50%;pointer-events:none}
+.st-home-orbit-one {width:390px;height:390px;right:-90px;top:-210px;box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025)}
+.st-home-orbit-two {width:230px;height:230px;right:10px;bottom:-165px;border-color:rgba(255,255,255,.2)}
+.st-home-primary-cta {transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s ease,background .25s ease}
+.st-home-progress-panel,.st-home-search-panel,.st-home-feature-tile {
+  background:#fff;border:1px solid #e0e9f7;box-shadow:0 9px 28px rgba(23,54,105,.055);
+}
+.st-home-progress-panel {color:#14213d}
+.st-progress-ring {
+  --progress:0%;
+  width:76px;height:76px;flex:0 0 76px;border-radius:50%;
+  display:grid;place-items:center;
+  background:conic-gradient(#2457c5 var(--progress),#e8effb 0);
+  position:relative;
+}
+.st-progress-ring::before {content:"";position:absolute;inset:7px;border-radius:50%;background:#fff}
+.st-progress-ring span {position:relative;z-index:1;font-size:14px;font-weight:900;color:#1746a2}
+.st-home-feature-tile {
+  min-height:205px;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:flex-start;
+  transition:transform .42s cubic-bezier(.2,.8,.2,1),box-shadow .42s ease,border-color .3s ease,background .3s ease;
+}
+.st-home-feature-tile::after {
+  content:"";position:absolute;width:150px;height:150px;border-radius:50%;
+  right:-90px;top:-90px;background:rgba(36,87,197,.055);
+  transition:transform .5s ease,background .35s ease;
+}
+.st-home-tile-icon {
+  display:grid;place-items:center;width:44px;height:44px;border-radius:15px;
+  background:#edf3ff;color:#2457c5;transition:transform .4s cubic-bezier(.2,.8,.2,1),background .3s ease,color .3s ease;
+}
+.st-home-feature-tile.is-selected {
+  border-color:#2457c5;background:linear-gradient(150deg,#f5f8ff,#fff);
+  box-shadow:0 12px 32px rgba(36,87,197,.12),inset 0 0 0 1px rgba(36,87,197,.08);
+}
+.st-home-feature-tile.is-selected .st-home-tile-icon {background:#2457c5;color:#fff}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .st-home-command-hero:hover {box-shadow:0 28px 65px rgba(24,75,170,.28)}
+  .st-home-primary-cta:hover {transform:translateY(-3px);box-shadow:0 12px 25px rgba(7,28,74,.2);background:#eff5ff}
+  .st-home-progress-panel:hover,.st-home-search-panel:hover {transform:translateY(-3px);box-shadow:0 18px 38px rgba(23,54,105,.10);border-color:#c5d7f3}
+  .st-home-feature-tile:hover {transform:translateY(-7px);box-shadow:0 20px 42px rgba(23,54,105,.12);border-color:#b6cdf1}
+  .st-home-feature-tile:hover::after {transform:scale(2.2);background:rgba(36,87,197,.09)}
+  .st-home-feature-tile:hover .st-home-tile-icon {transform:translateY(-3px) rotate(-4deg);background:#2457c5;color:#fff}
+}
+@keyframes st-home-arrive {
+  from {opacity:0;transform:translateY(12px)}
+  to {opacity:1;transform:translateY(0)}
+}
+@media(max-width:640px) {
+  .st-home-command-hero {border-radius:24px}
+  .st-home-progress-panel,.st-home-search-panel,.st-home-feature-tile {border-radius:22px}
+  .st-home-feature-tile {min-height:175px}
+  .st-home-orbit-one {right:-220px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .st-home-dashboard,.st-home-command-hero,.st-home-primary-cta,.st-home-progress-panel,.st-home-search-panel,.st-home-feature-tile,.st-home-feature-tile::after,.st-home-tile-icon {animation:none!important;transition:none!important;transform:none!important}
+}
