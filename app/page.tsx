@@ -547,259 +547,147 @@ export default function CatalogPage() {
               </div>
             )}
 
-            {/* HOME FEATURE ROW: welcome panel and progress dashboard */}
-            <div className="st-home-feature-grid grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-              <div className="st-home-hero lg:col-span-7 rounded-[28px] p-6 sm:p-8 flex flex-col justify-between min-h-[250px]">
-                <div>
-                  <div className="inline-flex items-center space-x-2 rounded-full bg-[#141416] text-[#EAEAE6] px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider mb-4">
-                    <span>All Trades</span>
-                    <span>•</span>
-                    <span>{currentUser?.role === "student" ? currentUser.level : "Levels 3 – 5"}</span>
+            {/* STUDENT HOME — redesigned command-centre dashboard */}
+            <section className="st-home-dashboard space-y-5">
+              <div className="st-home-command-grid grid grid-cols-1 xl:grid-cols-12 gap-5">
+                <div className="st-home-command-hero xl:col-span-8 relative overflow-hidden rounded-[30px] p-6 sm:p-9 min-h-[300px] flex flex-col justify-between">
+                  <div className="st-home-orbit st-home-orbit-one" aria-hidden="true" />
+                  <div className="st-home-orbit st-home-orbit-two" aria-hidden="true" />
+                  <div className="relative z-10 max-w-2xl">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[.18em] text-white/90 backdrop-blur">
+                      <span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_12px_rgba(110,231,183,.9)]" />
+                      Study Engine • Learning workspace
+                      <span className="text-white/60">/</span>
+                      <span>{currentUser?.role === "student" ? currentUser.level : "Levels 3 – 5"}</span>
+                    </div>
+                    <p className="mt-7 text-xs sm:text-sm font-semibold tracking-wide text-blue-100/90">
+                      {currentUser?.role === "student" ? "YOUR LEARNING JOURNEY CONTINUES" : "BUILD SKILLS. SHAPE YOUR FUTURE."}
+                    </p>
+                    <h2 className="mt-2 text-3xl sm:text-4xl lg:text-[2.8rem] font-black tracking-tight leading-[1.08] text-white">
+                      {currentUser ? <>Welcome back,<br className="hidden sm:block" /> {currentUser.fullName.split(" ")[0]}.</> : <>Learn today.<br className="hidden sm:block" /> Lead tomorrow.</>}
+                    </h2>
+                    <p className="mt-4 max-w-xl text-sm leading-6 text-blue-50/85">
+                      Your space for trade skills, course materials, assignments, study groups and practical assessments — all in one place.
+                    </p>
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight text-[#141416]">
-                    {currentUser ? `Welcome back, ${currentUser.fullName.split(" ")[0]}.` : "Learning & Skills Development Hub."}
-                  </h2>
-                  <p className="mt-2.5 text-xs sm:text-sm text-[#3F3F46] leading-relaxed max-w-lg">
-                    A learning and assessment hub for all trades in Rwanda. Access trade-specific course materials, class assignments, collaborative study groups, and timed theory and practical assessments.
-                  </p>
-                </div>
-
-                <div className="mt-6 flex items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (currentUser) {
-                          setStudentPortalTab("assignments");
-                        } else {
-                          router.push("/auth/login");
-                        }
-                      }}
-                      className="inline-flex items-center space-x-2 rounded-full bg-[#141416] text-[#EAEAE6] px-5 py-2.5 text-xs font-bold hover:bg-[#27272B] transition-all"
-                    >
-                      <span>{currentUser ? "Open Assignments" : "Student Sign In"}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                  <div className="relative z-10 mt-8 flex flex-wrap items-center gap-3">
+                    <button type="button" onClick={() => currentUser ? setStudentPortalTab("assignments") : router.push("/auth/login")} className="st-home-primary-cta inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-extrabold text-blue-800 shadow-lg shadow-blue-950/20">
+                      {currentUser ? "Continue learning" : "Student sign in"} <ArrowRight className="h-4 w-4" />
                     </button>
-
-                    {currentUser && (
-                      <span className={`inline-flex items-center space-x-1.5 rounded-full px-3 py-2 text-[11px] font-mono font-bold border ${
-                        (currentUser.unfocusedCount || 0) >= 10
-                          ? "bg-rose-500/15 border-rose-500/40 text-rose-700"
-                          : (currentUser.unfocusedCount || 0) > 0
-                          ? "bg-amber-500/15 border-amber-500/40 text-amber-800"
-                          : "bg-[#141416]/10 border-[#141416]/20 text-[#141416]"
-                      }`}>
-                        <Eye className="h-3.5 w-3.5" />
-                        <span>Focus: {currentUser.unfocusedCount || 0}/10 Strikes</span>
+                    {currentUser?.role === "student" && (
+                      <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur">
+                        <Eye className="h-4 w-4" />
+                        Focus record: {currentUser.unfocusedCount || 0}/10
                       </span>
                     )}
                   </div>
-
-                  <div className="hidden sm:flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#141416] text-[#EAEAE6]">
-                    <GraduationCap className="h-5 w-5" />
+                  <div className="st-home-hero-mark absolute bottom-5 right-7 hidden sm:flex h-24 w-24 items-center justify-center rounded-[28px] border border-white/20 bg-white/10 text-white/90 backdrop-blur">
+                    <GraduationCap className="h-12 w-12" />
                   </div>
                 </div>
-              </div>
 
-              <div className="st-home-progress lg:col-span-5 rounded-[28px] border p-6 sm:p-7 flex flex-col justify-between min-h-[250px]">
-                {currentUser && currentUser.role === "student" ? (
-                  <>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">
-                          Academic Progress Overview
-                        </span>
-                        <h3 className="text-xl font-extrabold text-[#EAEAE6] mt-1">
-                          {currentUser.level} • {tradesMap[currentUser.tradeId] || "Your Trade"}
-                        </h3>
-                      </div>
-                      <span className="rounded-full bg-[#EAEAE6] text-[#141416] px-3 py-1 text-xs font-mono font-extrabold">
-                        {levelProgressPercent}% Done
-                      </span>
-                    </div>
-
-                    <div className="my-4 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-mono text-[#A1A1AA]">
-                        <span>Completed Subtopics</span>
-                        <span className="text-[#EAEAE6] font-bold">
-                          {levelCompletedSubtopics} / {levelTotalSubtopics}
-                        </span>
-                      </div>
-                      <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#27272B]">
-                        <div
-                          className="h-full bg-[#EAEAE6] rounded-full transition-all duration-300"
-                          style={{ width: `${levelProgressPercent}%` }}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 text-[11px]">
-                      <div className="rounded-xl bg-[#1C1C1F] border border-[#2E2E34] p-2.5">
-                        <span className="block font-bold text-[#EAEAE6]">1. Active Focus</span>
-                        <span className="text-[#A1A1AA] text-[10px]">Stay on study tab</span>
-                      </div>
-                      <div className="rounded-xl bg-[#1C1C1F] border border-[#2E2E34] p-2.5">
-                        <span className="block font-bold text-amber-300">2. Monitored</span>
-                        <span className="text-[#A1A1AA] text-[10px]">Tab-switch tracked</span>
-                      </div>
-                      <div className="rounded-xl bg-[#1C1C1F] border border-[#2E2E34] p-2.5">
-                        <span className="block font-bold text-rose-300">3. 10 Strikes</span>
-                        <span className="text-[#A1A1AA] text-[10px]">Auto-suspension</span>
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#A1A1AA]">
-                          Trade Curriculum Structure
-                        </span>
-                        <h3 className="text-xl font-extrabold text-[#EAEAE6] mt-1">
-                          Trade-Based Learning Pathways
-                        </h3>
-                      </div>
-                      <span className="rounded-full border border-[#323238] bg-[#1C1C1F] px-3 py-1 text-[10px] font-mono text-[#EAEAE6]">
-                        3 Levels
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2.5 my-4">
-                      {[
-                        { lvl: "Level 3", desc: "Foundational Occupational Skills" },
-                        { lvl: "Level 4", desc: "Intermediate Technical Skills" },
-                        { lvl: "Level 5", desc: "Advanced Occupational Skills" },
-                      ].map((item) => (
-                        <div key={item.lvl} className="rounded-2xl bg-[#1C1C1F] border border-[#2E2E34] p-3">
-                          <span className="block text-xs font-extrabold text-[#EAEAE6]">{item.lvl}</span>
-                          <span className="block text-[10px] text-[#A1A1AA] mt-1 leading-snug">{item.desc}</span>
+                <aside className="st-home-progress-panel xl:col-span-4 rounded-[30px] p-6 sm:p-7 flex flex-col justify-between">
+                  {currentUser?.role === "student" ? (
+                    <>
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <span className="text-[10px] font-bold uppercase tracking-[.16em] text-slate-500">Your progress</span>
+                          <h3 className="mt-2 text-xl font-black leading-tight text-slate-900">{currentUser.level}</h3>
+                          <p className="mt-1 text-xs font-medium text-slate-500">{tradesMap[currentUser.tradeId] || "Your trade"}</p>
                         </div>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs text-[#A1A1AA] border-t border-[#2E2E34] pt-3">
-                      <span>Classroom focus &amp; attendance tracking active</span>
-                      <Link href="/auth/register" prefetch={false} className="font-bold text-[#EAEAE6] hover:underline">
-                        Create Account →
-                      </Link>
-                    </div>
-                  </>
-                )}
+                        <div className="st-progress-ring" style={{ "--progress": `${levelProgressPercent}%` } as React.CSSProperties}>
+                          <span>{levelProgressPercent}%</span>
+                        </div>
+                      </div>
+                      <div className="mt-7">
+                        <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-600">
+                          <span>Subtopics completed</span>
+                          <span className="font-mono text-slate-900">{levelCompletedSubtopics}/{levelTotalSubtopics}</span>
+                        </div>
+                        <div className="h-2.5 overflow-hidden rounded-full bg-blue-50">
+                          <div className="h-full rounded-full bg-gradient-to-r from-blue-700 to-sky-400 transition-[width] duration-1000 ease-out" style={{ width: `${levelProgressPercent}%` }} />
+                        </div>
+                      </div>
+                      <div className="mt-6 grid grid-cols-2 gap-2">
+                        <div className="rounded-2xl bg-blue-50 p-3">
+                          <span className="block text-[10px] font-bold uppercase tracking-wide text-blue-600">Learning level</span>
+                          <span className="mt-1 block text-sm font-extrabold text-slate-900">{currentUser.level}</span>
+                        </div>
+                        <div className="rounded-2xl bg-slate-50 p-3">
+                          <span className="block text-[10px] font-bold uppercase tracking-wide text-slate-500">Focus strikes</span>
+                          <span className="mt-1 block text-sm font-extrabold text-slate-900">{currentUser.unfocusedCount || 0} / 10</span>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-[.16em] text-slate-500">Learning pathways</span>
+                        <h3 className="mt-2 text-xl font-black text-slate-900">Explore your potential</h3>
+                        <p className="mt-2 text-sm leading-5 text-slate-500">Structured occupational learning across three levels.</p>
+                      </div>
+                      <div className="mt-6 space-y-2">
+                        {[
+                          { lvl: "Level 3", desc: "Foundational skills", width: "w-1/3" },
+                          { lvl: "Level 4", desc: "Intermediate skills", width: "w-2/3" },
+                          { lvl: "Level 5", desc: "Advanced skills", width: "w-full" },
+                        ].map((item) => (
+                          <div key={item.lvl} className="rounded-2xl border border-slate-100 bg-slate-50 p-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-extrabold text-slate-800">{item.lvl}</span>
+                              <span className="text-[10px] text-slate-500">{item.desc}</span>
+                            </div>
+                            <div className="mt-2 h-1.5 rounded-full bg-blue-100"><div className={`h-full ${item.width} rounded-full bg-blue-600`} /></div>
+                          </div>
+                        ))}
+                      </div>
+                      <Link href="/auth/register" prefetch={false} className="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-blue-700 px-4 py-3 text-sm font-bold text-white hover:bg-blue-800">Create your account <ArrowRight className="h-4 w-4" /></Link>
+                    </>
+                  )}
+                </aside>
               </div>
-            </div>
 
-            {/* HOME SHORTCUTS: compact search rail beside action tiles */}
-            <div className="st-home-shortcuts grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-              <div className="st-home-search lg:col-span-4 rounded-[26px] p-5 sm:p-6 flex flex-col justify-between space-y-4">
-                <div className="space-y-2.5">
-                  <span className="inline-block text-[10px] font-mono font-bold uppercase tracking-wider text-[#52525B]">
-                    Filter &amp; Search Courses
-                  </span>
-                  <div className="relative">
-                    <Search className="absolute left-3.5 top-3 h-4 w-4 text-[#52525B]" />
-                    <input
-                      type="text"
-                      placeholder="Search title, code (e.g. SWDFA501)..."
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      className="w-full rounded-full border border-[#D4D4CE] bg-white py-2.5 pl-10 pr-4 text-xs text-[#141416] placeholder-[#71717A] focus:border-[#141416] focus:outline-none"
-                    />
+              <div className="st-home-tools-grid grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div className="st-home-search-panel lg:col-span-4 rounded-[26px] p-5 sm:p-6 flex flex-col justify-between gap-5">
+                  <div>
+                    <div className="mb-3 flex items-center gap-2 text-slate-800">
+                      <Search className="h-4 w-4 text-blue-700" />
+                      <span className="text-[10px] font-extrabold uppercase tracking-[.16em]">Find your course</span>
+                    </div>
+                    <input type="text" placeholder="Search title or course code..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100" />
                   </div>
+                  {currentUser?.role === "student" ? (
+                    <div>
+                      <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Filter by level</p>
+                      <div className="flex flex-wrap gap-2">
+                        <button onClick={() => setActiveLevelFilter("all")} className={`rounded-full px-3.5 py-2 text-[11px] font-bold transition-colors ${activeLevelFilter === "all" ? "bg-blue-700 text-white" : "border border-slate-200 bg-white text-slate-600 hover:border-blue-300"}`}>All permitted</button>
+                        {getPermittedLevels().map((lvl) => <button key={lvl} onClick={() => setActiveLevelFilter(lvl)} className={`rounded-full px-3.5 py-2 text-[11px] font-bold transition-colors ${activeLevelFilter === lvl ? "bg-blue-700 text-white" : "border border-slate-200 bg-white text-slate-600 hover:border-blue-300"}`}>{lvl}</button>)}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500"><span>Sign in to access your level modules</span><Link href="/auth/login" prefetch={false} className="rounded-full bg-blue-700 px-4 py-2 font-bold text-white">Login</Link></div>
+                  )}
                 </div>
 
-                {currentUser && currentUser.role === "student" ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      onClick={() => setActiveLevelFilter("all")}
-                      className={`rounded-full px-3.5 py-1.5 text-[11px] font-mono font-bold transition-all ${
-                        activeLevelFilter === "all"
-                          ? "bg-[#141416] text-[#EAEAE6]"
-                          : "bg-white text-[#3F3F46] border border-[#D4D4CE] hover:border-[#141416]"
-                      }`}
-                    >
-                      All Permitted
-                    </button>
-                    {getPermittedLevels().map((lvl) => (
-                      <button
-                        key={lvl}
-                        onClick={() => setActiveLevelFilter(lvl)}
-                        className={`rounded-full px-3.5 py-1.5 text-[11px] font-mono font-bold transition-all ${
-                          activeLevelFilter === lvl
-                            ? "bg-[#141416] text-[#EAEAE6]"
-                            : "bg-white text-[#3F3F46] border border-[#D4D4CE] hover:border-[#141416]"
-                        }`}
-                      >
-                        {lvl}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between text-xs text-[#3F3F46]">
-                    <span>Sign in to access your level modules</span>
-                    <Link
-                      href="/auth/login"
-                      prefetch={false}
-                      className="rounded-full bg-[#141416] text-[#EAEAE6] px-4 py-1.5 font-bold hover:bg-[#27272B]"
-                    >
-                      Login
-                    </Link>
-                  </div>
-                )}
+                <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <button type="button" onClick={() => setStudentPortalTab("courses")} className={`st-home-feature-tile group rounded-[26px] p-5 sm:p-6 text-left ${studentPortalTab === "courses" ? "is-selected" : ""}`}>
+                    <div className="flex items-center justify-between"><span className="st-home-tile-icon"><BookOpen className="h-5 w-5" /></span><span className="text-xs font-mono font-bold text-slate-400">{filtered.length} courses</span></div>
+                    <div className="mt-8"><h4 className="text-sm font-extrabold text-slate-900">Course syllabi</h4><p className="mt-1 text-xs leading-5 text-slate-500">Notes, modules and learning outcomes</p></div>
+                    <div className="mt-4 flex items-center gap-2 text-xs font-bold text-blue-700">Explore courses <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></div>
+                  </button>
+                  <button type="button" onClick={() => currentUser ? setStudentPortalTab("assignments") : router.push("/auth/login")} className={`st-home-feature-tile group rounded-[26px] p-5 sm:p-6 text-left ${studentPortalTab === "assignments" ? "is-selected" : ""}`}>
+                    <div className="flex items-center justify-between"><span className="st-home-tile-icon"><Award className="h-5 w-5" /></span><ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1" /></div>
+                    <div className="mt-8"><h4 className="text-sm font-extrabold text-slate-900">Assignments</h4><p className="mt-1 text-xs leading-5 text-slate-500">Tasks, submissions and practical work</p></div>
+                    <div className="mt-4 flex items-center gap-2 text-xs font-bold text-blue-700">View assignments <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></div>
+                  </button>
+                  <button type="button" onClick={() => currentUser ? setStudentPortalTab("exams") : router.push("/auth/login")} className={`st-home-feature-tile group rounded-[26px] p-5 sm:p-6 text-left ${studentPortalTab === "exams" || studentPortalTab === "groups" ? "is-selected" : ""}`}>
+                    <div className="flex items-center justify-between"><span className="st-home-tile-icon"><FileQuestion className="h-5 w-5" /></span><Users className="h-4 w-4 text-slate-400" /></div>
+                    <div className="mt-8"><h4 className="text-sm font-extrabold text-slate-900">Exams &amp; groups</h4><p className="mt-1 text-xs leading-5 text-slate-500">Timed assessments and team projects</p></div>
+                    <div className="mt-4 flex items-center gap-2 text-xs font-bold text-blue-700">Open workspace <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></div>
+                  </button>
+                </div>
               </div>
-
-              <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <button
-                  type="button"
-                  onClick={() => setStudentPortalTab("courses")}
-                  className={`st-home-action text-left rounded-[24px] p-5 sm:p-6 border flex flex-col justify-between min-h-[160px] ${studentPortalTab === "courses" ? "is-active" : ""}`}
-                >
-                  <div className="flex items-center justify-between">
-                    <BookOpen className="h-5 w-5" />
-                    <span className="text-xs font-mono font-bold opacity-75">{filtered.length}</span>
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-extrabold">Course Syllabi</h4>
-                    <p className="text-[11px] opacity-75 mt-0.5">Notes &amp; learning outcomes</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (currentUser) setStudentPortalTab("assignments");
-                    else router.push("/auth/login");
-                  }}
-                  className={`st-home-action text-left rounded-[24px] p-5 sm:p-6 border flex flex-col justify-between min-h-[160px] ${studentPortalTab === "assignments" ? "is-active" : ""}`}
-                >
-                  <div className="flex items-center justify-between">
-                    <Award className="h-5 w-5" />
-                    <ArrowRight className="h-4 w-4 opacity-75" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-extrabold">Class Assignments</h4>
-                    <p className="text-[11px] opacity-75 mt-0.5">Submit &amp; edit before due date</p>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (currentUser) setStudentPortalTab("exams");
-                    else router.push("/auth/login");
-                  }}
-                  className={`st-home-action text-left rounded-[24px] p-5 sm:p-6 border flex flex-col justify-between min-h-[160px] ${studentPortalTab === "exams" || studentPortalTab === "groups" ? "is-active" : ""}`}
-                >
-                  <div className="flex items-center justify-between">
-                    <FileQuestion className="h-5 w-5" />
-                    <Users className="h-4 w-4 opacity-75" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-extrabold">Exams &amp; Groups</h4>
-                    <p className="text-[11px] opacity-75 mt-0.5">Assessments &amp; team projects</p>
-                  </div>
-                </button>
-              </div>
-            </div>
+            </section>
           </div>
 
           {/* STUDENT ACADEMIC STANDING SUMMARY */}
