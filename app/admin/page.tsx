@@ -489,9 +489,9 @@ export default function AdminDashboardPage() {
           </button>
 
           <Link
-            href="/"
+            href="/teacher"
             className="hidden sm:inline-flex items-center space-x-1.5 text-xs text-[#A1A1AA] hover:text-white transition-colors bg-[#141416] px-3 py-1.5 rounded-full border border-[#323238] shrink-0"
-            title="Return to Public Course Catalog"
+            title="Return to Teacher Welcome Page"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Catalog</span>
@@ -558,12 +558,12 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <Link
-                  href="/"
+                  href="/teacher"
                   onClick={() => setAccountMenuOpen(false)}
                   className="sm:hidden flex items-center space-x-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#EAEAE6] hover:bg-[#1C1C1F] hover:text-white transition-colors"
                 >
                   <ArrowLeft className="h-3.5 w-3.5 text-[#EAEAE6]" />
-                  <span>Back to Course Catalog</span>
+                  <span>Teacher Welcome Page</span>
                 </Link>
 
                 {isPrimaryAdmin && <button
