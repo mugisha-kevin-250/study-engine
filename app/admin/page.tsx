@@ -72,7 +72,12 @@ export default function AdminDashboardPage() {
   const router = useRouter();
 
   const [adminUser, setAdminUser] = useState<UserProfile | null>(null);
-  const [activeTab, setActiveTab] = useState<'syllabi' | 'trades' | 'students' | 'progress' | 'assignments' | 'groups' | 'exams' | 'gradebook' | 'calendar' | 'feedback' | 'internships'>('syllabi');
+  const [activeTab, setActiveTab] = useState<'syllabi' | 'trades' | 'students' | 'progress' | 'assignments' | 'groups' | 'exams' | 'gradebook' | 'calendar' | 'feedback' | 'internships'>(() => {
+    if (typeof window === "undefined") return "syllabi";
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    const allowed = ["syllabi", "trades", "students", "progress", "assignments", "groups", "exams", "gradebook", "calendar", "feedback", "internships"];
+    return allowed.includes(requested || "") ? requested as any : "syllabi";
+  });
   const [syllabi, setSyllabi] = useState<Syllabus[]>(() => getLocalSyllabi());
   const [trades, setTrades] = useState<Trade[]>(() => getLocalTrades());
   const [pendingCount, setPendingCount] = useState(() => {
