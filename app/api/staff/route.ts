@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { practicalDb } from "@/lib/server/practical-db";
-import { adminDb } from "@/lib/server/practical-auth";
 import { findActiveTeacherRecord, findTeacherForRequest, requirePracticalUser } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
@@ -34,8 +33,8 @@ export async function GET(request: Request) {
         db.collection("users").find({ role: "teacher", status: "pending_approval" }, { projection: { _id: 0, passwordHash: 0, recoveryCode: 0, recoveryCodeExpiresAt: 0 } }).sort({ createdAt: -1 }).limit(500).toArray(),
       ]);
       const { classOptions, levelOptions } = await catalogue(db);
-      const courseSnap = await adminDb().collection("syllabi").where("status", "==", "published").get();
-      const courseOptions = courseSnap.docs.map((doc: any) => ({ id: doc.id, courseCode: doc.data().courseCode || "", title: doc.data().title || "", tradeId: doc.data().tradeId || "", level: doc.data().level || "" }));
+      const courseDocs = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1, courseCode: 1, title: 1, tradeId: 1, level: 1 } }).limit(5000).toArray();
+      const courseOptions = courseDocs.map((doc: any) => ({ id: String(doc.id || doc._id), courseCode: doc.courseCode || "", title: doc.title || "", tradeId: doc.tradeId || "", level: doc.level || "" }));
       const names = new Map(classOptions.map((trade: any) => [String(trade.id), trade.name]));
       const enrichedTeachers = teachers.map((item: any) => ({ ...item, classNames: (item.classes || []).map((id: string) => names.get(id) || id) }));
       return NextResponse.json({ teachers: enrichedTeachers, pendingApplications, classOptions, levelOptions, courseOptions });
@@ -44,8 +43,8 @@ export async function GET(request: Request) {
     if (!teacher) return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
     const { classOptions } = await catalogue(db);
     const allowed = new Set([...(teacher.classes || []), ...(teacher.tradeIds || [])]);
-    const courseSnap = await adminDb().collection("syllabi").where("status", "==", "published").get();
-    const courseOptions = courseSnap.docs.map((doc: any) => ({ id: doc.id, courseCode: doc.data().courseCode || "", title: doc.data().title || "", tradeId: doc.data().tradeId || "", level: doc.data().level || "" })).filter((course: any) => (teacher.courseIds || []).includes(course.id));
+    const courseDocs = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1, courseCode: 1, title: 1, tradeId: 1, level: 1 } }).limit(5000).toArray();
+    const courseOptions = courseDocs.map((doc: any) => ({ id: String(doc.id || doc._id), courseCode: doc.courseCode || "", title: doc.title || "", tradeId: doc.tradeId || "", level: doc.level || "" })).filter((course: any) => (teacher.courseIds || []).includes(course.id));
     return NextResponse.json({ teacher: { ...teacher, classOptions: classOptions.filter((trade: any) => allowed.has(String(trade.id))), courseOptions } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load staff";
