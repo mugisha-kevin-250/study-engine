@@ -122,18 +122,28 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
   }
   const teacherSession = readSignedCookie(request, "practical_teacher_session");
   if (teacherSession?.role === "teacher") {
-    const staff = await findActiveTeacherRecord(await practicalDb(), String(teacherSession.uid || ""), String(teacherSession.email || ""));
-    if (!staff) {
-      // A stale teacher cookie can remain in the browser after a teacher account
-      // is removed or changed. Do not let it shadow a valid student login cookie.
-      const studentSession = readSignedCookie(request, "practical_student_session");
-      if (studentSession?.role === "student") {
-        return { uid: studentSession.uid, email: studentSession.email || "", role: "student" } as unknown as PracticalUser;
-      }
-      console.warn("[auth] teacher session has no matching active staff record", { uidPresent: Boolean(teacherSession.uid), emailPresent: Boolean(teacherSession.email) });
-      throw new Error("TEACHER_ACCESS_REQUIRED");
+    const db = await practicalDb();
+    const staff = await findActiveTeacherRecord(db, String(teacherSession.uid || ""), String(teacherSession.email || ""));
+    if (staff) {
+      return { uid: String(staff.uid || teacherSession.uid), email: String(staff.email || teacherSession.email || ""), role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [], courseIds: staff.courseIds || [] } } as unknown as PracticalUser;
     }
-    return { uid: String(staff.uid || teacherSession.uid), email: String(staff.email || teacherSession.email || ""), role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [], courseIds: staff.courseIds || [] } } as unknown as PracticalUser;
+    // A teacher account is allowed into the workspace before class/course
+    // assignments exist. The signed cookie is issued only after password login;
+    // verify the matching MongoDB account is still an active teacher.
+    const email = String(teacherSession.email || "").trim().toLowerCase();
+    const account = await db.collection("users").findOne({
+      uid: String(teacherSession.uid || ""),
+      role: /^teacher$/i,
+      status: { $nin: ["deleted", "rejected", "suspended", "pending_approval"] }
+    }, { projection: { _id: 0, uid: 1, email: 1, role: 1, status: 1 } }) ||
+      (email ? await db.collection("users").findOne({
+        email, role: /^teacher$/i,
+        status: { $nin: ["deleted", "rejected", "suspended", "pending_approval"] }
+      }, { projection: { _id: 0, uid: 1, email: 1, role: 1, status: 1 } }) : null);
+    if (account) return { uid: String(account.uid || teacherSession.uid), email: String(account.email || email), role: "teacher", staffAssignments: { classes: [], tradeIds: [], levels: [], courseIds: [] } } as unknown as PracticalUser;
+    const studentSession = readSignedCookie(request, "practical_student_session");
+    if (studentSession?.role === "student") return { uid: studentSession.uid, email: studentSession.email || "", role: "student" } as unknown as PracticalUser;
+    throw new Error("TEACHER_ACCESS_REQUIRED");
   }
   const session = readSignedCookie(request, "practical_student_session");
   if (!session || session.role !== "student") throw new Error("AUTH_REQUIRED");
