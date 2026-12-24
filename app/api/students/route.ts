@@ -241,9 +241,10 @@ export async function POST(request: Request) {
         : null;
       const teacherAccount = accountType === "teacher" && String(account.role || "").toLowerCase() === "teacher" &&
         !["deleted", "rejected", "suspended", "pending_approval"].includes(String(account.status || "").toLowerCase());
+      if (accountType === "teacher" && /^(pending_approval|pending|pending approval|awaiting_approval)$/i.test(String(account.status || ""))) return NextResponse.json({ error: "Your teacher registration is awaiting administrator approval." }, { status: 403 });
       if (accountType === "teacher" && !staff && !teacherAccount) return NextResponse.json({ error: "No active teacher account was found for this email. Ask the administrator to approve your teacher account." }, { status: 403 });
       if (accountType === "student" && (account.role === "teacher" || await (await practicalDb()).collection("staff").findOne({ role: "teacher", status: "active", email: String(account.email || "").trim().toLowerCase() }))) return NextResponse.json({ error: "This account is assigned as a teacher. Please use Teacher Login." }, { status: 403 });
-      if (account.role === "teacher" && account.status === "pending_approval") return NextResponse.json({ error: "Your teacher registration is awaiting administrator approval." }, { status: 403 });
+
       if (!staff && account.status === "pending_approval") return NextResponse.json({ error: "Your registration is pending approval by your teacher." }, { status: 403 });
       if (account.status === "rejected" || account.status === "deleted") return NextResponse.json({ error: account.suspensionReason || "Your account is not active. Contact your teacher." }, { status: 403 });
       if (!String(account.passwordHash || "").startsWith("scrypt$")) await collection.updateOne({ uid: account.uid }, { $set: { passwordHash: hashPassword(password) } });
@@ -282,10 +283,13 @@ export async function PATCH(request: Request) {
       const decision = body.decision === "approve" ? "approve" : body.decision === "reject" ? "reject" : "";
       if (!uid || !decision) return NextResponse.json({ error: "Choose approve or reject." }, { status: 400 });
       const database = await practicalDb();
-      const applicant = await database.collection("users").findOne({ uid, role: "teacher", status: "pending_approval" });
+      const applicant = await database.collection("users").findOne({
+        uid, role: /^(teacher|instructor)$/i,
+        status: /^(pending_approval|pending|pending approval|awaiting_approval)$/i
+      });
       if (!applicant) return NextResponse.json({ error: "Pending teacher application not found." }, { status: 404 });
       if (decision === "reject") {
-        await database.collection("users").updateOne({ uid, role: "teacher" }, { $set: { status: "rejected", rejectionReason: "Teacher registration was not approved by the administrator.", updatedAt: new Date().toISOString() } });
+        await database.collection("users").updateOne({ uid, role: /^(teacher|instructor)$/i }, { $set: { status: "rejected", rejectionReason: "Teacher registration was not approved by the administrator.", updatedAt: new Date().toISOString() } });
         return NextResponse.json({ success: true, decision });
       }
       const tradeId = String(applicant.tradeId || "").trim();
@@ -299,7 +303,7 @@ export async function PATCH(request: Request) {
         { $set: { uid, email, fullName: applicant.fullName, role: "teacher", classes: [tradeId], tradeIds: [tradeId], levels: [level], status: "active", updatedAt: new Date(), updatedBy: user.uid }, $setOnInsert: { createdAt: new Date(), createdBy: user.uid } },
         { upsert: true }
       );
-      await database.collection("users").updateOne({ uid, role: "teacher" }, { $set: { status: "active", approvedAt: new Date().toISOString(), approvedBy: user.uid, updatedAt: new Date().toISOString() } });
+      await database.collection("users").updateOne({ uid, role: /^(teacher|instructor)$/i }, { $set: { status: "active", approvedAt: new Date().toISOString(), approvedBy: user.uid, updatedAt: new Date().toISOString() } });
       return NextResponse.json({ success: true, decision });
     }
     const uid = String(body.uid || "").trim();
