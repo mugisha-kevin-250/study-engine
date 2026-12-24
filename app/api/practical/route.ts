@@ -131,8 +131,12 @@ export async function GET(request:Request){
    // Match legacy sessions by normalized email as well as the verified UID.
    if(emails.length) studentIdentity.push({$expr:{$in:[{$toLower:{$trim:{input:{$ifNull:["$studentEmail",""]}}}},[...new Set(emails)]]}});
    const sessions=await db.collection("practical_sessions").find({$or:studentIdentity}).sort({startedAt:-1}).limit(100).toArray();
-   const taskIds=sessions.map((session:any)=>session.taskId).filter((id:any)=>id);
-   const tasks=taskIds.length?await db.collection("practical_tasks").find({_id:{$in:taskIds}},{projection:{_id:1,destination:1}}).toArray():[];
+   const taskIdStrings=[...new Set(sessions.map((session:any)=>String(session.taskId||"")).filter(Boolean))];
+   // Legacy session records may store taskId as a string while current task
+   // documents use ObjectId. Resolve both representations before mapping tabs.
+   const taskIdLookup:any[]=[...taskIdStrings];
+   for(const id of taskIdStrings){if(ObjectId.isValid(id))taskIdLookup.push(new ObjectId(id));}
+   const tasks=taskIdLookup.length?await db.collection("practical_tasks").find({_id:{$in:taskIdLookup}},{projection:{_id:1,destination:1}}).toArray():[];
    const destinationByTask=new Map(tasks.map((task:any)=>[String(task._id),task.destination==="assessment"?"assessment":"examquiz"]));
    return NextResponse.json({sessions:sessions.map((session:any)=>({
     _id:String(session._id),taskId:String(session.taskId||""),taskTitle:session.taskTitle,trade:session.trade,status:session.status,startedAt:session.startedAt,submittedAt:session.submittedAt||null,markedAt:session.markedAt||null,
