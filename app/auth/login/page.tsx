@@ -280,11 +280,11 @@ export default function LoginPage() {
         <LoginForm />
       </Suspense>
       <aside className="st-auth-story">
-        <header className="st-auth-story-heading"><span>STUDY ENGINE · SKILLTRACK RWANDA</span><h1>Learn skills that<br/><em>move you forward.</em></h1><p>Your next opportunity begins with practical knowledge, confidence and consistent learning.</p></header>
+        <header className="st-auth-story-heading"><span>STUDY ENGINE · SKILLTRACK RWANDA</span><h1>Learn skills that<br/><em>move you forward.</em></h1><p>Your learning space brings trade knowledge, practical activities and progress tracking together. Choose a trade, learn at your pace and build confidence step by step.</p></header>
         <div className="st-auth-story-grid">
-          <article className="st-auth-story-card"><div><b>01 · PRACTICAL LEARNING</b><h2>Build real skills</h2><p>Strengthen the abilities that matter in your chosen trade.</p></div><img src="https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85" alt="Technical skills training"/></article>
-          <article className="st-auth-story-card"><div><b>02 · YOUR PROGRESS</b><h2>See how you grow</h2><p>Follow learning, assessments and achievements in one place.</p></div><img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=900&q=85" alt="Students learning together"/></article>
-          <article className="st-auth-story-card"><div><b>03 · YOUR FUTURE</b><h2>Prepare for opportunity</h2><p>Turn knowledge into confidence and prepare for your next step.</p></div><img src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=900&q=85" alt="Students celebrating their learning achievements" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "https://images.unsplash.com/photo-1523580846011-d3a5bc25702b?auto=format&fit=crop&w=900&q=85"; }}/></article>
+          <article className="st-auth-story-card"><div className="st-auth-card-number">01</div><div className="st-auth-card-copy"><b>PRACTICAL LEARNING</b><h2>Build real skills</h2><p>Explore lessons and practical activities designed to connect classroom knowledge with workplace skills.</p></div></article>
+          <article className="st-auth-story-card"><div className="st-auth-card-number">02</div><div className="st-auth-card-copy"><b>YOUR PROGRESS</b><h2>Know how you are doing</h2><p>Review your learning, follow your progress and understand where you can improve.</p></div></article>
+          <article className="st-auth-story-card"><div className="st-auth-card-number">03</div><div className="st-auth-card-copy"><b>YOUR NEXT STEP</b><h2>Prepare for opportunity</h2><p>Develop confidence across your chosen TVET trade and get ready to apply what you learn.</p></div></article>
         </div>
       </aside>
     </div>
