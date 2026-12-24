@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { getAuth } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import Link from "next/link";
 
 type Teacher = { uid:string; email:string; fullName:string; classes:string[]; classNames?:string[]; levels:string[]; courseIds?:string[]; status:string };
@@ -9,10 +9,12 @@ type CourseOption = { id:string; courseCode:string; title:string; tradeId:string
 type TeacherApplication = { uid:string; fullName:string; email:string; tradeId:string; level:string; createdAt:string };
 type SortMode = "trade" | "level" | "name" | "status" | "email";
 async function headers() {
-  const auth=getAuth(); await auth.authStateReady();
-  const token=await auth.currentUser?.getIdToken();
-  if(!token) throw new Error("Sign in as the administrator first.");
-  return { Authorization:"Bearer "+token, "Content-Type":"application/json" };
+  if (!auth) throw new Error("Firebase authentication is unavailable. Refresh the page and sign in again.");
+  await auth.authStateReady();
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error("Your administrator session is not connected to Firebase. Sign out of the Admin Portal, sign in again, then reopen Teacher Management.");
+  const token = await currentUser.getIdToken(true);
+  return { Authorization: "Bearer " + token, "Content-Type": "application/json" };
 }
 export default function TeacherManagementPage(){
  const [teachers,setTeachers]=useState<Teacher[]>([]);
@@ -21,10 +23,24 @@ export default function TeacherManagementPage(){
  const [levelOptions,setLevelOptions]=useState<string[]>([]); const [courseOptions,setCourseOptions]=useState<CourseOption[]>([]);
  const [fullName,setFullName]=useState(""); const [email,setEmail]=useState("");
  const [classes,setClasses]=useState<string[]>([]); const [levels,setLevels]=useState<string[]>([]); const [courseIds,setCourseIds]=useState<string[]>([]);
- const [message,setMessage]=useState(""); const [busy,setBusy]=useState(false);
+ const [message,setMessage]=useState(""); const [busy,setBusy]=useState(false); const [loading,setLoading]=useState(true);
  const [sortMode,setSortMode]=useState<SortMode>("trade");
- async function load(){const h=await headers();const r=await fetch("/api/staff",{headers:h,cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load teachers");setTeachers(d.teachers||[]);setPendingApplications(d.pendingApplications||[]);setClassOptions(d.classOptions||[]);setLevelOptions(d.levelOptions||[]);setCourseOptions(d.courseOptions||[]);}
- useEffect(()=>{load().catch(e=>setMessage(e.message));},[]);
+ async function load(){
+   setLoading(true);
+   try {
+     const h=await headers();
+     const r=await fetch("/api/staff",{headers:h,credentials:"same-origin",cache:"no-store"});
+     const d=await r.json();
+     if(!r.ok) throw new Error(d.error||`Unable to load teachers (HTTP ${r.status}).`);
+     setTeachers(d.teachers||[]);
+     setPendingApplications(d.pendingApplications||[]);
+     setClassOptions(d.classOptions||[]);
+     setLevelOptions(d.levelOptions||[]);
+     setCourseOptions(d.courseOptions||[]);
+     setMessage("");
+   } finally { setLoading(false); }
+ }
+ useEffect(()=>{load().catch(e=>setMessage(e instanceof Error?e.message:"Unable to load teacher records."));},[]);
  const sortedTeachers=useMemo(()=>[...teachers].sort((a,b)=>{
    const trades=(t:Teacher)=>(t.classNames||t.classes||[]).join(", ").toLocaleLowerCase();
    const study=(t:Teacher)=>(t.levels||[]).join(", ").toLocaleLowerCase();
@@ -53,11 +69,11 @@ export default function TeacherManagementPage(){
   </section>
   <section className="st-teacher-panel">
    <div className="st-teacher-section-heading"><div><span>REVIEW QUEUE</span><h2>Pending teacher registrations</h2></div><span className="st-teacher-count">{pendingApplications.length} awaiting approval</span></div>
-   {pendingApplications.length? <div className="space-y-3">{pendingApplications.map(app=><article key={app.uid} className="st-teacher-list-item"><div><b>{app.fullName}</b><p>{app.email} · {classOptions.find(o=>o.id===app.tradeId)?.name||app.tradeId} · {app.level}</p><small>Registered {app.createdAt?new Date(app.createdAt).toLocaleDateString():"recently"}</small></div><div className="flex gap-2"><button disabled={busy} onClick={()=>decideApplication(app,"reject")} className="st-teacher-danger">Reject</button><button disabled={busy} onClick={()=>decideApplication(app,"approve")} className="st-teacher-primary">Approve</button></div></article>)}</div>:<p className="st-teacher-empty">No teacher registrations are waiting for approval.</p>}
+   {loading?<p className="st-teacher-empty">Loading teacher registrations…</p>:pendingApplications.length? <div className="space-y-3">{pendingApplications.map(app=><article key={app.uid} className="st-teacher-list-item"><div><b>{app.fullName}</b><p>{app.email} · {classOptions.find(o=>o.id===app.tradeId)?.name||app.tradeId} · {app.level}</p><small>Registered {app.createdAt?new Date(app.createdAt).toLocaleDateString():"recently"}</small></div><div className="flex gap-2"><button disabled={busy} onClick={()=>decideApplication(app,"reject")} className="st-teacher-danger">Reject</button><button disabled={busy} onClick={()=>decideApplication(app,"approve")} className="st-teacher-primary">Approve</button></div></article>)}</div>:<p className="st-teacher-empty">No teacher registrations are waiting for approval.</p>}
   </section>
   <section className="st-teacher-panel">
    <div className="st-teacher-section-heading st-teacher-directory-heading"><div><span>MANAGE STAFF</span><h2>Teachers</h2><p>{teachers.length} {teachers.length===1?"teacher":"teachers"} in the directory</p></div><label className="st-teacher-sort">Sort teachers<select value={sortMode} onChange={e=>setSortMode(e.target.value as SortMode)}><option value="trade">By trade</option><option value="level">By study level</option><option value="name">By name</option><option value="status">By status</option><option value="email">By email</option></select></label></div>
-   {sortedTeachers.length?<div className="space-y-3">{sortedTeachers.map(t=><article key={t.uid} className="st-teacher-list-item"><div><b>{t.fullName}</b><p>{t.email}</p><div className="st-teacher-tags">{(t.classNames||t.classes).map((name,i)=><span key={name+i}>{name}</span>)}{t.levels.map((level,i)=><span key={level+i}>{level}</span>)}{(t.courseIds||[]).map((id,i)=><span key={id+i}>{courseOptions.find(c=>c.id===id)?.title||id}</span>)}</div></div><div className="flex items-center gap-3"><span className={t.status==="active"?"st-teacher-status-active":"st-teacher-status-paused"}>{t.status==="active"?"Active":"Suspended"}</span><button onClick={()=>toggle(t).catch(e=>setMessage(e.message))} className="st-teacher-secondary">{t.status==="active"?"Suspend":"Reactivate"}</button></div></article>)}</div>:<p className="st-teacher-empty">No teachers added yet.</p>}
+   {loading?<p className="st-teacher-empty">Loading teacher directory…</p>:sortedTeachers.length?<div className="space-y-3">{sortedTeachers.map(t=><article key={t.uid} className="st-teacher-list-item"><div><b>{t.fullName}</b><p>{t.email}</p><div className="st-teacher-tags">{(t.classNames||t.classes).map((name,i)=><span key={name+i}>{name}</span>)}{t.levels.map((level,i)=><span key={level+i}>{level}</span>)}{(t.courseIds||[]).map((id,i)=><span key={id+i}>{courseOptions.find(c=>c.id===id)?.title||id}</span>)}</div></div><div className="flex items-center gap-3"><span className={t.status==="active"?"st-teacher-status-active":"st-teacher-status-paused"}>{t.status==="active"?"Active":"Suspended"}</span><button onClick={()=>toggle(t).catch(e=>setMessage(e.message))} className="st-teacher-secondary">{t.status==="active"?"Suspend":"Reactivate"}</button></div></article>)}</div>:<p className="st-teacher-empty">No teachers added yet.</p>}
   </section>
   <footer className="st-teacher-footer">SkillTrack Rwanda <span>·</span> Study Engine</footer>
  </div></main>;
