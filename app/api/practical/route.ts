@@ -76,6 +76,12 @@ function queuePracticalGrade(db: any, session: any, assessorUid: string, autoApp
  });
 }
 
+function canAccessPracticalCourse(user:any, task:any) {
+ if(isPrimaryAdmin(user)) return true;
+ const assigned=Array.isArray(user?.staffAssignments?.courseIds)?user.staffAssignments.courseIds.map(String):[];
+ return Boolean(task?.syllabusId && assigned.includes(String(task.syllabusId)));
+}
+
 async function teacherTaskFilter(db: any, user: any) {
  if (isPrimaryAdmin(user)) return {};
  const assignments = user?.staffAssignments || {};
@@ -257,7 +263,7 @@ export async function POST(request:Request){
     if(String(courseData.level||"")!==String(body.level||existing.level||"Level 4"))throw new Error("The selected course does not match this study level.");
     const assignedCourses=(user as any).staffAssignments?.courseIds||[];
     if(!isPrimaryAdmin(user)&&!assignedCourses.includes(courseId))throw new Error("This course is not assigned to your teacher account.");
-    if(!canAccessTeacherAssignment(user,String(existing.trade||""),String(existing.level||""))||!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4")))throw new Error("This practical assessment is outside your assigned classes or levels.");
+    if(!canAccessTeacherAssignment(user,String(existing.trade||""),String(existing.level||""))||!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4"))||!canAccessPracticalCourse(user,existing))throw new Error("This practical assessment is outside your assigned courses, classes or levels.");
     const nextRules=Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).trim()).filter(Boolean).slice(0,30):[];
     const nextDeliverables=Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).trim()).filter(Boolean).slice(0,20):[];
     const nextDestination=body.destination==="assessment"?"assessment":"examquiz";
@@ -279,7 +285,7 @@ export async function POST(request:Request){
     const db=await practicalDb(),id=new ObjectId(taskId);
     const task=await db.collection("practical_tasks").findOne({_id:id});
     if(!task)throw new Error("Practical examination not found.");
-    if(!canAccessTeacherAssignment(user,String(task.trade||""),String(task.level||"")))throw new Error("This practical assessment is outside your assigned classes or levels.");
+    if(!canAccessTeacherAssignment(user,String(task.trade||""),String(task.level||""))||!canAccessPracticalCourse(user,task))throw new Error("This practical assessment is outside your assigned courses, classes or levels.");
     const attempts=await db.collection("practical_sessions").countDocuments({taskId:id});
     if(attempts>0)throw new Error("This examination already has student attempts. It cannot be permanently deleted; keep it for the student assessment record.");
     if(task.teacherDemo?.fileId){
