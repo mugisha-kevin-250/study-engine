@@ -12,7 +12,6 @@ import {
   Sparkles, 
   Search, 
   ArrowRight, 
-  ShieldCheck, 
   Building2, 
   User, 
   Terminal,
@@ -37,7 +36,6 @@ import {
   Code2,
   Trophy,
   ChevronDown,
-  Download
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
