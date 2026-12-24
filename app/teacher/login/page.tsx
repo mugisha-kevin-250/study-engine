@@ -52,14 +52,13 @@ export default function TeacherLoginPage() {
     <aside className="st-auth-story">
   <header className="st-auth-story-heading"><span>STUDY ENGINE · TEACHER WORKSPACE</span><h1>Teach with clarity<br/><em>support every learner.</em></h1><p>Access your assigned teaching workspace to prepare learning activities, manage assessments and guide student progress.</p></header>
   <div className="st-auth-info-panel">
-    <div className="st-auth-info-emoji" aria-hidden="true">👩‍🏫 📚</div>
     <span className="st-auth-info-kicker">STUDY ENGINE · TEACHER WORKSPACE</span>
     <h2>Inspire learning.<br/><strong>Shape futures.</strong></h2>
     <p>Your teaching workspace brings classroom planning, assessment and learner support together. Sign in with your approved teacher account to continue.</p>
     <div className="st-auth-info-points">
-      <div><span>📝</span><p><b>Prepare learning activities</b><small>Create questions, assignments and practical assessments for your classes.</small></p></div>
-      <div><span>✅</span><p><b>Review and give feedback</b><small>Check learner work and explain strengths and areas to improve.</small></p></div>
-      <div><span>📈</span><p><b>Support student progress</b><small>Use assessment insights to guide every learner towards better outcomes.</small></p></div>
+      <div><p><b>Prepare learning activities</b><small>Create questions, assignments and practical assessments for your classes.</small></p></div>
+      <div><p><b>Review and give feedback</b><small>Check learner work and explain strengths and areas to improve.</small></p></div>
+      <div><p><b>Support student progress</b><small>Use assessment insights to guide every learner towards better outcomes.</small></p></div>
     </div>
     <div className="st-auth-info-footer">TEACH · GUIDE · EMPOWER</div>
   </div>
