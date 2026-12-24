@@ -495,27 +495,7 @@ export default function CatalogPage() {
                       </button>
                     </div>
                   )
-                ) : (
-                  <div className="flex items-center space-x-2">
-                    <Link
-                      href="/auth/login"
-                      prefetch={false}
-                      className="glow-border inline-flex items-center space-x-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-[#141416] transition-all"
-                    >
-                      <LogIn className="h-3.5 w-3.5" />
-                      <span>Student Login</span>
-                    </Link>
-
-                    <Link
-                      href="/auth/register"
-                      prefetch={false}
-                      className="glow-border inline-flex items-center space-x-1.5 rounded-full bg-emerald-500 px-3.5 py-1.5 text-xs font-bold text-[#141416] hover:bg-emerald-400 transition-all shadow-sm"
-                    >
-                      <UserPlus className="h-3.5 w-3.5" />
-                      <span>Register</span>
-                    </Link>
-                  </div>
-                )}
+                ) : null
 
 
 
@@ -526,18 +506,12 @@ export default function CatalogPage() {
                   <FileQuestion className="h-3.5 w-3.5 text-white" />
                   <span className="text-white">Questions</span>
                 </Link>
-                <Link
-                  href={adminUser ? "/admin" : "/admin/login"}
-                  prefetch={false}
-                  className="st-header-action-green"
-                >
-                  <ShieldCheck className="h-3.5 w-3.5 text-white" />
-                  <span className="text-white">Teacher Portal</span>
-                </Link>
-                <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe" className="st-header-action-green" aria-label="Download SkillTrack Rwanda installer">
-                  <Download className="h-3.5 w-3.5 text-white" />
-                  <span className="text-white">Download Installer</span>
-                </a>
+                {!currentUser && (
+                  <Link href="/auth/register" prefetch={false} className="st-header-action-green" aria-label="Register for Study Engine">
+                    <UserPlus className="h-3.5 w-3.5 text-white" />
+                    <span className="text-white">Register</span>
+                  </Link>
+                )}
                 </div>
               </div>
             </header>
