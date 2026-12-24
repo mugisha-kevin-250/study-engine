@@ -497,7 +497,7 @@ export default function CatalogPage() {
                   <FileQuestion className="h-3.5 w-3.5 text-white" />
                   <span className="text-white">Questions</span>
                 </Link>
-                <Link href="/admin/" prefetch={false} className="st-header-action-green" aria-label="Open Teacher Portal">
+                <Link href="/teacher/login" prefetch={false} className="st-header-action-green" aria-label="Open Teacher Login">
                   <ShieldCheck className="h-3.5 w-3.5 text-white" />
                   <span className="text-white">Teacher Portal</span>
                 </Link>
