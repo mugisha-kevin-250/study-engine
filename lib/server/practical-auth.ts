@@ -133,7 +133,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
       console.warn("[auth] teacher session has no matching active staff record", { uidPresent: Boolean(teacherSession.uid), emailPresent: Boolean(teacherSession.email) });
       throw new Error("TEACHER_ACCESS_REQUIRED");
     }
-    return { uid: String(staff.uid || teacherSession.uid), email: String(staff.email || teacherSession.email || ""), role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [] } } as unknown as PracticalUser;
+    return { uid: String(staff.uid || teacherSession.uid), email: String(staff.email || teacherSession.email || ""), role: "teacher", staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || [], levels: staff.levels || [], courseIds: staff.courseIds || [] } } as unknown as PracticalUser;
   }
   const session = readSignedCookie(request, "practical_student_session");
   if (!session || session.role !== "student") throw new Error("AUTH_REQUIRED");
