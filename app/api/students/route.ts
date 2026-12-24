@@ -239,21 +239,30 @@ export async function POST(request: Request) {
             ]
           })
         : null;
-      if (accountType === "teacher" && !staff) return NextResponse.json({ error: "No active teacher assignment was found for this email. Ask the administrator to check Admin → Teachers." }, { status: 403 });
+      const teacherAccount = accountType === "teacher" && String(account.role || "").toLowerCase() === "teacher" &&
+        !["deleted", "rejected", "suspended", "pending_approval"].includes(String(account.status || "").toLowerCase());
+      if (accountType === "teacher" && !staff && !teacherAccount) return NextResponse.json({ error: "No active teacher account was found for this email. Ask the administrator to approve your teacher account." }, { status: 403 });
       if (accountType === "student" && (account.role === "teacher" || await (await practicalDb()).collection("staff").findOne({ role: "teacher", status: "active", email: String(account.email || "").trim().toLowerCase() }))) return NextResponse.json({ error: "This account is assigned as a teacher. Please use Teacher Login." }, { status: 403 });
       if (account.role === "teacher" && account.status === "pending_approval") return NextResponse.json({ error: "Your teacher registration is awaiting administrator approval." }, { status: 403 });
       if (!staff && account.status === "pending_approval") return NextResponse.json({ error: "Your registration is pending approval by your teacher." }, { status: 403 });
       if (account.status === "rejected" || account.status === "deleted") return NextResponse.json({ error: account.suspensionReason || "Your account is not active. Contact your teacher." }, { status: 403 });
       if (!String(account.passwordHash || "").startsWith("scrypt$")) await collection.updateOne({ uid: account.uid }, { $set: { passwordHash: hashPassword(password) } });
-      const response = NextResponse.json({ success: true, user: staff ? { ...publicStudent(account), role: "teacher", classes: staff.classes || staff.tradeIds || [], tradeIds: staff.tradeIds || staff.classes || [], levels: staff.levels || [], staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || staff.classes || [], levels: staff.levels || [] } } : publicStudent(account), teacher: Boolean(staff) });
-      if (staff) {
-        // Always include the verified login email in the signed teacher cookie.
-        // Some legacy staff records have a missing email or a UID that differs
-        // from the underlying user account; the login identifier is a verified
-        // email here when the teacher signs in with an email address.
-        const teacherEmail = String(staff.email || account.email || (identifier.includes("@") ? identifier : "")).trim().toLowerCase();
-        response.headers.append("Set-Cookie", teacherCookie(String(staff.uid || account.uid), teacherEmail));
-      }
+      const isTeacherLogin = Boolean(staff || teacherAccount);
+      const teacherEmail = String(staff?.email || account.email || (identifier.includes("@") ? identifier : "")).trim().toLowerCase();
+      const teacherUid = String(staff?.uid || account.uid || "");
+      const response = NextResponse.json({
+        success: true,
+        user: isTeacherLogin ? {
+          ...publicStudent(account), role: "teacher",
+          classes: staff?.classes || staff?.tradeIds || [],
+          tradeIds: staff?.tradeIds || staff?.classes || [],
+          levels: staff?.levels || [],
+          courseIds: staff?.courseIds || [],
+          staffAssignments: { classes: staff?.classes || [], tradeIds: staff?.tradeIds || staff?.classes || [], levels: staff?.levels || [], courseIds: staff?.courseIds || [] }
+        } : publicStudent(account),
+        teacher: isTeacherLogin
+      });
+      if (isTeacherLogin) response.headers.append("Set-Cookie", teacherCookie(teacherUid, teacherEmail));
       else response.headers.append("Set-Cookie", studentCookie(account.uid, account.email || ""));
       return response;
     }
