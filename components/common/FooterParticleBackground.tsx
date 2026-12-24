@@ -52,13 +52,13 @@ export default function FooterParticleBackground({ variant = "footer" }: { varia
         const sphere = new THREE.SphereGeometry(1, 16, 12);
         const palette = [0x60a5fa, 0x38bdf8, 0x2563eb, 0x93c5fd, 0x22d3ee];
 
-        for (let i = 0; i < 26; i += 1) {
-          // Medium particles are intentionally large enough to read clearly on the footer.
-          const radius = 0.48 + Math.random() * 0.62;
+        const particleCount = variant === "global" ? 110 : 26;
+        for (let i = 0; i < particleCount; i += 1) {
+          const radius = variant === "global" ? 0.035 + Math.random() * 0.055 : 0.18 + Math.random() * 0.22;
           const material = new THREE.MeshBasicMaterial({
             color: palette[i % palette.length],
             transparent: true,
-            opacity: variant === "global" ? 0.28 + Math.random() * 0.22 : 0.32 + Math.random() * 0.2,
+            opacity: variant === "global" ? 0.52 + Math.random() * 0.25 : 0.32 + Math.random() * 0.2,
             depthWrite: false,
           });
           const mesh = new THREE.Mesh(sphere, material);
@@ -106,7 +106,7 @@ export default function FooterParticleBackground({ variant = "footer" }: { varia
           const width = Math.max(host.clientWidth, 1);
           const height = Math.max(host.clientHeight, 1);
           const aspect = width / height;
-          const viewHeight = variant === "global" ? 18 : 12;
+          const viewHeight = variant === "global" ? 22 : 12;
           camera.left = (-viewHeight * aspect) / 2;
           camera.right = (viewHeight * aspect) / 2;
           camera.top = viewHeight / 2;
@@ -137,8 +137,8 @@ export default function FooterParticleBackground({ variant = "footer" }: { varia
           const time = now * 0.00025;
 
           objects.forEach((item, index) => {
-            item.mesh.position.x = item.x + Math.sin(time * item.speed + item.phase) * (variant === "global" ? 0.38 : 0.7);
-            item.mesh.position.y = item.y + Math.cos(time * item.speed * 0.8 + item.phase) * (variant === "global" ? 0.28 : 0.5);
+            item.mesh.position.x = item.x + Math.sin(time * item.speed + item.phase) * (variant === "global" ? 0.72 : 0.7);
+            item.mesh.position.y = item.y + Math.cos(time * item.speed * 0.8 + item.phase) * (variant === "global" ? 0.55 : 0.5);
             item.mesh.rotation.z += elapsed * item.speed * 0.12;
             const pulse = 1 + Math.sin(time * 0.45 + index) * 0.025;
             item.mesh.scale.setScalar(item.radius * pulse);
@@ -176,7 +176,7 @@ export default function FooterParticleBackground({ variant = "footer" }: { varia
     <div
       ref={hostRef}
       aria-hidden="true"
-      className={variant === "global" ? "st-global-particles pointer-events-none fixed inset-0 z-0 overflow-hidden" : "st-footer-particles pointer-events-none absolute inset-0 z-0 overflow-hidden"}
+      className={variant === "global" ? "st-global-particles pointer-events-none fixed inset-0 z-[8] overflow-hidden" : "st-footer-particles pointer-events-none absolute inset-0 z-0 overflow-hidden"}
     />
   );
 }
