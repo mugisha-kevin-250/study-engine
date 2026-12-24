@@ -1232,3 +1232,26 @@ html body footer.st-site-footer :is(.st-footer-link, .st-footer-installer):focus
 @media(prefers-reduced-motion:reduce) {
   html body footer.st-site-footer .st-footer-particles canvas {display:none!important}
 }
+
+
+/* Subtle site-wide floating particle layer, behind every portal. */
+html body .st-global-particles {
+  position:fixed!important;
+  inset:0!important;
+  z-index:0!important;
+  opacity:.58;
+  overflow:hidden!important;
+  background:
+    radial-gradient(circle at 14% 18%,rgba(37,99,235,.10),transparent 26%),
+    radial-gradient(circle at 82% 72%,rgba(14,165,233,.08),transparent 28%);
+}
+html body .st-global-particles canvas {
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  mix-blend-mode:screen;
+}
+html body .st-site-footer .st-footer-particles { opacity:.72!important; }
+@media(prefers-reduced-motion:reduce) {
+  html body .st-global-particles canvas {display:none!important}
+}
