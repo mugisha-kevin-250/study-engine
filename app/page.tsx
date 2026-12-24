@@ -439,6 +439,33 @@ export default function CatalogPage() {
                       </button>
                     );
                   })}
+                  {currentUser.role === "student" && (
+                    <div className="relative ml-1">
+                      <button
+                        type="button"
+                        onClick={() => setIsStudentMenuOpen((open) => !open)}
+                        aria-expanded={isStudentMenuOpen}
+                        aria-haspopup="menu"
+                        aria-label="Open student profile menu"
+                        title="Student profile"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-blue-300 bg-blue-700 text-white shadow-lg shadow-blue-950/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-600 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-400/40"
+                      >
+                        <User className="h-5 w-5" />
+                      </button>
+                      {isStudentMenuOpen && (
+                        <div role="menu" className="absolute right-0 top-[calc(100%+10px)] z-[100] w-64 overflow-hidden rounded-2xl border border-blue-200 bg-white p-2 text-slate-900 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200">
+                          <div className="rounded-xl bg-blue-50 px-3.5 py-3">
+                            <p className="truncate text-sm font-extrabold text-slate-900">{currentUser.fullName}</p>
+                            <p className="mt-1 text-xs font-semibold text-blue-700">{currentUser.level || "Student level not assigned"}</p>
+                          </div>
+                          <button type="button" role="menuitem" onClick={handleLogout} disabled={isLoggingOut} className="mt-2 inline-flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-left text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-60">
+                            {isLoggingOut ? <span className="st-button-spinner" aria-hidden="true" /> : <LogOut className="h-4 w-4" />}
+                            {isLoggingOut ? "Signing out..." : "Logout"}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </nav>
               ) : (
                 <div className="hidden md:flex items-center space-x-2 text-[11px] font-mono text-[#A1A1AA]">
@@ -456,38 +483,7 @@ export default function CatalogPage() {
                 {currentUser && <NotificationBell userId={currentUser.uid} />}
 
                 {currentUser ? (
-                  currentUser.role === "student" ? (
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => setIsStudentMenuOpen((open) => !open)}
-                        aria-expanded={isStudentMenuOpen}
-                        aria-haspopup="menu"
-                        aria-label="Open student profile menu"
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-blue-300 bg-blue-700 text-white shadow-lg shadow-blue-950/20 transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-600 hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-400/40"
-                      >
-                        <User className="h-5 w-5" />
-                      </button>
-                      {isStudentMenuOpen && (
-                        <div role="menu" className="absolute right-0 top-[calc(100%+10px)] z-[80] w-64 overflow-hidden rounded-2xl border border-blue-200 bg-white p-2 text-slate-900 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200">
-                          <div className="rounded-xl bg-blue-50 px-3.5 py-3">
-                            <p className="truncate text-sm font-extrabold text-slate-900">{currentUser.fullName}</p>
-                            <p className="mt-1 text-xs font-semibold text-blue-700">{currentUser.level || "Student level not assigned"}</p>
-                          </div>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={handleLogout}
-                            disabled={isLoggingOut}
-                            className="mt-2 inline-flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-left text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-60"
-                          >
-                            {isLoggingOut ? <span className="st-button-spinner" aria-hidden="true" /> : <LogOut className="h-4 w-4" />}
-                            {isLoggingOut ? "Signing out..." : "Logout"}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
+                  currentUser.role === "student" ? null : (
                     <div className="flex items-center space-x-2 rounded-full bg-[#141416] border border-[#2E2E34] pl-3.5 pr-1.5 py-1">
                       <div className="hidden sm:flex flex-col text-right leading-tight">
                         <span className="text-xs font-bold text-[#EAEAE6]">{currentUser.fullName}</span>
@@ -521,6 +517,15 @@ export default function CatalogPage() {
                   </div>
                 )}
 
+
+
+
+
+                <div className="st-header-green-actions">
+                <Link href="/student/questions" className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-emerald-600 bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-emerald-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-700 hover:bg-emerald-700 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30">
+                  <FileQuestion className="h-3.5 w-3.5 text-white" />
+                  <span className="text-white">Questions</span>
+                </Link>
                 {(!currentUser || adminUser) && (
                   <Link
                     href={adminUser ? "/admin" : "/admin/login"}
@@ -531,15 +536,11 @@ export default function CatalogPage() {
                     <span className="text-white">Teacher Portal</span>
                   </Link>
                 )}
-
                 <a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe" className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-emerald-600 bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-emerald-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-700 hover:bg-emerald-700 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30" aria-label="Download SkillTrack Rwanda installer">
                   <Download className="h-3.5 w-3.5 text-white" />
                   <span className="text-white">Download Installer</span>
                 </a>
-                <Link href="/student/questions" className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-emerald-600 bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-md shadow-emerald-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-700 hover:bg-emerald-700 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30">
-                  <FileQuestion className="h-3.5 w-3.5 text-white" />
-                  <span className="text-white">Questions</span>
-                </Link>
+                </div>
               </div>
             </header>
 
