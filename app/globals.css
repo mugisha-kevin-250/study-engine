@@ -2814,3 +2814,23 @@ body:has(.st-student-dashboard[data-account-theme="dark"]) {
 body:has(.st-student-dashboard[data-account-theme="dark"]) {
   min-height:100vh!important;
 }
+
+
+/* Hard override for the welcome/student outer frame only.
+   Keep the blue hero, pathway cards, tool cards and buttons untouched. */
+.st-student-dashboard[data-account-theme="dark"] {
+  background-color:#101827!important;
+  background-image:none!important;
+}
+.st-student-dashboard[data-account-theme="dark"] > .mx-auto {
+  background-color:#101827!important;
+}
+.st-student-dashboard[data-account-theme="dark"] > .mx-auto > .rounded-\[28px\] {
+  background-color:#101827!important;
+  background-image:none!important;
+  border-color:#33445f!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-student-header {
+  background-color:#182338!important;
+  border-color:#33445f!important;
+}
