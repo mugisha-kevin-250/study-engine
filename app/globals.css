@@ -2431,3 +2431,23 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
 @media(prefers-reduced-motion:reduce) {
   .st-teacher-tools-track {animation:none!important;transform:none!important}
 }
+
+
+/* Keep the marquee interactive: users can swipe or scroll in either direction. */
+.st-teacher-tools-viewport {
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  touch-action:pan-x pan-y!important;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  overscroll-behavior-x:contain;
+  cursor:grab;
+}
+.st-teacher-tools-viewport::-webkit-scrollbar {display:none!important}
+.st-teacher-tools-viewport:active {cursor:grabbing}
+.st-teacher-tools-track {overflow:visible!important}
+.st-teacher-tools-viewport:hover .st-teacher-tools-track,
+.st-teacher-tools-viewport:focus-within .st-teacher-tools-track,
+.st-teacher-tools-viewport:active .st-teacher-tools-track {
+  animation-play-state:paused!important;
+}
