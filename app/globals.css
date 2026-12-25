@@ -2379,18 +2379,17 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
 }
 @media(max-width:640px) {
   .st-teacher-tools-group {
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    grid-auto-rows:auto;
+    display:flex!important;
+    flex-flow:row nowrap!important;
     gap:12px!important;
-    width:calc(100vw - 32px)!important;
+    width:max-content!important;
     padding-right:12px!important;
   }
   .st-teacher-tools-group .st-teacher-tool-cycle {
-    width:100%!important;
-    max-width:none!important;
-    min-width:0!important;
-    flex:none!important;
+    flex:0 0 calc((100vw - 48px)/2)!important;
+    width:calc((100vw - 48px)/2)!important;
+    max-width:calc((100vw - 48px)/2)!important;
+    min-width:calc((100vw - 48px)/2)!important;
     aspect-ratio:1/1!important;
     padding:12px!important;
   }
