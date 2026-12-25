@@ -438,7 +438,6 @@ export default function CatalogPage() {
                       </button>
                     );
                   })}
-                  {currentUser.role === "student" && <Link href="/student/results" className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/50 bg-blue-600 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-blue-500"><Trophy className="h-3.5 w-3.5" /> Academic results</Link>}
                   {currentUser.role === "student" && (
                     <div className="st-student-profile-menu relative ml-1">
                       <button
@@ -671,22 +670,35 @@ export default function CatalogPage() {
                   )}
                 </div>
 
-                <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <button type="button" onClick={() => setStudentPortalTab("courses")} className={`st-home-feature-tile group rounded-[26px] p-5 sm:p-6 text-left ${studentPortalTab === "courses" ? "is-selected" : ""}`}>
-                    <div className="flex items-center justify-between"><span className="st-home-tile-icon"><BookOpen className="h-5 w-5" /></span><span className="text-xs font-mono font-bold text-slate-400">{filtered.length} courses</span></div>
-                    <div className="mt-8"><h4 className="text-sm font-extrabold text-slate-900">Course syllabi</h4><p className="mt-1 text-xs leading-5 text-slate-500">Notes, modules and learning outcomes</p></div>
-                    <div className="mt-4 flex items-center gap-2 text-xs font-bold text-blue-700">Explore courses <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></div>
-                  </button>
-                  <button type="button" onClick={() => currentUser ? setStudentPortalTab("assignments") : router.push("/auth/login")} className={`st-home-feature-tile group rounded-[26px] p-5 sm:p-6 text-left ${studentPortalTab === "assignments" ? "is-selected" : ""}`}>
-                    <div className="flex items-center justify-between"><span className="st-home-tile-icon"><Award className="h-5 w-5" /></span><ArrowRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1" /></div>
-                    <div className="mt-8"><h4 className="text-sm font-extrabold text-slate-900">Assignments</h4><p className="mt-1 text-xs leading-5 text-slate-500">Tasks, submissions and practical work</p></div>
-                    <div className="mt-4 flex items-center gap-2 text-xs font-bold text-blue-700">View assignments <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></div>
-                  </button>
-                  <button type="button" onClick={() => currentUser ? setStudentPortalTab("exams") : router.push("/auth/login")} className={`st-home-feature-tile group rounded-[26px] p-5 sm:p-6 text-left ${studentPortalTab === "exams" || studentPortalTab === "groups" ? "is-selected" : ""}`}>
-                    <div className="flex items-center justify-between"><span className="st-home-tile-icon"><FileQuestion className="h-5 w-5" /></span><Users className="h-4 w-4 text-slate-400" /></div>
-                    <div className="mt-8"><h4 className="text-sm font-extrabold text-slate-900">Exams &amp; groups</h4><p className="mt-1 text-xs leading-5 text-slate-500">Timed assessments and team projects</p></div>
-                    <div className="mt-4 flex items-center gap-2 text-xs font-bold text-blue-700">Open workspace <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" /></div>
-                  </button>
+                <div className="min-w-0 lg:col-span-8">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-blue-700">Learning tools</p>
+                    <div className="flex gap-2">
+                      <button type="button" aria-label="Scroll learning tools left" onClick={(e) => e.currentTarget.parentElement?.parentElement?.nextElementSibling?.scrollBy({left:-260,behavior:"smooth"})} className="grid h-9 w-9 place-items-center rounded-full border border-blue-100 bg-white text-blue-700 shadow-sm hover:bg-blue-50">←</button>
+                      <button type="button" aria-label="Scroll learning tools right" onClick={(e) => e.currentTarget.parentElement?.parentElement?.nextElementSibling?.scrollBy({left:260,behavior:"smooth"})} className="grid h-9 w-9 place-items-center rounded-full border border-blue-100 bg-white text-blue-700 shadow-sm hover:bg-blue-50">→</button>
+                    </div>
+                  </div>
+                  <div className="st-teacher-tools-viewport">
+                    <div className="st-teacher-tools-track">
+                      {[0,1].map((copy) => (
+                        <div key={copy} className="st-teacher-tools-group">
+                          {[
+                            {title:"Course syllabi",description:"Notes, modules and learning outcomes",action:"Explore courses",icon:BookOpen,selected:studentPortalTab==="courses",click:()=>setStudentPortalTab("courses")},
+                            {title:"Assignments",description:"Tasks, submissions and practical work",action:"View assignments",icon:Award,selected:studentPortalTab==="assignments",click:()=>currentUser?setStudentPortalTab("assignments"):router.push("/auth/login")},
+                            {title:"Exams & groups",description:"Timed assessments and team projects",action:"Open workspace",icon:FileQuestion,selected:studentPortalTab==="exams"||studentPortalTab==="groups",click:()=>currentUser?setStudentPortalTab("exams"):router.push("/auth/login")},
+                            {title:"Results",description:"View your marks and academic performance",action:"View results",icon:Trophy,selected:false,click:()=>currentUser?router.push("/student/results"):router.push("/auth/login")}
+                          ].map((item,index) => {
+                            const Icon=item.icon;
+                            return <button key={item.title} type="button" onClick={item.click} className={`st-home-feature-tile st-teacher-tool-cycle group ${item.selected?"is-selected":""}`} aria-label={item.action}>
+                              <div className="flex w-full items-center justify-center"><span className="st-home-tile-icon"><Icon className="h-5 w-5"/></span></div>
+                              <div className="mt-4 min-w-0 w-full text-center"><h4 className="break-words text-sm font-extrabold leading-tight text-slate-900">{item.title}</h4><p className="mt-2 break-words text-xs leading-[1.35rem] text-slate-500">{item.description}</p></div>
+                              <span className="mt-3 inline-flex w-full min-w-0 flex-wrap items-center justify-center gap-1 text-center text-xs font-extrabold leading-4 text-blue-900">{item.action}<ArrowRight className="h-3.5 w-3.5 shrink-0"/></span>
+                            </button>;
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
