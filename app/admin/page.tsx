@@ -391,8 +391,8 @@ export default function AdminDashboardPage() {
 
   const renderSidebarContent = (collapsed: boolean, isMobileDrawer: boolean = false) => (
     <nav className="flex flex-col gap-5 py-4 px-3">
-      {isPrimaryAdmin && <Link href="/admin/teachers" className="mx-1 flex items-center gap-3 rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-3 py-3 text-sm font-semibold text-cyan-200 hover:bg-cyan-400/15"><Users className="h-4 w-4 shrink-0" /><span>Teacher Management</span></Link>}
-      <Link href="/teacher/questions" className="mx-1 flex items-center gap-3 rounded-xl border border-violet-400/20 bg-violet-400/10 px-3 py-3 text-sm font-semibold text-violet-200 hover:bg-violet-400/15"><Sparkles className="h-4 w-4 shrink-0" /><span>Teacher AI Assistant</span></Link>
+      {isPrimaryAdmin && <Link href="/admin/teachers" className="mx-1 flex items-center gap-3 rounded-xl border border-cyan-300 bg-cyan-400 px-3 py-3 text-sm font-bold text-slate-950 shadow-sm transition-colors hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1C1C1F]"><Users className="h-4 w-4 shrink-0" /><span>Teacher Management</span></Link>}
+      <Link href="/teacher/questions" className="mx-1 flex items-center gap-3 rounded-xl border border-violet-300 bg-violet-400 px-3 py-3 text-sm font-bold text-slate-950 shadow-sm transition-colors hover:bg-violet-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-200 focus-visible:ring-offset-2 focus-visible:ring-offset-[#1C1C1F]"><Sparkles className="h-4 w-4 shrink-0" /><span>Teacher AI Assistant</span></Link>
       {visibleNavSections.map((section) => (
         <div key={section.title} className="space-y-1">
           {!collapsed && (
