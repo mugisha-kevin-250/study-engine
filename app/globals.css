@@ -2530,3 +2530,20 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
 .st-student-dashboard[data-account-theme="dark"] .st-home-dashboard + main :is(h1,h2,h3,h4,p,span,label) {
   color:#e5edf9!important;
 }
+
+
+/* Student account menu contrast: clear readable text in both theme modes. */
+.st-student-account-dropdown { backdrop-filter:blur(16px); }
+.st-student-account-dropdown :is(button,a) { min-height:42px; }
+.st-student-account-dropdown .st-student-account-action { line-height:1.35; }
+.st-student-dashboard[data-account-theme="dark"] .st-student-account-dropdown { background:#111d31!important; border-color:#526782!important; color:#f8fafc!important; }
+.st-student-dashboard[data-account-theme="dark"] .st-student-account-dropdown .st-student-account-summary { background:#223550!important; }
+.st-student-dashboard[data-account-theme="dark"] .st-student-account-dropdown .st-student-account-summary p:first-child { color:#fff!important; }
+.st-student-dashboard[data-account-theme="dark"] .st-student-account-dropdown .st-student-account-summary p:last-child { color:#bfdbfe!important; }
+.st-student-dashboard[data-account-theme="dark"] .st-student-account-dropdown .st-student-account-action { color:#f1f5f9!important; }
+.st-student-dashboard[data-account-theme="dark"] .st-student-account-dropdown .st-student-account-action:hover { background:#2b405d!important; }
+.st-student-dashboard[data-account-theme="dark"] .st-student-account-dropdown .st-student-account-action:last-child { color:#fecdd3!important; }
+.st-student-dashboard[data-account-theme="dark"] .st-student-account-dropdown .st-student-account-action:last-child:hover { background:#4c1d2b!important; }
+.st-student-dashboard[data-account-theme="light"] .st-student-account-dropdown { background:#fff!important; border-color:#cbd5e1!important; color:#0f172a!important; }
+.st-student-dashboard[data-account-theme="light"] .st-student-account-dropdown .st-student-account-action { color:#1e293b!important; }
+.st-student-dashboard[data-account-theme="light"] .st-student-account-dropdown .st-student-account-action:last-child { color:#be123c!important; }
