@@ -20,7 +20,8 @@ const tools=[
 ];
 export default function TeacherDashboardPage(){
 const [teacher,setTeacher]=useState<Teacher|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[search,setSearch]=useState("");
-const toolsTrack=useRef<HTMLDivElement|null>(null);\nconst [marqueePaused,setMarqueePaused]=useState(false);
+const toolsTrack=useRef<HTMLDivElement|null>(null);
+const [marqueePaused,setMarqueePaused]=useState(false);
 async function load(){setLoading(true);setError("");try{const r=await fetch("/api/staff",{credentials:"include",cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load your teacher profile.");if(!d.teacher)throw new Error("Your teacher profile could not be found. Contact the administrator.");setTeacher(d.teacher);}catch(e){setError(e instanceof Error?e.message:"Unable to load teacher dashboard.");}finally{setLoading(false);}}
 useEffect(()=>{void load();},[]);
 useEffect(()=>{if(marqueePaused)return;const timer=window.setInterval(()=>{const el=toolsTrack.current;if(!el)return;const step=el.clientWidth/3+16;if(el.scrollLeft+el.clientWidth>=el.scrollWidth-8)el.scrollTo({left:0,behavior:"smooth"});else el.scrollBy({left:step,behavior:"smooth"});},6500);return()=>window.clearInterval(timer);},[marqueePaused,search]);
