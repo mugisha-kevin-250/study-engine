@@ -2278,3 +2278,17 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
   }
   .st-teacher-allocation {padding:20px!important;min-height:248px}
 }
+
+
+/* Continuous, slow teacher-tool marquee: the duplicated row loops seamlessly.
+   Manual horizontal scrolling and the previous/next controls remain available. */
+.st-teacher-tools-track {
+  scroll-behavior:auto!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+.st-teacher-tool-cycle {
+  flex-shrink:0!important;
+}
