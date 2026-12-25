@@ -369,7 +369,7 @@ export default function CatalogPage() {
   }
 
   return (
-    <div className="min-h-screen bg-transparent text-[#EAEAE6]">
+    <div data-student-page-theme={studentDarkTheme ? "dark" : "light"} className={`min-h-screen text-[#EAEAE6] ${studentDarkTheme ? "bg-[#101827]" : "bg-transparent"}`}>
       {currentUser && (
         <>
           <NotificationAlert userId={currentUser.uid} />
