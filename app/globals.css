@@ -1967,3 +1967,45 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
  }
  .st-home-feature-tile:focus-visible {outline:3px solid #60a5fa;outline-offset:4px}
 }
+
+
+/* Slow continuous 360-degree card cycle with readable front face.
+   The rotating motion is paused on hover so the interactive 3D lift feels stable. */
+@keyframes st-feature-card-cycle {
+  0% { transform:perspective(1100px) rotateY(0deg) rotateZ(0deg); }
+  25% { transform:perspective(1100px) rotateY(90deg) rotateZ(.35deg); }
+  50% { transform:perspective(1100px) rotateY(180deg) rotateZ(0deg); }
+  75% { transform:perspective(1100px) rotateY(270deg) rotateZ(-.35deg); }
+  100% { transform:perspective(1100px) rotateY(360deg) rotateZ(0deg); }
+}
+@keyframes st-feature-card-glow-cycle {
+  from { transform:rotate(0deg); }
+  to { transform:rotate(360deg); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .st-home-feature-tile {
+    animation:st-feature-card-cycle 28s linear infinite;
+    backface-visibility:visible;
+    transform-style:preserve-3d;
+  }
+  .st-home-feature-tile::before {
+    content:"";
+    position:absolute;
+    inset:-2px;
+    z-index:-1;
+    border-radius:inherit;
+    background:conic-gradient(from 0deg,transparent 0 72%,rgba(59,130,246,.55),rgba(96,165,250,.08),transparent);
+    opacity:.55;
+    pointer-events:none;
+    animation:st-feature-card-glow-cycle 12s linear infinite;
+  }
+  .st-home-feature-tile:hover,
+  .st-home-feature-tile:focus-visible {
+    animation-play-state:paused;
+    transform:perspective(900px) translateY(-8px) rotateX(2deg) rotateY(-1.5deg);
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .st-home-feature-tile { animation:none!important; }
+  .st-home-feature-tile::before { animation:none!important; }
+}
