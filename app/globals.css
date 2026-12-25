@@ -2712,3 +2712,94 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
 .st-student-dashboard[data-account-theme="dark"] .st-home-feature-tile :is(h4,p,span) {
   color:#e5edf9!important;
 }
+
+
+/* Final parity pass: signed-out welcome and student portal use the exact
+   teacher dashboard dark canvas, header and slate-panel palette. */
+.st-student-dashboard[data-account-theme="dark"] {
+  background:#101827!important;
+  color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] > .mx-auto > div:first-child {
+  background:#182338!important;
+  border:1px solid #33445f!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.28)!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-student-header {
+  background:#182338!important;
+  color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-student-header > a:first-child {
+  background:#1d4ed8!important;
+  color:#fff!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-student-header > a:first-child svg {
+  color:#fff!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-student-header nav button:not([aria-haspopup="menu"]) {
+  color:#cbd5e1!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-header-utilities {
+  color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-header-utilities > button {
+  background:#1d4ed8!important;
+  border-color:#42649a!important;
+  color:#fff!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-header-utilities > div {
+  background:#182338!important;
+  border-color:#33445f!important;
+  color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-header-utilities > div :is(span,svg) {
+  color:inherit!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-command-grid > :not(.st-home-command-hero) {
+  background:#182338!important;
+  border-color:#33445f!important;
+  color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-command-grid > :not(.st-home-command-hero) :is(h1,h2,h3,h4,p,span,label,small) {
+  color:#dce7f7!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-command-grid > :not(.st-home-command-hero) :is(.bg-white,.bg-slate-50,.bg-blue-50) {
+  background:#22324b!important;
+  border-color:#3b506f!important;
+  color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-command-grid > :not(.st-home-command-hero) :is(.text-slate-900,.text-slate-800,.text-slate-700,.text-slate-600,.text-slate-500) {
+  color:#dce7f7!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-command-grid > :not(.st-home-command-hero) input {
+  background:#101827!important;
+  border-color:#425675!important;
+  color:#f8fafc!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-command-hero {
+  box-shadow:0 18px 48px rgba(0,0,0,.24)!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-dashboard,
+.st-student-dashboard[data-account-theme="dark"] .st-home-dashboard + main {
+  color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-dashboard + main > * {
+  background-color:#182338!important;
+  border-color:#33445f!important;
+  color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] footer {
+  background:#182338!important;
+  border-color:#33445f!important;
+  color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] footer :is(h1,h2,h3,h4,p,span,a,small) {
+  color:#dce7f7!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-feature-tile {
+  background:#1b2a42!important;
+  border-color:#3b506f!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-feature-tile :is(h4,p,span) {
+  color:#e5edf9!important;
+}
