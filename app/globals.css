@@ -2087,3 +2087,42 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
   .st-home-feature-tile {animation:none!important;transform:none!important}
   .st-home-feature-tile::before {animation:none!important}
 }
+
+
+/* Slower, calmer entrance movement for side panels and forms. */
+@media (prefers-reduced-motion:no-preference) {
+  .st-auth-login-page > :not(.st-auth-story),
+  .st-auth-register-page > div.max-w-lg {
+    animation-duration:1.65s!important;
+    animation-timing-function:cubic-bezier(.16,1,.3,1)!important;
+  }
+  .st-auth-login-page > .st-auth-story,
+  .st-auth-login-page::before,
+  .st-auth-register-page::before {
+    animation-duration:1.8s!important;
+    animation-timing-function:cubic-bezier(.16,1,.3,1)!important;
+  }
+  .st-auth-info-panel > * {
+    animation-duration:1.25s!important;
+    animation-timing-function:cubic-bezier(.16,1,.3,1)!important;
+  }
+  html body .st-auth-card-enter {
+    animation-duration:1.5s!important;
+    animation-timing-function:cubic-bezier(.16,1,.3,1)!important;
+  }
+  .st-home-command-hero,
+  .st-home-progress-panel {
+    animation-duration:1.65s!important;
+    animation-timing-function:cubic-bezier(.16,1,.3,1)!important;
+  }
+  .st-home-search-panel {
+    animation-duration:1.55s!important;
+    animation-timing-function:cubic-bezier(.16,1,.3,1)!important;
+  }
+  .st-auth-login-page > :not(.st-auth-story),
+  .st-auth-login-page > .st-auth-story,
+  .st-auth-register-page > div.max-w-lg,
+  .st-auth-register-page::before {
+    will-change:transform,opacity;
+  }
+}
