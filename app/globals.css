@@ -2196,3 +2196,44 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
 @media(prefers-reduced-motion:reduce) {
   .st-home-feature-tile::before {animation:none!important}
 }
+
+
+/* Five matching, larger blue rotating markers around every circular feature tile. */
+@media (prefers-reduced-motion:no-preference) {
+  .st-home-feature-tile::before {
+    inset:0!important;
+    border-radius:50%!important;
+    background:conic-gradient(
+      from 0deg,
+      #2457c5 0deg 12deg,
+      transparent 12deg 72deg,
+      #2457c5 72deg 84deg,
+      transparent 84deg 144deg,
+      #2457c5 144deg 156deg,
+      transparent 156deg 216deg,
+      #2457c5 216deg 228deg,
+      transparent 228deg 288deg,
+      #2457c5 288deg 300deg,
+      transparent 300deg 360deg
+    )!important;
+    animation:st-feature-shell-spin 60s linear infinite!important;
+  }
+  .st-home-feature-tile::after {
+    inset:10px!important;
+    border-radius:50%!important;
+    background:#fff!important;
+  }
+  .st-home-feature-tile.is-selected::after {
+    background:linear-gradient(150deg,#f5f8ff,#fff)!important;
+  }
+  .st-home-feature-tile:hover::before,
+  .st-home-feature-tile:focus-visible::before {
+    animation-duration:60s!important;
+  }
+}
+@media(max-width:640px) {
+  .st-home-feature-tile::after {inset:9px!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  .st-home-feature-tile::before {animation:none!important}
+}
