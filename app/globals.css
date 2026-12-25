@@ -2564,7 +2564,7 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
   z-index:3;
   left:2px;
   right:2px;
-  bottom:24px;
+  bottom:38px;
   height:2px;
   border-radius:999px;
   background:linear-gradient(90deg,rgba(148,163,184,.18),rgba(96,165,250,.65),rgba(148,163,184,.18));
@@ -2575,7 +2575,7 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
   position:absolute;
   z-index:4;
   left:0;
-  bottom:23px;
+  bottom:37px;
   width:46px;
   height:4px;
   border-radius:999px;
