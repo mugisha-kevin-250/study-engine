@@ -491,6 +491,17 @@ export default function CatalogPage() {
               )}
 
               <div className="st-header-utilities flex flex-wrap items-center gap-2 sm:col-span-2">
+                {!currentUser && (
+                  <button
+                    type="button"
+                    onClick={toggleStudentTheme}
+                    aria-label={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"}
+                    title={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-blue-300 bg-white text-blue-800 shadow-md transition hover:-translate-y-0.5 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-400/40"
+                  >
+                    {studentDarkTheme ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                  </button>
+                )}
                 <LiveDateTimeCalendarPill currentUser={currentUser} />
 
                 {currentUser && <NotificationBell userId={currentUser.uid} />}
