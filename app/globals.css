@@ -2344,3 +2344,54 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
   .st-teacher-tool-cycle p {font-size:10.5px!important;line-height:1.35!important}
   .st-teacher-tool-cycle > span:last-child {font-size:10px!important;line-height:1.25!important}
 }
+
+
+/* Stable, transform-driven teacher marquee with two-column cards on phones. */
+.st-teacher-tools-viewport {
+  width:100%;
+  overflow:hidden!important;
+  position:relative;
+  touch-action:pan-y;
+}
+.st-teacher-tools-track {
+  display:flex!important;
+  width:max-content!important;
+  gap:0!important;
+  overflow:visible!important;
+  padding:5px 0 14px!important;
+  will-change:transform;
+  transform:translate3d(0,0,0);
+  transition:none!important;
+  scroll-behavior:auto!important;
+}
+.st-teacher-tools-group {
+  display:flex!important;
+  flex:0 0 auto!important;
+  gap:16px!important;
+  width:max-content!important;
+  padding-right:16px!important;
+  box-sizing:border-box;
+}
+.st-teacher-tools-group .st-teacher-tool-cycle {
+  flex:0 0 240px!important;
+  width:240px!important;
+  max-width:240px!important;
+}
+@media(max-width:640px) {
+  .st-teacher-tools-group {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:auto;
+    gap:12px!important;
+    width:calc(100vw - 32px)!important;
+    padding-right:12px!important;
+  }
+  .st-teacher-tools-group .st-teacher-tool-cycle {
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    flex:none!important;
+    aspect-ratio:1/1!important;
+    padding:12px!important;
+  }
+}
