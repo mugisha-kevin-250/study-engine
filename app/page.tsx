@@ -400,7 +400,7 @@ export default function CatalogPage() {
         <div className="mx-auto max-w-7xl space-y-5">
 
           {/* UPPER DARK-FRAMED BENTO CONTAINER */}
-          <div className="rounded-[28px] bg-[#1C1C1F] border border-[#2D2D32] p-3 sm:p-4 shadow-2xl space-y-3 sm:space-y-4">
+          <div style={{ backgroundColor: studentDarkTheme ? "#101827" : "#ffffff", borderColor: studentDarkTheme ? "#33445f" : "#d4d4dc" }} className="rounded-[28px] border p-3 sm:p-4 shadow-2xl space-y-3 sm:space-y-4">
 
             {/* TOP NOTCHED HEADER BAR */}
             <header className="st-student-header grid grid-cols-1 gap-3 px-2 py-1 sm:grid-cols-[auto_1fr] sm:items-center">
