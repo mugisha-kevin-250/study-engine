@@ -1969,14 +1969,13 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
 }
 
 
-/* Slow continuous 360-degree card cycle with readable front face.
+/* Slow continuous card motion with a full-cycle rotating accent; card text stays readable.
    The rotating motion is paused on hover so the interactive 3D lift feels stable. */
 @keyframes st-feature-card-cycle {
-  0% { transform:perspective(1100px) rotateY(0deg) rotateZ(0deg); }
-  25% { transform:perspective(1100px) rotateY(90deg) rotateZ(.35deg); }
-  50% { transform:perspective(1100px) rotateY(180deg) rotateZ(0deg); }
-  75% { transform:perspective(1100px) rotateY(270deg) rotateZ(-.35deg); }
-  100% { transform:perspective(1100px) rotateY(360deg) rotateZ(0deg); }
+  0%,100% { transform:perspective(1100px) rotateY(-1.2deg) rotateX(.5deg) translateY(0); }
+  25% { transform:perspective(1100px) rotateY(0deg) rotateX(-.5deg) translateY(-2px); }
+  50% { transform:perspective(1100px) rotateY(1.2deg) rotateX(.5deg) translateY(0); }
+  75% { transform:perspective(1100px) rotateY(0deg) rotateX(-.5deg) translateY(2px); }
 }
 @keyframes st-feature-card-glow-cycle {
   from { transform:rotate(0deg); }
@@ -1984,7 +1983,7 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
 }
 @media (prefers-reduced-motion:no-preference) {
   .st-home-feature-tile {
-    animation:st-feature-card-cycle 28s linear infinite;
+    animation:st-feature-card-cycle 18s ease-in-out infinite;
     backface-visibility:visible;
     transform-style:preserve-3d;
   }
