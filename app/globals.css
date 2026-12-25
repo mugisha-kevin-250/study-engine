@@ -2803,3 +2803,14 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
 .st-student-dashboard[data-account-theme="dark"] .st-home-feature-tile :is(h4,p,span) {
   color:#e5edf9!important;
 }
+
+
+/* Ensure the browser canvas outside the student app never stays white in dark mode. */
+html:has(.st-student-dashboard[data-account-theme="dark"]),
+body:has(.st-student-dashboard[data-account-theme="dark"]) {
+  background:#101827!important;
+  color-scheme:dark;
+}
+body:has(.st-student-dashboard[data-account-theme="dark"]) {
+  min-height:100vh!important;
+}
