@@ -1921,3 +1921,49 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
   }
   .st-auth-info-panel h2::after,.st-home-command-hero h2::after { display:none!important; }
 }
+
+
+/* Branded first-open loader */
+.st-opening-loader {
+  min-height:100svh;width:100%;position:relative;isolation:isolate;overflow:hidden;
+  display:grid;place-items:center;padding:28px;
+  color:#f8fbff;background:radial-gradient(ellipse at 50% 42%,#173d82 0%,#0b1935 44%,#070d1c 100%);
+}
+.st-loader-content {position:relative;z-index:2;width:min(440px,100%);display:flex;align-items:center;flex-direction:column;text-align:center}
+.st-loader-mark {
+  position:relative;width:76px;height:76px;display:grid;place-items:center;
+  border:1px solid rgba(191,219,254,.55);border-radius:24px;
+  background:linear-gradient(145deg,rgba(59,130,246,.95),rgba(29,78,216,.55));
+  box-shadow:0 14px 48px rgba(37,99,235,.32),inset 0 1px 0 rgba(255,255,255,.35);
+  font-size:25px;font-weight:950;letter-spacing:-.08em;
+}
+.st-loader-mark i {position:absolute;inset:-8px;border:2px solid transparent;border-top-color:#93c5fd;border-right-color:rgba(147,197,253,.35);border-radius:30px;animation:st-loader-spin 1.35s linear infinite}
+.st-loader-kicker {margin:26px 0 7px;color:#bfdbfe;font-size:9px;font-weight:900;letter-spacing:.22em}
+.st-loader-content h1 {margin:0;color:#fff;font-size:clamp(28px,5vw,38px);font-weight:900;letter-spacing:-.045em}
+.st-loader-message {margin:9px 0 0;color:#cbd5e1;font-size:13px}
+.st-loader-track {width:min(250px,75%);height:4px;margin-top:27px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.13)}
+.st-loader-track span {display:block;width:42%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#60a5fa,#dbeafe);box-shadow:0 0 16px rgba(96,165,250,.65);animation:st-loader-progress 1.5s ease-in-out infinite}
+.st-loader-orbit {position:absolute;border:1px solid rgba(147,197,253,.10);border-radius:50%;pointer-events:none}
+.st-loader-orbit-one {width:min(78vw,720px);aspect-ratio:1}
+.st-loader-orbit-two {width:min(56vw,510px);aspect-ratio:1;border-style:dashed;animation:st-loader-spin 38s linear infinite}
+@keyframes st-loader-spin {to{transform:rotate(360deg)}}
+@keyframes st-loader-progress {0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media (prefers-reduced-motion:reduce) {
+ .st-loader-mark i,.st-loader-track span,.st-loader-orbit-two {animation:none!important}
+ .st-loader-track span {width:100%}
+}
+
+/* Feature tiles are real interactive controls: lift, tilt and animate their icon on hover. */
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+ .st-home-feature-tile {cursor:pointer;transform-style:preserve-3d;will-change:transform}
+ .st-home-feature-tile:hover,.st-home-feature-tile:focus-visible {
+   transform:perspective(900px) translateY(-8px) rotateX(2deg) rotateY(-1.5deg);
+   box-shadow:0 24px 48px rgba(23,54,105,.16),0 0 0 1px rgba(37,99,235,.08);
+ }
+ .st-home-feature-tile:hover .st-home-tile-icon,
+ .st-home-feature-tile:focus-visible .st-home-tile-icon {
+   transform:translateY(-3px) rotate(-8deg) scale(1.08);
+   box-shadow:0 8px 18px rgba(36,87,197,.18);
+ }
+ .st-home-feature-tile:focus-visible {outline:3px solid #60a5fa;outline-offset:4px}
+}
