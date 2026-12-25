@@ -2164,3 +2164,35 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
   }
   .st-home-feature-tile::after {border-radius:50%!important}
 }
+
+
+/* One single, very slow moving accent on the circular feature-card rim.
+   The rest of the rim stays clean white; no repeated rotating spokes/rings. */
+@keyframes st-feature-shell-spin {
+  to { transform:rotate(360deg); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .st-home-feature-tile::before {
+    inset:-52%!important;
+    border-radius:50%!important;
+    background:conic-gradient(
+      from 0deg,
+      transparent 0deg 350deg,
+      #2457c5 350deg 357deg,
+      #ffffff 357deg 360deg
+    )!important;
+    animation:st-feature-shell-spin 60s linear infinite!important;
+  }
+  .st-home-feature-tile::after {
+    inset:5px!important;
+    border-radius:50%!important;
+    background:#fff!important;
+  }
+  .st-home-feature-tile:hover::before,
+  .st-home-feature-tile:focus-visible::before {
+    animation-duration:60s!important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .st-home-feature-tile::before {animation:none!important}
+}
