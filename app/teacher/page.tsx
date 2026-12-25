@@ -19,9 +19,11 @@ const tools=[
 {title:"Student Feedback",description:"Read student feedback and follow up on learning concerns.",href:"/admin?tab=feedback",action:"View feedback",icon:MessageSquare}
 ];
 export default function TeacherDashboardPage(){
-const [teacher,setTeacher]=useState<Teacher|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[search,setSearch]=useState("");\nconst toolsTrack=useRef<HTMLDivElement|null>(null);\nconst [marqueePaused,setMarqueePaused]=useState(false);
+const [teacher,setTeacher]=useState<Teacher|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[search,setSearch]=useState("");
+const toolsTrack=useRef<HTMLDivElement|null>(null);\nconst [marqueePaused,setMarqueePaused]=useState(false);
 async function load(){setLoading(true);setError("");try{const r=await fetch("/api/staff",{credentials:"include",cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load your teacher profile.");if(!d.teacher)throw new Error("Your teacher profile could not be found. Contact the administrator.");setTeacher(d.teacher);}catch(e){setError(e instanceof Error?e.message:"Unable to load teacher dashboard.");}finally{setLoading(false);}}
-useEffect(()=>{void load();},[]);\nuseEffect(()=>{if(marqueePaused)return;const timer=window.setInterval(()=>{const el=toolsTrack.current;if(!el)return;const step=el.clientWidth/3+16;if(el.scrollLeft+el.clientWidth>=el.scrollWidth-8)el.scrollTo({left:0,behavior:"smooth"});else el.scrollBy({left:step,behavior:"smooth"});},6500);return()=>window.clearInterval(timer);},[marqueePaused,search]);
+useEffect(()=>{void load();},[]);
+useEffect(()=>{if(marqueePaused)return;const timer=window.setInterval(()=>{const el=toolsTrack.current;if(!el)return;const step=el.clientWidth/3+16;if(el.scrollLeft+el.clientWidth>=el.scrollWidth-8)el.scrollTo({left:0,behavior:"smooth"});else el.scrollBy({left:step,behavior:"smooth"});},6500);return()=>window.clearInterval(timer);},[marqueePaused,search]);
 const name=teacher?.fullName||teacher?.name||teacher?.email?.split("@")[0]||"Teacher",firstName=name.trim().split(/\s+/)[0]||"Teacher",trades=teacher?.classes||teacher?.tradeIds||[],levels=teacher?.levels||[],courses=teacher?.courseOptions||[];
 const filtered=useMemo(()=>tools.filter(x=>(x.title+" "+x.description).toLowerCase().includes(search.toLowerCase())),[search]);
 return <main className="min-h-screen bg-[#f7faff] text-slate-900"><div className="mx-auto max-w-[1440px] px-3 pb-8 pt-3 sm:px-5 lg:px-7">
