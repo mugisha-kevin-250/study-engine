@@ -2292,3 +2292,55 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
 .st-teacher-tool-cycle {
   flex-shrink:0!important;
 }
+
+
+/* Teacher tool wheels: rotate the outer tyre continuously while card copy stays upright. */
+@keyframes st-teacher-wheel-turn {
+  to { transform:rotate(360deg); }
+}
+.st-teacher-tool-cycle {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  padding:clamp(20px,2vw,27px)!important;
+  overflow:hidden!important;
+}
+.st-teacher-tool-cycle > * {position:relative;z-index:2;max-width:100%;min-width:0}
+.st-teacher-tool-cycle .st-home-tile-icon {flex:0 0 42px}
+.st-teacher-tool-cycle h3 {
+  color:#111827!important;
+  font-size:clamp(12px,1.05vw,14px)!important;
+  line-height:1.2!important;
+  overflow-wrap:anywhere;
+}
+.st-teacher-tool-cycle p {
+  color:#475569!important;
+  font-size:clamp(10px,.9vw,12px)!important;
+  line-height:1.4!important;
+  overflow-wrap:anywhere;
+}
+.st-teacher-tool-cycle > span:last-child {
+  color:#1746a2!important;
+  font-size:clamp(10px,.9vw,12px)!important;
+  font-weight:900!important;
+  overflow-wrap:anywhere;
+  white-space:normal!important;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .st-teacher-tool-cycle::before {
+    animation:st-teacher-wheel-turn 24s linear infinite!important;
+    transform-origin:50% 50%;
+  }
+  .st-teacher-tool-cycle:hover::before,
+  .st-teacher-tool-cycle:focus-visible::before {
+    animation-play-state:running!important;
+  }
+}
+@media(max-width:640px) {
+  .st-teacher-tool-cycle {padding:22px!important}
+  .st-teacher-tool-cycle h3 {font-size:13px!important}
+  .st-teacher-tool-cycle p {font-size:10.5px!important;line-height:1.35!important}
+  .st-teacher-tool-cycle > span:last-child {font-size:10px!important;line-height:1.25!important}
+}
