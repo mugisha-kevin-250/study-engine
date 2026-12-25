@@ -2126,3 +2126,41 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
     will-change:transform,opacity;
   }
 }
+
+
+/* Make the three learning feature tiles circular; keep the rotating blue/white
+   cover clipped to the circle while the inner content remains upright. */
+.st-home-feature-tile {
+  width:min(100%, 260px)!important;
+  max-width:260px!important;
+  min-width:0!important;
+  min-height:260px!important;
+  height:auto!important;
+  aspect-ratio:1 / 1!important;
+  margin-inline:auto!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  padding:30px!important;
+}
+.st-home-feature-tile::before {
+  inset:-52%!important;
+  border-radius:50%!important;
+}
+.st-home-feature-tile::after {
+  inset:5px!important;
+  top:5px!important;
+  right:5px!important;
+  width:auto!important;
+  height:auto!important;
+  border-radius:50%!important;
+}
+@media(max-width:640px) {
+  .st-home-feature-tile {
+    width:min(100%, 248px)!important;
+    max-width:248px!important;
+    min-height:248px!important;
+    padding:27px!important;
+    border-radius:50%!important;
+  }
+  .st-home-feature-tile::after {border-radius:50%!important}
+}
