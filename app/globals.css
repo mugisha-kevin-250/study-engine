@@ -2237,3 +2237,44 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
 @media(prefers-reduced-motion:reduce) {
   .st-home-feature-tile::before {animation:none!important}
 }
+
+
+/* Teacher portal tools carousel: three circular cards visible on desktop,
+   slow automatic one-card movement, with native touch/mouse scrolling. */
+.st-teacher-tools-track {
+  width:100%;
+  scroll-behavior:smooth;
+  scrollbar-width:thin;
+  scrollbar-color:#9bb8eb #edf3ff;
+  padding:5px 3px 14px;
+}
+.st-teacher-tool-cycle {
+  flex:0 0 calc((100% - 32px)/3)!important;
+  width:calc((100% - 32px)/3)!important;
+  max-width:260px!important;
+  min-width:0!important;
+  min-height:0!important;
+  aspect-ratio:1/1!important;
+  height:auto!important;
+  border-radius:50%!important;
+  padding:clamp(18px,2vw,28px)!important;
+}
+.st-teacher-tool-cycle::before {border-radius:50%!important}
+.st-teacher-tool-cycle::after {border-radius:50%!important}
+.st-teacher-allocation {
+  box-shadow:0 12px 34px rgba(30,83,170,.07);
+}
+@media(max-width:1100px) {
+  .st-teacher-tool-cycle {
+    flex-basis:calc((100% - 16px)/2)!important;
+    width:calc((100% - 16px)/2)!important;
+  }
+}
+@media(max-width:640px) {
+  .st-teacher-tool-cycle {
+    flex-basis:min(78vw,248px)!important;
+    width:min(78vw,248px)!important;
+    min-height:0!important;
+  }
+  .st-teacher-allocation {padding:20px!important;min-height:248px}
+}
