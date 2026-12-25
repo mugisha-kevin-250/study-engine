@@ -2468,3 +2468,65 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
     0 8px 18px rgba(15, 23, 42, .16),
     inset 0 1px 0 rgba(255, 255, 255, .78)!important;
 }
+
+
+
+/* Per-account dashboard dark mode. Preferences are stored independently for
+   teacher and student accounts and do not change the rest of the application. */
+.st-teacher-dashboard[data-account-theme="dark"] {
+  background:#101827!important;color:#e5edf9!important;
+}
+.st-teacher-dashboard[data-account-theme="dark"] > div > header,
+.st-teacher-dashboard[data-account-theme="dark"] .st-home-progress-panel,
+.st-teacher-dashboard[data-account-theme="dark"] .st-home-search-panel,
+.st-teacher-dashboard[data-account-theme="dark"] .st-teacher-allocation {
+  background:#182338!important;border-color:#33445f!important;color:#e5edf9!important;
+}
+.st-teacher-dashboard[data-account-theme="dark"] :is(.st-home-progress-panel,.st-home-search-panel,.st-teacher-allocation) :is(h2,h3,p,span,label) {
+  color:#dce7f7!important;
+}
+.st-teacher-dashboard[data-account-theme="dark"] :is(.st-home-progress-panel,.st-home-search-panel,.st-teacher-allocation) .bg-slate-50,
+.st-teacher-dashboard[data-account-theme="dark"] :is(.st-home-progress-panel,.st-home-search-panel,.st-teacher-allocation) .bg-blue-50\/80 {
+  background:#22324b!important;border-color:#3b506f!important;
+}
+.st-teacher-dashboard[data-account-theme="dark"] .st-home-search-panel input {
+  background:#101827!important;color:#f8fafc!important;border-color:#425675!important;
+}
+.st-teacher-dashboard[data-account-theme="dark"] .st-teacher-tool-cycle {
+  background:#e8eef8!important;
+}
+.st-student-dashboard[data-account-theme="dark"] {
+  background:#101827!important;color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] > .mx-auto > .rounded-\[28px\] {
+  background:#182338!important;border-color:#33445f!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-progress-panel,
+.st-student-dashboard[data-account-theme="dark"] .st-home-search-panel {
+  background:#182338!important;border-color:#33445f!important;color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-progress-panel :is(h3,p,span),
+.st-student-dashboard[data-account-theme="dark"] .st-home-search-panel :is(p,span) {
+  color:#dce7f7!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-feature-tile {
+  background:#1b2a42!important;border-color:#3b506f!important;color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-feature-tile :is(h4,p,span) {
+  color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-feature-tile:is(:hover,:focus-visible,.is-selected) {
+  background:linear-gradient(135deg,#1746a2 0%,#245fc9 58%,#3478e8 100%)!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-feature-tile:is(:hover,:focus-visible,.is-selected) :is(h4,p,span,svg) {
+  color:#fff!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-search-panel input {
+  background:#101827!important;color:#f8fafc!important;border-color:#425675!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-dashboard + main {
+  background:#182338!important;color:#e5edf9!important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-home-dashboard + main :is(h1,h2,h3,h4,p,span,label) {
+  color:#e5edf9!important;
+}
