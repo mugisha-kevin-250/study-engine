@@ -23,6 +23,12 @@ const tools=[
 ];
 export default function TeacherDashboardPage(){
 const [teacher,setTeacher]=useState<Teacher|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[search,setSearch]=useState(""),[classPerformance,setClassPerformance]=useState<number|null>(null),[assessedStudents,setAssessedStudents]=useState(0),[performanceLoading,setPerformanceLoading]=useState(true);
+const [accountMenuOpen,setAccountMenuOpen]=useState(false);
+const [darkTheme,setDarkTheme]=useState(false);
+const router=useRouter();
+useEffect(()=>{try{setDarkTheme(localStorage.getItem("study-engine-teacher-theme")==="dark");}catch{}},[]);
+function toggleTheme(){setDarkTheme(current=>{const next=!current;try{localStorage.setItem("study-engine-teacher-theme",next?"dark":"light");}catch{}return next;});}
+async function handleTeacherLogout(){try{await logoutAdmin();}finally{router.replace("/teacher/login");}}
 const toolsTrack=useRef<HTMLDivElement|null>(null);
 
 async function load(){setLoading(true);setError("");try{const r=await fetch("/api/staff",{credentials:"include",cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load your teacher profile.");if(!d.teacher)throw new Error("Your teacher profile could not be found. Contact the administrator.");setTeacher(d.teacher);
