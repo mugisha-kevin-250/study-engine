@@ -2547,3 +2547,43 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
 .st-student-dashboard[data-account-theme="light"] .st-student-account-dropdown { background:#fff!important; border-color:#cbd5e1!important; color:#0f172a!important; }
 .st-student-dashboard[data-account-theme="light"] .st-student-account-dropdown .st-student-account-action { color:#1e293b!important; }
 .st-student-dashboard[data-account-theme="light"] .st-student-account-dropdown .st-student-account-action:last-child { color:#be123c!important; }
+
+
+/* A visible guide rail beneath the moving teaching-tool wheels. */
+@keyframes st-teacher-tools-rail-glide {
+  0% { transform:translateX(-110%); }
+  100% { transform:translateX(calc(100vw + 110%)); }
+}
+.st-teacher-tools-viewport {
+  position:relative!important;
+  padding-bottom:24px!important;
+}
+.st-teacher-tools-viewport::before {
+  content:"";
+  position:absolute;
+  z-index:3;
+  left:2px;
+  right:2px;
+  bottom:8px;
+  height:2px;
+  border-radius:999px;
+  background:linear-gradient(90deg,rgba(148,163,184,.18),rgba(96,165,250,.65),rgba(148,163,184,.18));
+  pointer-events:none;
+}
+.st-teacher-tools-viewport::after {
+  content:"";
+  position:absolute;
+  z-index:4;
+  left:0;
+  bottom:7px;
+  width:46px;
+  height:4px;
+  border-radius:999px;
+  background:#60a5fa;
+  box-shadow:0 0 10px rgba(96,165,250,.7);
+  animation:st-teacher-tools-rail-glide 12s linear infinite;
+  pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce) {
+  .st-teacher-tools-viewport::after {animation:none;left:calc(50% - 23px)}
+}
