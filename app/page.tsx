@@ -37,6 +37,9 @@ import {
   Trophy,
   ChevronDown,
   ShieldCheck,
+  Settings,
+  Sun,
+  Moon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -69,6 +72,9 @@ export default function CatalogPage() {
   const [loading, setLoading] = useState(() => getLocalSyllabi().length === 0);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isStudentMenuOpen, setIsStudentMenuOpen] = useState(false);
+  const [studentDarkTheme, setStudentDarkTheme] = useState(false);
+  useEffect(() => { try { setStudentDarkTheme(localStorage.getItem("study-engine-student-theme") === "dark"); } catch {} }, []);
+  const toggleStudentTheme = () => { const next = !studentDarkTheme; setStudentDarkTheme(next); try { localStorage.setItem("study-engine-student-theme", next ? "dark" : "light"); } catch {} };
   const [navigatingSyllabusId, setNavigatingSyllabusId] = useState<string | null>(null);
 
   // Auth requirement modal for unauthenticated viewers
@@ -390,7 +396,7 @@ export default function CatalogPage() {
         </>
       )}
       {/* OUTER MONOCHROME BENTO SHELL (Design.jpeg) */}
-      <div className="min-h-screen bg-[#141416] text-[#EAEAE6] px-3 sm:px-6 py-4 sm:py-6">
+      <div data-account-theme={studentDarkTheme ? "dark" : "light"} className="st-student-dashboard min-h-screen bg-[#141416] text-[#EAEAE6] px-3 sm:px-6 py-4 sm:py-6">
         <div className="mx-auto max-w-7xl space-y-5">
 
           {/* UPPER DARK-FRAMED BENTO CONTAINER */}
@@ -457,7 +463,14 @@ export default function CatalogPage() {
                             <p className="truncate text-sm font-extrabold text-slate-900">{currentUser.fullName}</p>
                             <p className="mt-1 text-xs font-semibold text-blue-700">{currentUser.level || "Student level not assigned"}</p>
                           </div>
-                          <button type="button" role="menuitem" onClick={handleLogout} disabled={isLoggingOut} className="mt-2 inline-flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-left text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-60">
+                          <Link role="menuitem" href="/auth/login" onClick={() => setIsStudentMenuOpen(false)} className="mt-2 inline-flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-left text-sm font-semibold text-slate-700 transition-colors hover:bg-blue-50">
+                            <Settings className="h-4 w-4" /> Settings &amp; password help
+                          </Link>
+                          <button type="button" role="menuitem" onClick={toggleStudentTheme} className="inline-flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-left text-sm font-semibold text-slate-700 transition-colors hover:bg-blue-50">
+                            {studentDarkTheme ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                            {studentDarkTheme ? "Switch to light mode" : "Switch to dark mode"}
+                          </button>
+                          <button type="button" role="menuitem" onClick={handleLogout} disabled={isLoggingOut} className="inline-flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-left text-sm font-bold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-60">
                             {isLoggingOut ? <span className="st-button-spinner" aria-hidden="true" /> : <LogOut className="h-4 w-4" />}
                             {isLoggingOut ? "Signing out..." : "Logout"}
                           </button>
