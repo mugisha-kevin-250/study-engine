@@ -444,6 +444,15 @@ export default function CatalogPage() {
                       </button>
                     );
                   })}
+                  <button
+                    type="button"
+                    onClick={toggleStudentTheme}
+                    aria-label={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"}
+                    title={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"}
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-blue-300 bg-white text-blue-800 shadow-md transition hover:-translate-y-0.5 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-400/40 dark:bg-slate-800 dark:text-amber-300"
+                  >
+                    {studentDarkTheme ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                  </button>
                   {currentUser.role === "student" && (
                     <div className="st-student-profile-menu relative ml-1">
                       <button
@@ -466,10 +475,6 @@ export default function CatalogPage() {
                           <Link role="menuitem" href="/auth/login" onClick={() => setIsStudentMenuOpen(false)} className={`st-student-account-action mt-2 inline-flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-left text-sm font-semibold transition-colors ${studentDarkTheme ? "text-slate-100 hover:bg-slate-700" : "text-slate-800 hover:bg-blue-50"}`}>
                             <Settings className="h-4 w-4" /> Settings &amp; password help
                           </Link>
-                          <button type="button" role="menuitem" onClick={toggleStudentTheme} className={`st-student-account-action inline-flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-left text-sm font-semibold transition-colors ${studentDarkTheme ? "text-slate-100 hover:bg-slate-700" : "text-slate-800 hover:bg-blue-50"}`}>
-                            {studentDarkTheme ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                            {studentDarkTheme ? "Switch to light mode" : "Switch to dark mode"}
-                          </button>
                           <button type="button" role="menuitem" onClick={handleLogout} disabled={isLoggingOut} className={`st-student-account-action inline-flex w-full items-center gap-2 rounded-xl px-3.5 py-3 text-left text-sm font-bold transition-colors disabled:opacity-60 ${studentDarkTheme ? "text-rose-300 hover:bg-rose-950/50" : "text-rose-700 hover:bg-rose-50"}`}>
                             {isLoggingOut ? <span className="st-button-spinner" aria-hidden="true" /> : <LogOut className="h-4 w-4" />}
                             {isLoggingOut ? "Signing out..." : "Logout"}
@@ -565,9 +570,6 @@ export default function CatalogPage() {
             <section className="st-home-dashboard space-y-5">
               <div className="st-home-command-grid grid grid-cols-1 xl:grid-cols-12 gap-5">
                 <div className="st-home-command-hero xl:col-span-8 relative overflow-hidden rounded-[30px] p-6 sm:p-9 min-h-[300px] flex flex-col justify-between">
-                  <button type="button" onClick={toggleStudentTheme} aria-label={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"} title={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"} className="absolute right-4 top-4 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-slate-950/25 text-white shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-slate-950/45 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50 sm:right-6 sm:top-6">
-                    {studentDarkTheme ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                  </button>
                   <div className="st-home-orbit st-home-orbit-one" aria-hidden="true" />
                   <div className="st-home-orbit st-home-orbit-two" aria-hidden="true" />
                   <div className="relative z-10 max-w-2xl">
