@@ -25,7 +25,7 @@ const toolsTrack=useRef<HTMLDivElement|null>(null);
 const [marqueePaused,setMarqueePaused]=useState(false);
 async function load(){setLoading(true);setError("");try{const r=await fetch("/api/staff",{credentials:"include",cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load your teacher profile.");if(!d.teacher)throw new Error("Your teacher profile could not be found. Contact the administrator.");setTeacher(d.teacher);}catch(e){setError(e instanceof Error?e.message:"Unable to load teacher dashboard.");}finally{setLoading(false);}}
 useEffect(()=>{void load();},[]);
-useEffect(()=>{if(marqueePaused)return;const timer=window.setInterval(()=>{const el=toolsTrack.current;if(!el)return;const loopWidth=el.scrollWidth/2;if(loopWidth>0){el.scrollLeft+=0.45;if(el.scrollLeft>=loopWidth)el.scrollLeft-=loopWidth;}},16);return()=>window.clearInterval(timer);},[marqueePaused,search,filtered.length]);
+useEffect(()=>{if(marqueePaused)return;const timer=window.setInterval(()=>{const el=toolsTrack.current;if(!el)return;const loopWidth=el.scrollWidth/2;if(loopWidth>0){el.scrollLeft+=0.45;if(el.scrollLeft>=loopWidth)el.scrollLeft-=loopWidth;}},16);return()=>window.clearInterval(timer);},[marqueePaused,search]);
 const name=teacher?.fullName||teacher?.name||teacher?.email?.split("@")[0]||"Teacher",firstName=name.trim().split(/\s+/)[0]||"Teacher",trades=teacher?.classes||teacher?.tradeIds||[],levels=teacher?.levels||[],courses=teacher?.courseOptions||[];
 const filtered=useMemo(()=>tools.filter(x=>(x.title+" "+x.description).toLowerCase().includes(search.toLowerCase())),[search]);
 return <main className="min-h-screen bg-[#f7faff] text-slate-900"><div className="mx-auto max-w-[1440px] px-3 pb-8 pt-3 sm:px-5 lg:px-7">
