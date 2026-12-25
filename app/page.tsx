@@ -369,7 +369,7 @@ export default function CatalogPage() {
   }
 
   return (
-    <div data-student-page-theme={studentDarkTheme ? "dark" : "light"} className={`min-h-screen text-[#EAEAE6] ${studentDarkTheme ? "bg-[#101827]" : "bg-transparent"}`}>
+    <div data-student-page-theme={studentDarkTheme ? "dark" : "light"} style={{ minHeight: "100vh", backgroundColor: studentDarkTheme ? "#101827" : "transparent" }} className="min-h-screen text-[#EAEAE6]">
       {currentUser && (
         <>
           <NotificationAlert userId={currentUser.uid} />
@@ -396,7 +396,7 @@ export default function CatalogPage() {
         </>
       )}
       {/* OUTER MONOCHROME BENTO SHELL (Design.jpeg) */}
-      <div data-account-theme={studentDarkTheme ? "dark" : "light"} className="st-student-dashboard min-h-screen bg-[#141416] text-[#EAEAE6] px-3 sm:px-6 py-4 sm:py-6">
+      <div data-account-theme={studentDarkTheme ? "dark" : "light"} style={{ minHeight: "100vh", backgroundColor: studentDarkTheme ? "#101827" : "#141416" }} className="st-student-dashboard min-h-screen text-[#EAEAE6] px-3 sm:px-6 py-4 sm:py-6">
         <div className="mx-auto max-w-7xl space-y-5">
 
           {/* UPPER DARK-FRAMED BENTO CONTAINER */}
