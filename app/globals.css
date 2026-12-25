@@ -2394,3 +2394,40 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
     padding:12px!important;
   }
 }
+
+
+/* Guaranteed continuous right-moving marquee; cards stay in a horizontal strip. */
+@keyframes st-teacher-marquee-right {
+  from { transform:translate3d(-50%,0,0); }
+  to { transform:translate3d(0,0,0); }
+}
+.st-teacher-tools-viewport {overflow:hidden!important;position:relative;touch-action:pan-y}
+.st-teacher-tools-track {
+  display:flex!important;
+  width:max-content!important;
+  flex-wrap:nowrap!important;
+  animation:st-teacher-marquee-right 42s linear infinite!important;
+  transform:translate3d(-50%,0,0);
+  will-change:transform;
+}
+.st-teacher-tools-viewport:hover .st-teacher-tools-track,
+.st-teacher-tools-viewport:focus-within .st-teacher-tools-track {animation-play-state:paused!important}
+.st-teacher-tools-group {
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-flow:row nowrap!important;
+  width:max-content!important;
+}
+@media(max-width:640px) {
+  .st-teacher-tools-track {animation-duration:48s!important}
+  .st-teacher-tools-group .st-teacher-tool-cycle {
+    flex:0 0 calc((100vw - 48px)/2)!important;
+    width:calc((100vw - 48px)/2)!important;
+    max-width:calc((100vw - 48px)/2)!important;
+    min-width:calc((100vw - 48px)/2)!important;
+    aspect-ratio:1/1!important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .st-teacher-tools-track {animation:none!important;transform:none!important}
+}
