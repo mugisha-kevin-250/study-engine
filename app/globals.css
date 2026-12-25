@@ -1801,3 +1801,123 @@ html body button[title*="Strict Focus Mode is ACTIVE"] svg {color:#d1fae5!import
   .st-teacher-sort {align-items:stretch;flex-direction:column}
   .st-teacher-sort select {width:100%;max-width:none}
 }
+
+
+/* ==========================================================================
+   STUDY ENGINE — cinematic page entrance and typography motion
+   Motion is decorative only: it never blocks controls or delays page loading.
+   ========================================================================== */
+@keyframes st-enter-left {
+  0% { opacity:0; transform:translate3d(-48px,0,0) scale(.985); }
+  72% { opacity:1; transform:translate3d(5px,0,0) scale(1); }
+  100% { opacity:1; transform:translate3d(0,0,0) scale(1); }
+}
+@keyframes st-enter-right {
+  0% { opacity:0; transform:translate3d(48px,0,0) scale(.985); }
+  72% { opacity:1; transform:translate3d(-5px,0,0) scale(1); }
+  100% { opacity:1; transform:translate3d(0,0,0) scale(1); }
+}
+@keyframes st-enter-up {
+  from { opacity:0; transform:translate3d(0,22px,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@keyframes st-type-reveal {
+  from { clip-path:inset(0 100% 0 0); }
+  to { clip-path:inset(0 0 0 0); }
+}
+@keyframes st-caret-blink {
+  0%,49% { opacity:1; }
+  50%,100% { opacity:0; }
+}
+@keyframes st-soft-glow {
+  0%,100% { box-shadow:0 18px 55px rgba(37,99,235,.12); }
+  50% { box-shadow:0 22px 68px rgba(37,99,235,.22); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  /* Login / registration split panels arrive from opposite sides and settle together. */
+  .st-auth-login-page > :not(.st-auth-story),
+  .st-auth-register-page > div.max-w-lg {
+    animation:st-enter-left .82s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .st-auth-login-page > .st-auth-story,
+  .st-auth-login-page::before,
+  .st-auth-register-page::before {
+    animation:st-enter-right .9s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .st-auth-info-panel > * {
+    animation:st-enter-up .65s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .st-auth-info-panel > :nth-child(1) { animation-delay:.16s; }
+  .st-auth-info-panel > :nth-child(2) { animation-delay:.25s; }
+  .st-auth-info-panel > :nth-child(3) { animation-delay:.34s; }
+  .st-auth-info-panel > :nth-child(4) { animation-delay:.43s; }
+  .st-auth-info-panel > :nth-child(5) { animation-delay:.52s; }
+  .st-auth-info-panel h2 {
+    position:relative;
+    width:fit-content;
+    max-width:100%;
+    animation:st-type-reveal 1.45s steps(34,end) .25s both;
+  }
+  .st-auth-info-panel h2::after {
+    content:"";
+    display:inline-block;
+    width:2px;
+    height:.92em;
+    margin-left:5px;
+    vertical-align:-.08em;
+    background:#bfdbfe;
+    animation:st-caret-blink .8s step-end 2.1s 5;
+  }
+  /* Main learning welcome: typewriter reveal with a short blinking cursor. */
+  .st-home-command-hero h2 {
+    position:relative;
+    width:fit-content;
+    max-width:100%;
+    animation:st-type-reveal 1.5s steps(32,end) .35s both;
+  }
+  .st-home-command-hero h2::after {
+    content:"";
+    display:inline-block;
+    width:2px;
+    height:.9em;
+    margin-left:5px;
+    vertical-align:-.08em;
+    background:rgba(255,255,255,.9);
+    animation:st-caret-blink .8s step-end 2s 5;
+  }
+  .st-home-command-hero { animation:st-enter-left .85s cubic-bezier(.2,.8,.2,1) both; }
+  .st-home-progress-panel { animation:st-enter-right .85s cubic-bezier(.2,.8,.2,1) .08s both; }
+  .st-home-search-panel { animation:st-enter-left .75s cubic-bezier(.2,.8,.2,1) .16s both; }
+  .st-home-feature-tile { animation:st-enter-up .65s cubic-bezier(.2,.8,.2,1) both; }
+  .st-home-feature-tile:nth-child(2) { animation-delay:.08s; }
+  .st-home-feature-tile:nth-child(3) { animation-delay:.16s; }
+  .st-home-feature-tile:nth-child(4) { animation-delay:.24s; }
+  .st-home-feature-tile:nth-child(5) { animation-delay:.32s; }
+  .st-home-feature-tile:nth-child(6) { animation-delay:.4s; }
+  .st-home-command-hero .st-home-primary-cta { transition:transform .28s ease,box-shadow .28s ease; }
+  .st-home-command-hero .st-home-primary-cta:hover { transform:translateY(-3px) scale(1.02); box-shadow:0 14px 30px rgba(4,20,58,.28); }
+}
+@media(max-width:900px) and (prefers-reduced-motion:no-preference) {
+  .st-auth-login-page > .st-auth-story,
+  .st-auth-login-page > :not(.st-auth-story),
+  .st-auth-register-page > div.max-w-lg {
+    animation:st-enter-up .7s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .st-auth-login-page > :not(.st-auth-story) { animation-delay:.08s; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .st-auth-page > *,
+  .st-auth-page::before,
+  .st-auth-info-panel > *,
+  .st-home-command-hero,
+  .st-home-progress-panel,
+  .st-home-search-panel,
+  .st-home-feature-tile,
+  .st-home-command-hero h2,
+  .st-auth-info-panel h2 {
+    animation:none!important;
+    clip-path:none!important;
+    transition:none!important;
+  }
+  .st-auth-info-panel h2::after,.st-home-command-hero h2::after { display:none!important; }
+}
