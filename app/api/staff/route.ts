@@ -238,7 +238,21 @@ export async function PATCH(request: Request) {
     const email = String(body.email || "").trim().toLowerCase();
     if (!email) return NextResponse.json({ error: "Teacher email is required." }, { status: 400 });
     const db = await practicalDb();
-    const staff = await db.collection("staff").findOne({ email, role: "teacher" });
+    let staff = await db.collection("staff").findOne({ email, role: "teacher" });
+    if (!staff && ["assignment-add", "assignment-update", "assignment-delete"].includes(String(body.action || ""))) {
+      // Some older approved teachers are recovered from users on the directory.
+      // Create their staff record on first assignment edit instead of rejecting them.
+      const account = await db.collection("users").findOne({ $expr: { $eq: [{ $toLower: "$email" }, email] } });
+      if (account && isTeacherRecord(account)) {
+        staff = {
+          uid: account.uid, email, fullName: account.fullName || account.name || account.displayName || "",
+          role: "teacher", status: "active", classes: account.tradeId ? [String(account.tradeId)] : [],
+          tradeIds: account.tradeId ? [String(account.tradeId)] : [], levels: account.level ? [String(account.level)] : [],
+          courseIds: []
+        };
+        await db.collection("staff").updateOne({ email, role: "teacher" }, { $set: staff, $setOnInsert: { createdAt: new Date(), createdBy: user.uid } }, { upsert: true });
+      }
+    }
     if (!staff) return NextResponse.json({ error: "Teacher not found." }, { status: 404 });
 
     if (["assignment-add", "assignment-update", "assignment-delete"].includes(String(body.action || ""))) {
