@@ -1,12 +1,10 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const RETIRED_MODELS = new Set(["gemini-2.5-flash", "gemini-2.5-pro"]);
-const FALLBACK_MODEL = (process.env.GEMINI_FALLBACK_MODEL || "gemini-3.8-flash").trim();
+const DEFAULT_MODEL = "gemini-2.5-flash";
+const FALLBACK_MODEL = (process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-pro").trim();
 
 export function practicalGeminiModelName() {
-  const configured = (process.env.GEMINI_MODEL || "").trim();
-  if (!configured || RETIRED_MODELS.has(configured.toLowerCase())) return "gemini-4-hydrogen";
-  return configured;
+  return (process.env.GEMINI_MODEL || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
 }
 
 function isTemporaryCapacityError(error: unknown) {
