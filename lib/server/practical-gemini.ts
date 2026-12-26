@@ -1,13 +1,14 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const DEFAULT_MODEL = "gemini-2.5-flash";
-const FALLBACK_MODEL = (process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-pro").trim();
+const FALLBACK_MODEL = (process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash").trim();
+const SECONDARY_MODEL = "gemini-2.5-pro";
 
 export function practicalGeminiModelName() {
   return (process.env.GEMINI_MODEL || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
 }
 
-function isTemporaryCapacityError(error: unknown) {
+function isModelConfigurationError(error: unknown) {\n  const message = error instanceof Error ? error.message : String(error || "");\n  return /\\b404\\b|model[^\\n]*(not found|not supported|does not exist)|not a supported model/i.test(message);\n}\n\nfunction isTemporaryCapacityError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error || "");
   return /\b(429|500|502|503|504)\b|high demand|overloaded|temporarily unavailable|resource exhausted/i.test(message);
 }
@@ -23,7 +24,7 @@ export async function generateWithPracticalGemini(
   if (!apiKey) throw new Error("GEMINI_API_KEY is not configured.");
   const client = new GoogleGenerativeAI(apiKey);
   const primary = practicalGeminiModelName();
-  const candidates = [...new Set(options.models?.length ? options.models : [primary, FALLBACK_MODEL])];
+  const candidates = [...new Set(options.models?.length ? options.models : [primary, FALLBACK_MODEL, SECONDARY_MODEL])];
   const maxAttempts = Math.max(1, Math.min(3, options.attempts ?? 3));
   let lastError: unknown;
 
