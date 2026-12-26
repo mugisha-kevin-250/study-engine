@@ -3043,3 +3043,11 @@ html.dark body .st-auth-admin-page .st-auth-form-card input {
 }
 html.dark body .st-auth-admin-page .st-auth-form-card a {color:#93c5fd!important}
 html:not(.dark) body .st-auth-page .st-auth-theme-control {color:#17243a}
+
+.st-auth-theme-control {
+  position:fixed!important;inset:0!important;z-index:200!important;
+  width:auto!important;max-width:none!important;height:auto!important;
+  margin:0!important;padding:0!important;flex:none!important;
+  pointer-events:none!important;
+}
+.st-auth-theme-control .st-theme-toggle {pointer-events:auto!important}
