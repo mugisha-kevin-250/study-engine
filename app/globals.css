@@ -2886,3 +2886,29 @@ body:has(.st-student-dashboard[data-account-theme="dark"]) {
   color:#f8fafc!important;
   border-color:#526b8c!important;
 }
+
+
+/* Student portal circular tool cards: readable dark-mode interior and copy.
+   Keep the rotating blue outer ring and the icon badge unchanged. */
+.st-student-dashboard[data-account-theme="dark"] .st-teacher-tool-cycle {
+  background: #182338 !important;
+  border-color: #49658d !important;
+  color: #f1f5f9 !important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-teacher-tool-cycle::after {
+  background: #182338 !important;
+  border: 1px solid #334b6d !important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-teacher-tool-cycle h3 {
+  color: #f8fafc !important;
+  text-shadow: none !important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-teacher-tool-cycle p {
+  color: #cbd8ea !important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-teacher-tool-cycle > span:last-child {
+  color: #93c5fd !important;
+}
+.st-student-dashboard[data-account-theme="dark"] .st-teacher-tool-cycle > span:last-child svg {
+  color: #93c5fd !important;
+}
