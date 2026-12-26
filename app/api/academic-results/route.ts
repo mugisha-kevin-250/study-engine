@@ -71,10 +71,17 @@ export async function GET(request:Request){
    const syllabus=syllabusByCode.get(code.toLowerCase());
    const assignedCourse=allowedCourses.includes(asText(syllabus?.id))||allowedCourses.includes(code);
    const assignedTrade=asText(syllabus?.tradeId)||trade;
-   const tradeAllowed=allowedAssignments.length
-     ? assignedPair(assignedTrade,level)||assignedPair(trade,level)
-     : allowedTrades.includes(trade)||allowedTrades.includes(assignedTrade);
-   return (allowedAssignments.length?tradeAllowed:allowedLevels.includes(level)&&tradeAllowed)&&allowedCourses.length>0&&assignedCourse;
+   if(allowedAssignments.length){
+    const matching=allowedAssignments.filter((a:any)=>
+     (canonicalTrade(a.tradeId||a.classId)===canonicalTrade(assignedTrade)||canonicalTrade(a.tradeId||a.classId)===canonicalTrade(trade))&&asText(a.level)===level
+    );
+    return matching.some((a:any)=>{
+     const courseIds=Array.isArray(a.courseIds)?a.courseIds.map(asText):[];
+     return courseIds.length===0||courseIds.includes(asText(syllabus?.id))||courseIds.includes(code);
+    });
+   }
+   const tradeAllowed=allowedTrades.some(value=>canonicalTrade(value)===canonicalTrade(trade)||canonicalTrade(value)===canonicalTrade(assignedTrade));
+   return allowedLevels.includes(level)&&tradeAllowed&&(allowedCourses.length===0||assignedCourse);
   };
   const records=studentUsers.filter((u:any)=>{
    if(!teacher||admin)return true;
