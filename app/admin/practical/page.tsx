@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import SiteFooter from "@/components/common/SiteFooter";
-import { getAuth } from "firebase/auth";
 import { getAllTrades, saveTrade } from "@/lib/db";
 import { Edit3, Trash2, X, Briefcase } from "lucide-react";
 import { ArrowLeft, BookOpen, CheckCircle2, CircleAlert, Plus, ShieldCheck, Sparkles, UploadCloud, Video } from "lucide-react";
@@ -35,24 +34,9 @@ function AiMarkingFeedback({ assessment, sessionId }: { assessment: any; session
 async function authHeaders(json = true) {
   const headers: Record<string, string> = {};
   if (json) headers["Content-Type"] = "application/json";
-  const auth = getAuth();
-  let timer: number | undefined;
-  try {
-    await Promise.race([
-      auth.authStateReady(),
-      new Promise<never>((_, reject) => { timer = window.setTimeout(() => reject(new Error("Teacher sign-in is taking too long. Refresh the page and sign in again.")), 10000); })
-    ]);
-  } finally { if (timer !== undefined) window.clearTimeout(timer); }
-  const user = auth.currentUser;
-  if (!user) throw new Error("Teacher sign-in has expired. Sign in again before saving a practical examination.");
-  let tokenTimer: number | undefined;
-  try {
-    const token = await Promise.race([
-      user.getIdToken(),
-      new Promise<never>((_, reject) => { tokenTimer = window.setTimeout(() => reject(new Error("Could not refresh your teacher sign-in. Check your connection and sign in again.")), 10000); })
-    ]);
-    headers.Authorization = `Bearer ${token}`;
-  } finally { if (tokenTimer !== undefined) window.clearTimeout(tokenTimer); }
+  // Teacher authentication is issued and verified by MongoDB Atlas. The
+  // HttpOnly teacher cookie is sent by fetch(credentials: include); do not
+  // depend on Firebase state when switching between teacher accounts.
   return headers;
 }
 async function send(body: unknown) {
@@ -72,6 +56,7 @@ async function send(body: unknown) {
       body: JSON.stringify(body),
       signal: controller.signal,
       cache: "no-store",
+      credentials: "include",
     });
     const responseText = await response.text();
     let data: any = {};
@@ -121,7 +106,7 @@ export default function PracticalWorkspacePage() {
   const refresh = useCallback(async () => {
     await send({ action: "teacher-unlock" });
     const headers = await authHeaders(false);
-    const statusRes = await fetch("/api/practical/teacher-workspace", { headers });
+    const statusRes = await fetch("/api/practical/teacher-workspace", { headers, credentials: "include", cache: "no-store" });
     const status = await statusRes.json();
     if (!statusRes.ok) throw new Error(status.error || "Teacher access is required.");
     setGemini(status.gemini); setStorage(status.storage);
