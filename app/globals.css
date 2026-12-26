@@ -2944,3 +2944,39 @@ body:has(.st-student-dashboard[data-account-theme="dark"]) {
   color: #93c5fd !important;
   stroke: currentColor !important;
 }
+
+
+/* Correctly scope student wheel colours from the page theme root.
+   data-student-page-theme is on the outer page wrapper, not on
+   .st-student-dashboard; target the actual ancestor to avoid white text
+   on the white inner wheel. */
+[data-student-page-theme="dark"] .st-teacher-tool-cycle,
+[data-student-page-theme="dark"] .st-teacher-tool-cycle.is-selected {
+  background: #182338 !important;
+  color: #f8fafc !important;
+  border-color: #49658d !important;
+}
+[data-student-page-theme="dark"] .st-teacher-tool-cycle::after {
+  background: #182338 !important;
+  border: 1px solid #334b6d !important;
+  opacity: 1 !important;
+}
+[data-student-page-theme="dark"] .st-teacher-tool-cycle h4,
+[data-student-page-theme="dark"] .st-teacher-tool-cycle h3 {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #ffffff !important;
+  text-shadow: none !important;
+}
+[data-student-page-theme="dark"] .st-teacher-tool-cycle p {
+  color: #d7e2f2 !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #d7e2f2 !important;
+}
+[data-student-page-theme="dark"] .st-teacher-tool-cycle > span:last-child,
+[data-student-page-theme="dark"] .st-teacher-tool-cycle > span:last-child svg {
+  color: #8fc4ff !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #8fc4ff !important;
+  stroke: currentColor !important;
+}
