@@ -2912,3 +2912,35 @@ body:has(.st-student-dashboard[data-account-theme="dark"]) {
 .st-student-dashboard[data-account-theme="dark"] .st-teacher-tool-cycle > span:last-child svg {
   color: #93c5fd !important;
 }
+
+
+/* Final student wheel contrast fix.
+   The student page uses data-student-page-theme (not data-account-theme).
+   The inner white disc is painted by .st-home-feature-tile::after. */
+.st-student-dashboard[data-student-page-theme="dark"] .st-teacher-tool-cycle,
+.st-student-dashboard[data-student-page-theme="dark"] .st-teacher-tool-cycle.is-selected {
+  background: #182338 !important;
+  color: #f8fafc !important;
+  border-color: #49658d !important;
+}
+.st-student-dashboard[data-student-page-theme="dark"] .st-teacher-tool-cycle::after {
+  background: #182338 !important;
+  border-color: #334b6d !important;
+}
+.st-student-dashboard[data-student-page-theme="dark"] .st-teacher-tool-cycle h4 {
+  color: #f8fafc !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.st-student-dashboard[data-student-page-theme="dark"] .st-teacher-tool-cycle p {
+  color: #cbd8ea !important;
+  opacity: 1 !important;
+}
+.st-student-dashboard[data-student-page-theme="dark"] .st-teacher-tool-cycle > span:last-child {
+  color: #93c5fd !important;
+  opacity: 1 !important;
+}
+.st-student-dashboard[data-student-page-theme="dark"] .st-teacher-tool-cycle > span:last-child svg {
+  color: #93c5fd !important;
+  stroke: currentColor !important;
+}
