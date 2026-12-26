@@ -243,6 +243,33 @@ export async function POST(request:Request){
     return response;
    }
    const db=await practicalDb();
+   if(body.action==="generate-task-draft"){
+    if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
+    const topic=String(body.topic||"").trim().slice(0,1000);
+    const trade=String(body.trade||"").trim();
+    const level=String(body.level||"").trim();
+    const courseId=String(body.courseId||"").trim();
+    if(!topic||!trade||!level||!courseId)throw new Error("Enter a topic and select your assigned trade, level and course.");
+    if(!await canAccessPracticalTradeAssignment(db,user,trade,level))throw new Error("This trade and level are not assigned to your teacher account.");
+    const courseDoc=await db.collection("syllabi").findOne({$or:[{id:courseId},...(ObjectId.isValid(courseId)?[{_id:new ObjectId(courseId)}]:[])]});
+    if(!courseDoc||courseDoc.status!=="published"||String(courseDoc.level||"")!==level)throw new Error("The selected course is not published or does not match this level.");
+    const assignedCourses=(user as any).staffAssignments?.courseIds||[];
+    if(!isPrimaryAdmin(user)&&!assignedCourses.includes(courseId))throw new Error("This course is not assigned to your teacher account.");
+    const prompt=`Create a complete, practical, age-appropriate Rwanda TVET assessment draft from the teacher's topic. It must match the actual trade and course, not assume ICT/software. Return ONLY valid JSON with keys: title, software, instructions, markingInstructions, rules (array of short strings), requiredDeliverables (array of strings), rubric (array of {criterion,points}). Rubric points must be positive integers totaling exactly 100. Include clear student steps, expected standard, observable evidence and safety/hygiene requirements where relevant. Do not invent school-specific facts. Make screen-only evidence limitations explicit for physical tasks and say teacher must verify physical workmanship in person. Rules should be reasonable and editable. Keep the task achievable for the selected TVET level.
+TOPIC: ${topic}
+TRADE: ${trade}
+LEVEL: ${level}
+COURSE: ${String(courseDoc.title||"")}
+COURSE CODE: ${String(courseDoc.courseCode||"")}
+Return JSON only.`;
+    const {result:generated}=await generateWithPracticalGemini([{text:prompt}],{responseMimeType:"application/json",temperature:0.25});
+    const raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
+    let draft:any;try{draft=JSON.parse(raw);}catch{throw new Error("AI returned an invalid draft. Please try again.");}
+    const rubric=Array.isArray(draft.rubric)?draft.rubric.slice(0,15).map((item:any)=>({criterion:String(item.criterion||"").trim().slice(0,300),points:Math.max(0,Math.min(100,Math.round(Number(item.points)||0)))})).filter((item:any)=>item.criterion&&item.points>0):[];
+    const total=rubric.reduce((sum:number,item:any)=>sum+item.points,0);
+    if(!String(draft.title||"").trim()||!String(draft.instructions||"").trim()||!String(draft.markingInstructions||"").trim()||!rubric.length||total!==100)throw new Error("AI draft was incomplete or its rubric did not total 100. Try a more specific topic.");
+    return NextResponse.json({draft:{title:String(draft.title).slice(0,180),software:String(draft.software||"Any").slice(0,180),instructions:String(draft.instructions).slice(0,12000),markingInstructions:String(draft.markingInstructions).slice(0,16000),rules:Array.isArray(draft.rules)?draft.rules.map((v:any)=>String(v).slice(0,500)).slice(0,20):[],requiredDeliverables:Array.isArray(draft.requiredDeliverables)?draft.requiredDeliverables.map((v:any)=>String(v).slice(0,300)).slice(0,20):[],rubric}});
+   }
    if(body.action==="create-task"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
     const title=String(body.title||"").trim(),instructions=String(body.instructions||"").trim(),markingInstructions=String(body.markingInstructions||"").trim(),trade=String(body.trade||"").trim(),rubric=Array.isArray(body.rubric)?body.rubric:[];
@@ -262,7 +289,7 @@ export async function POST(request:Request){
      requiredDeliverables:Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).slice(0,300)).filter(Boolean).slice(0,20):[],
      rules:Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).slice(0,500)).filter(Boolean).slice(0,30):[],
      aiPolicy:String(body.aiPolicy||"No AI assistance permitted during this assessment.").slice(0,1000),
-     status:"draft",createdBy:user.uid,createdAt:new Date(),updatedAt:new Date()};
+     status:"draft",generatedByAI:body.generatedByAI===true,generatedFromTopic:String(body.generatedFromTopic||"").slice(0,1000),creationSource:body.generatedByAI===true?"teacher-ai":"teacher",createdBy:user.uid,createdAt:new Date(),updatedAt:new Date()};
     if(!task.rubric.length)throw new Error("Rubric needs at least one valid criterion");
     const result=await db.collection("practical_tasks").insertOne(task);
     return NextResponse.json({task:{...task,_id:result.insertedId}},{status:201});
