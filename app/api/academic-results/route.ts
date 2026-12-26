@@ -27,8 +27,8 @@ export async function GET(request:Request){
   const allowedCourses=[...new Set((staff?.courseIds||[]).map(asText).filter(Boolean))];
   const allowedAssignments=Array.isArray(staff?.assignments)?staff.assignments:[];
   const assignedPair=(trade:string,level:string)=>allowedAssignments.length
-    ? allowedAssignments.some((a:any)=>asText(a.tradeId||a.classId)===trade&&asText(a.level)===level)
-    : allowedTrades.includes(trade)&&allowedLevels.includes(level);
+    ? allowedAssignments.some((a:any)=>canonicalTrade(a.tradeId||a.classId)===canonicalTrade(trade)&&asText(a.level)===level)
+    : allowedTrades.some((value:string)=>canonicalTrade(value)===canonicalTrade(trade))&&allowedLevels.includes(level);
   if(teacher&&!admin&&(!allowedTrades.length||!allowedLevels.length)) return NextResponse.json({students:[],courses:[],message:"No classes or levels have been assigned to this teacher yet."});
   // Academic records are read exclusively from MongoDB Atlas. Firebase is not
   // used as a data store for this report.
