@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import PasswordRecoveryModal from "@/components/common/PasswordRecoveryModal";
 import AuthLoadingOverlay from "@/components/common/AuthLoadingOverlay";
+import ThemeToggle from "@/components/common/ThemeToggle";
 import { 
   LogIn, 
   Eye, 
@@ -96,7 +97,7 @@ function LoginForm() {
   return (
     <>
       {submitting && <AuthLoadingOverlay title="Signing in to SkillTrack Rwanda" detail="Verifying your account, creating your secure session and opening your dashboard…" />}
-      <div className={`w-full max-w-md rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-7 sm:p-8 shadow-2xl transition-all ${
+      <div className={`st-auth-form-card w-full max-w-md rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-7 sm:p-8 shadow-2xl transition-all ${
         shakeError ? "animate-shake border-rose-500/60" : ""
       }`}>
         <div className="mb-6 flex items-center justify-between border-b border-[#2E2E34] pb-4">
@@ -272,6 +273,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className="st-auth-page st-auth-login-page flex min-h-screen items-center justify-center bg-[#141416] p-4 text-[#EAEAE6]">
+      <div className="st-auth-theme-control"><ThemeToggle /></div>
       <Suspense fallback={
         <div className="w-full max-w-md rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-8 shadow-2xl flex justify-center items-center h-64">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#EAEAE6] border-t-transparent" />
