@@ -32,9 +32,9 @@ function normalizeAssignments(item: any): TeacherAssignment[] {
     level: String(a.level || ""), courseIds: [...new Set((Array.isArray(a.courseIds) ? a.courseIds : []).map(String))],
     responsibilities: [...new Set((Array.isArray(a.responsibilities) ? a.responsibilities : []).map((v: any) => String(v).trim()).filter(Boolean))]
   })).filter((a: TeacherAssignment) => a.tradeId && a.level);
-  const trades = [...new Set([...(item.classes || []), ...(item.tradeIds || [])].map(String).filter(Boolean))];
-  const levels = [...new Set((item.levels || []).map(String).filter(Boolean))];
-  const courses = [...new Set((item.courseIds || []).map(String).filter(Boolean))];
+  const trades: string[] = Array.from(new Set<string>([...(Array.isArray(item.classes) ? item.classes : []), ...(Array.isArray(item.tradeIds) ? item.tradeIds : [])].map((v: any) => String(v)).filter(Boolean)));
+  const levels: string[] = Array.from(new Set<string>((Array.isArray(item.levels) ? item.levels : []).map((v: any) => String(v)).filter(Boolean)));
+  const courses: string[] = Array.from(new Set<string>((Array.isArray(item.courseIds) ? item.courseIds : []).map((v: any) => String(v)).filter(Boolean)));
   return trades.flatMap((tradeId: string, ti: number) => levels.map((level: string, li: number) => ({
     id: `legacy-${ti + 1}-${li + 1}`, tradeId, level, courseIds: courses, responsibilities: []
   })));
@@ -244,8 +244,8 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ updated: true, ...summary });
       }
       const tradeId = String(body.tradeId || "").trim(), level = String(body.level || "").trim();
-      const courseIds = Array.isArray(body.courseIds) ? [...new Set(body.courseIds.map((v: any) => String(v).trim()).filter(Boolean))] : [];
-      const responsibilities = Array.isArray(body.responsibilities) ? [...new Set(body.responsibilities.map((v: any) => String(v).trim()).filter(Boolean))].slice(0, 30) : [];
+      const courseIds: string[] = Array.isArray(body.courseIds) ? Array.from(new Set<string>(body.courseIds.map((v: any) => String(v).trim()).filter(Boolean))) : [];
+      const responsibilities: string[] = Array.isArray(body.responsibilities) ? Array.from(new Set<string>(body.responsibilities.map((v: any) => String(v).trim()).filter(Boolean))).slice(0, 30) : [];
       if (!tradeId || !level) return NextResponse.json({ error: "Select a class/trade and level." }, { status: 400 });
       const { classOptions, levelOptions } = await catalogue(db);
       if (!classOptions.some((c: any) => String(c.id) === tradeId) || !levelOptions.includes(level)) return NextResponse.json({ error: "The selected class or level is not in the school catalogue." }, { status: 400 });
