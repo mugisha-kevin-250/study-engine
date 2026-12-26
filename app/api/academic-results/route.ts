@@ -22,8 +22,8 @@ export async function GET(request:Request){
    if(!staff) staff=await mongo.collection("staff").findOne({email:new RegExp("^"+asText(user.email).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"$","i"),role:"teacher",status:/^(active|approved)$/i});
    if(!staff)return NextResponse.json({error:"Active teacher assignment not found."},{status:403});
   }
-  const allowedTrades=[...new Set([...(staff?.classes||[]),...(staff?.tradeIds||[])].map(asText).filter(Boolean))];
-  const allowedLevels=[...new Set((staff?.levels||[]).map(asText).filter(Boolean))];
+  const allowedTrades=[...new Set([...(staff?.classes||[]),...(staff?.tradeIds||[]),...(Array.isArray(staff?.assignments)?staff.assignments.flatMap((a:any)=>[a.tradeId,a.classId]):[])].map(asText).filter(Boolean))];
+  const allowedLevels=[...new Set([...(staff?.levels||[]),...(Array.isArray(staff?.assignments)?staff.assignments.map((a:any)=>a.level):[])].map(asText).filter(Boolean))];
   const allowedCourses=[...new Set((staff?.courseIds||[]).map(asText).filter(Boolean))];
   const allowedAssignments=Array.isArray(staff?.assignments)?staff.assignments:[];
   const assignedPair=(trade:string,level:string)=>allowedAssignments.length
@@ -32,12 +32,29 @@ export async function GET(request:Request){
   if(teacher&&!admin&&(!allowedTrades.length||!allowedLevels.length)) return NextResponse.json({students:[],courses:[],message:"No classes or levels have been assigned to this teacher yet."});
   // Academic records are read exclusively from MongoDB Atlas. Firebase is not
   // used as a data store for this report.
-  const [users,examDocs,submissionDocs,syllabusDocs]=await Promise.all([
+  const [users,examDocs,submissionDocs,syllabusDocs,tradeDocs]=await Promise.all([
    mongo.collection("users").find({role:"student",status:{$ne:"deleted"},...(studentUid?{uid:studentUid}:{})}).limit(2500).toArray(),
    mongo.collection("exam_attempts").find({}).limit(20000).toArray(),
    mongo.collection("submissions").find({}).limit(20000).toArray(),
-   mongo.collection("syllabi").find({}).limit(10000).toArray()
+   mongo.collection("syllabi").find({}).limit(10000).toArray(),
+   mongo.collection("academic_trades").find({},{projection:{_id:0,id:1,name:1}}).limit(2000).toArray()
   ]);
+  const tradeIdByAlias=new Map<string,string>();
+  const tradeNameById=new Map<string,string>();
+  for(const trade of tradeDocs){
+   const id=asText(trade.id),name=asText(trade.name);
+   if(id){tradeIdByAlias.set(id.toLowerCase(),id);tradeNameById.set(id,name||id);}
+   if(name&&id)tradeIdByAlias.set(name.toLowerCase(),id);
+  }
+  const canonicalTrade=(value:any)=>{const key=asText(value);return tradeIdByAlias.get(key.toLowerCase())||key;};
+  const studentTradeValues=(u:any)=>[u.tradeId,u.tradeName,u.trade,u.classId,u.className,u.class,u.programme,u.program].map(asText).filter(Boolean);
+  const studentLevel=(u:any)=>asText(u.level||u.academicLevel||u.classLevel);
+  const matchesAssignedClass=(u:any)=>{
+   const values=studentTradeValues(u).map(canonicalTrade);
+   const level=studentLevel(u);
+   if(allowedAssignments.length)return allowedAssignments.some((a:any)=>values.includes(canonicalTrade(a.tradeId||a.classId))&&level===asText(a.level));
+   return allowedTrades.some(t=>values.includes(canonicalTrade(t)))&&allowedLevels.includes(level);
+  };
   const syllabi=syllabusDocs.map((d:any)=>({...d,id:asText(d.id||d._id)}));
   const syllabusByCode=new Map(syllabi.map((s:any)=>[asText(s.courseCode).toLowerCase(),s]));
   const courses=syllabi.filter((s:any)=>s.status==="published").map((s:any)=>({id:asText(s.id),courseCode:asText(s.courseCode),title:asText(s.title),tradeId:asText(s.tradeId),level:asText(s.level),teacherIds:Array.isArray(s.teacherIds)?s.teacherIds:[]}));
@@ -61,22 +78,21 @@ export async function GET(request:Request){
   };
   const records=studentUsers.filter((u:any)=>{
    if(!teacher||admin)return true;
-   const trade=asText(u.tradeId),level=asText(u.level);
-   return allowedAssignments.length
-     ? assignedPair(trade,level)||assignedPair(asText(u.tradeName),level)
-     : allowedLevels.includes(level)&&(allowedTrades.includes(trade)||allowedTrades.includes(asText(u.tradeName)));
+   return matchesAssignedClass(u);
   }).map((u:any)=>{
    const uid=asText(u.uid), items:any[]=[];
+   const resolvedTrade=canonicalTrade(studentTradeValues(u)[0]||"");
+   const resolvedLevel=studentLevel(u);
    for(const a of exams){
     if(asText(a.studentUid)!==uid||a.status==="in_progress"||numeric(a.score)===null)continue;
-    const code=asText(a.courseCode),trade=asText(a.studentTradeId||u.tradeId),level=asText(a.studentLevel||u.level);
+    const code=asText(a.courseCode),trade=canonicalTrade(a.studentTradeId||resolvedTrade),level=asText(a.studentLevel||resolvedLevel);
     if(!teacherCanCourse(code,trade,level))continue;
     const max=Math.max(0,numeric(a.maxScore)??100),score=Math.max(0,numeric(a.score)??0);
     items.push({id:"exam:"+a.id,title:asText(a.examTitle)||"Assessment",courseCode:code,courseTitle:asText(a.courseTitle)||asText(syllabusByCode.get(code.toLowerCase())?.title)||code,type:"Normal assessment",score,maxScore:max,percentage:max?score/max*100:0,date:asText(a.gradedAt||a.submittedAt)});
    }
    for(const s of submissions){
     if(asText(s.studentUid||s.submittedByUid)!==uid||s.status!=="graded"||numeric(s.score)===null)continue;
-    const code=asText(s.courseCode),trade=asText(s.tradeId||u.tradeId),level=asText(s.level||u.level);
+    const code=asText(s.courseCode),trade=canonicalTrade(s.tradeId||resolvedTrade),level=asText(s.level||resolvedLevel);
     if(!teacherCanCourse(code,trade,level))continue;
     const max=Math.max(0,numeric(s.maxScore)??100),score=Math.max(0,numeric(s.score)??0);
     items.push({id:"assignment:"+s.id,title:asText(s.submissionTitle)||"Assignment",courseCode:code,courseTitle:asText(s.courseTitle)||asText(syllabusByCode.get(code.toLowerCase())?.title)||code,type:"Assignment",score,maxScore:max,percentage:max?score/max*100:0,date:asText(s.gradedAt||s.submittedAt)});
@@ -84,7 +100,7 @@ export async function GET(request:Request){
    for(const s of sessions){
     if(asText(s.studentUid)!==uid)continue;
     const task=taskById.get(String(s.taskId));if(!task)continue;
-    const trade=asText(task.trade),level=asText(task.level),code=asText(task.courseCode||task.syllabusId||"PRACTICAL");
+    const trade=canonicalTrade(task.trade),level=asText(task.level),code=asText(task.courseCode||task.syllabusId||"PRACTICAL");
     if(!teacherCanCourse(code,trade,level)&&!(teacher&&!admin&&asText(task.createdBy)===asText(user.uid)))continue;
     const score=Math.max(0,numeric(s.finalScore)??numeric(s.aiAssessment?.totalScore)??0),max=100;
     items.push({id:"practical:"+String(s._id),title:asText(task.title||s.taskTitle)||"Practical assessment",courseCode:code,courseTitle:asText(task.courseTitle)||asText(syllabusByCode.get(code.toLowerCase())?.title)||code,type:"Practical assessment",score,maxScore:max,percentage:score,date:asText(s.markedAt||s.submittedAt)});
@@ -94,7 +110,8 @@ export async function GET(request:Request){
    const courseMap=new Map<string,any>();
    for(const item of items){const key=item.courseCode||"GENERAL";const c=courseMap.get(key)||{courseCode:key,courseTitle:item.courseTitle,earned:0,possible:0,items:[]};c.earned+=item.score;c.possible+=item.maxScore;c.items.push(item);courseMap.set(key,c);}
    const courseResults=[...courseMap.values()].map(c=>({...c,percentage:c.possible?c.earned/c.possible*100:null}));
-   return {uid,fullName:asText(u.fullName||u.username),email:asText(u.email),tradeId:asText(u.tradeId),tradeName:asText(u.tradeName||u.tradeId),level:asText(u.level),items,totalEarned,totalPossible,percentage,courseResults};
+   const tradeId=resolvedTrade;
+   return {uid,fullName:asText(u.fullName||u.username||u.name),email:asText(u.email),tradeId,tradeName:asText(u.tradeName||tradeNameById.get(tradeId)||studentTradeValues(u)[0]||tradeId),level:resolvedLevel,items,totalEarned,totalPossible,percentage,courseResults};
   });
   const cohorts=new Map<string,any[]>();
   records.forEach(r=>{const key=r.tradeId+"|"+r.level;const list=cohorts.get(key)||[];list.push(r);cohorts.set(key,list);});
