@@ -160,7 +160,15 @@ export async function GET(request: Request) {
       } as any;
     }
     const { classOptions } = await catalogue(db);
-    const teacherAssignments = normalizeAssignments(teacher);
+    // Normalize older assignment records that stored a trade name instead of
+    // the canonical academic_trades ID so the roster and student records align.
+    const teacherAssignments = normalizeAssignments(teacher).map(assignment => {
+      const match = classOptions.find((trade: any) =>
+        String(trade.id) === assignment.tradeId ||
+        String(trade.name || "").trim().toLowerCase() === assignment.tradeId.trim().toLowerCase()
+      );
+      return match ? { ...assignment, tradeId: String(match.id) } : assignment;
+    });
     const summary = assignmentSummary(teacherAssignments);
     const allowed = new Set(summary.classes);
     const courseDocs = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1, courseCode: 1, title: 1, tradeId: 1, level: 1 } }).limit(5000).toArray();
