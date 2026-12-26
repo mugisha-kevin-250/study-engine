@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AuthLoadingOverlay from "@/components/common/AuthLoadingOverlay";
+import ThemeToggle from "@/components/common/ThemeToggle";
 import { saveAdminSession } from "@/lib/auth";
 import { ArrowLeft, GraduationCap, Eye, EyeOff, ShieldCheck, AlertCircle } from "lucide-react";
 
@@ -29,6 +30,7 @@ export default function TeacherLoginPage() {
     finally { if (!navigating) setBusy(false); }
   }
   return <main className="st-auth-page st-auth-login-page st-auth-teacher-page flex min-h-screen items-center justify-center p-4">
+    <div className="st-auth-theme-control"><ThemeToggle /></div>
     {busy && <AuthLoadingOverlay title="Opening teacher workspace" detail="Verifying your account and loading teacher tools…" />}
     <section className="st-auth-form-shell">
       <div className="st-auth-form-heading">
