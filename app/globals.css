@@ -3051,3 +3051,101 @@ html:not(.dark) body .st-auth-page .st-auth-theme-control {color:#17243a}
   pointer-events:none!important;
 }
 .st-auth-theme-control .st-theme-toggle {pointer-events:auto!important}
+
+/* Practical exam pre-start screen: explicit high-contrast surfaces in both themes. */
+html body .st-practical-read-card {
+  color: #172033 !important;
+  background: #f8fafc !important;
+  border-color: #bfdbfe !important;
+}
+html body .st-practical-read-card > div:first-child h2 {
+  color: #111827 !important;
+}
+html body .st-practical-read-card > div:first-child > p:first-child {
+  color: #1d4ed8 !important;
+}
+html body .st-practical-read-card > div:first-child > p:last-child {
+  color: #475569 !important;
+}
+html body .st-practical-instructions {
+  background: #eef2f7 !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+html body .st-practical-instructions h3,
+html body .st-practical-instructions p {
+  color: #1e293b !important;
+  opacity: 1 !important;
+}
+html body .st-practical-rules {
+  background: #fffbeb !important;
+  border-color: #fcd34d !important;
+  color: #78350f !important;
+}
+html body .st-practical-rules h3,
+html body .st-practical-rules li {
+  color: #78350f !important;
+  opacity: 1 !important;
+}
+html body .st-practical-consent {
+  color: #1e293b !important;
+}
+html body .st-practical-consent span {
+  color: #1e293b !important;
+  opacity: 1 !important;
+}
+html body .st-practical-back {
+  color: #1e293b !important;
+  background: #ffffff !important;
+  border-color: #94a3b8 !important;
+}
+html.dark body .st-practical-read-card,
+html[data-theme="dark"] body .st-practical-read-card {
+  color: #f8fafc !important;
+  background: #111827 !important;
+  border-color: #334155 !important;
+}
+html.dark body .st-practical-read-card > div:first-child h2,
+html[data-theme="dark"] body .st-practical-read-card > div:first-child h2 {
+  color: #f8fafc !important;
+}
+html.dark body .st-practical-read-card > div:first-child > p:last-child,
+html[data-theme="dark"] body .st-practical-read-card > div:first-child > p:last-child {
+  color: #cbd5e1 !important;
+}
+html.dark body .st-practical-instructions,
+html[data-theme="dark"] body .st-practical-instructions {
+  background: #1e293b !important;
+  border-color: #475569 !important;
+  color: #f1f5f9 !important;
+}
+html.dark body .st-practical-instructions h3,
+html.dark body .st-practical-instructions p,
+html[data-theme="dark"] body .st-practical-instructions h3,
+html[data-theme="dark"] body .st-practical-instructions p {
+  color: #f1f5f9 !important;
+}
+html.dark body .st-practical-rules,
+html[data-theme="dark"] body .st-practical-rules {
+  background: #422006 !important;
+  border-color: #a16207 !important;
+  color: #fef3c7 !important;
+}
+html.dark body .st-practical-rules h3,
+html.dark body .st-practical-rules li,
+html[data-theme="dark"] body .st-practical-rules h3,
+html[data-theme="dark"] body .st-practical-rules li {
+  color: #fef3c7 !important;
+}
+html.dark body .st-practical-consent,
+html.dark body .st-practical-consent span,
+html[data-theme="dark"] body .st-practical-consent,
+html[data-theme="dark"] body .st-practical-consent span {
+  color: #f1f5f9 !important;
+}
+html.dark body .st-practical-back,
+html[data-theme="dark"] body .st-practical-back {
+  color: #f8fafc !important;
+  background: #1f2937 !important;
+  border-color: #64748b !important;
+}
