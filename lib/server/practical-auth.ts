@@ -101,7 +101,7 @@ export async function requirePracticalUser(request: Request): Promise<PracticalU
       uid: String(staff.uid || teacherSession.uid),
       email: String(staff.email || teacherSession.email || ""),
       role: "teacher",
-      staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || staff.classes || [], levels: staff.levels || [], courseIds: staff.courseIds || [] }
+      staffAssignments: { classes: staff.classes || [], tradeIds: staff.tradeIds || staff.classes || [], levels: staff.levels || [], courseIds: staff.courseIds || [], assignments: Array.isArray(staff.assignments) ? staff.assignments : [] }
     };
     const account = await findTeacherAccount(db, String(teacherSession.uid || ""), String(teacherSession.email || ""));
     if (account) return { uid: String(account.uid || teacherSession.uid), email: String(account.email || teacherSession.email || ""), role: "teacher", staffAssignments: { classes: [], tradeIds: [], levels: [], courseIds: [] } };
@@ -128,6 +128,9 @@ export function isPrimaryAdmin(user: PracticalUser) {
 export function canAccessTeacherAssignment(user: PracticalUser, trade: string, level: string) {
   const assignment = user.staffAssignments;
   if (!assignment) return true;
+  if (Array.isArray(assignment.assignments) && assignment.assignments.length) {
+    return assignment.assignments.some((item: any) => String(item.tradeId || item.classId || "") === trade && String(item.level || "") === level);
+  }
   return Array.isArray(assignment.classes) && assignment.classes.includes(trade) &&
     Array.isArray(assignment.levels) && assignment.levels.includes(level);
 }
