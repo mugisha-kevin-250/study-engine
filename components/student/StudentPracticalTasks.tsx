@@ -83,20 +83,26 @@ export default function StudentPracticalTasks({ destination }: { destination: "e
       // The public dashboard profile intentionally omits passwordHash, so do not
       // attempt a second unlock using localStorage credentials.
       const [taskResponse, resultResponse] = await Promise.all([
-        fetch("/api/practical", { cache: "no-store" }),
-        fetch("/api/practical?view=student-results", { cache: "no-store" }),
+        fetch("/api/practical", { credentials: "same-origin", cache: "no-store" }),
+        fetch("/api/practical?view=student-results", { credentials: "same-origin", cache: "no-store" }),
       ]);
       const taskData = await taskResponse.json();
       const resultData = await resultResponse.json();
       if (!taskResponse.ok) throw new Error(taskData.error || "Unable to load practical tasks.");
-      if (!resultResponse.ok) throw new Error(resultData.error || "Unable to load your practical marks.");
       setTasks((Array.isArray(taskData.tasks) ? taskData.tasks : []).filter((task: PracticalTask) =>
         (task.destination || "examquiz") === destination && (!task.status || task.status.toLowerCase() === "published")
       ));
-      // Keep every verified attempt for one-attempt enforcement, even when
-      // an older task's destination metadata cannot be resolved. Only marks
-      // displayed below are filtered to this section.
-      setResults(Array.isArray(resultData.sessions) ? resultData.sessions : []);
+      // The public published-task catalogue can load even when an older
+      // browser has lost its short-lived HttpOnly student cookie. Do not hide
+      // all available tasks because the separate marks request needs login.
+      if (resultResponse.ok) {
+        setResults(Array.isArray(resultData.sessions) ? resultData.sessions : []);
+      } else if (resultResponse.status === 401 || resultData.error === "AUTH_REQUIRED") {
+        setResults([]);
+        setError("Your practical exam session has expired. Sign in again to start a monitored task and view your marks. Published tasks are still shown below.");
+      } else {
+        throw new Error(resultData.error || "Unable to load your practical marks.");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load practical assessments.");
     } finally {
