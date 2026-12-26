@@ -24,6 +24,26 @@ function isTeacherRecord(item: any) {
   const values = [item.role, item.accountType, item.userType, ...roles].map((v: any) => String(v || "").trim().toLowerCase());
   return values.some((v: string) => v === "teacher" || v === "instructor") || item.isTeacher === true;
 }
+type TeacherAssignment = { id: string; tradeId: string; level: string; courseIds: string[]; responsibilities: string[] };
+
+function normalizeAssignments(item: any): TeacherAssignment[] {
+  if (Array.isArray(item.assignments) && item.assignments.length) return item.assignments.map((a: any, i: number) => ({
+    id: String(a.id || `assignment-${i + 1}`), tradeId: String(a.tradeId || a.classId || ""),
+    level: String(a.level || ""), courseIds: [...new Set((Array.isArray(a.courseIds) ? a.courseIds : []).map(String))],
+    responsibilities: [...new Set((Array.isArray(a.responsibilities) ? a.responsibilities : []).map((v: any) => String(v).trim()).filter(Boolean))]
+  })).filter((a: TeacherAssignment) => a.tradeId && a.level);
+  const trades = [...new Set([...(item.classes || []), ...(item.tradeIds || [])].map(String).filter(Boolean))];
+  const levels = [...new Set((item.levels || []).map(String).filter(Boolean))];
+  const courses = [...new Set((item.courseIds || []).map(String).filter(Boolean))];
+  return trades.flatMap((tradeId: string, ti: number) => levels.map((level: string, li: number) => ({
+    id: `legacy-${ti + 1}-${li + 1}`, tradeId, level, courseIds: courses, responsibilities: []
+  })));
+}
+function assignmentSummary(assignments: TeacherAssignment[]) {
+  return { assignments, classes: [...new Set(assignments.map(a => a.tradeId))], tradeIds: [...new Set(assignments.map(a => a.tradeId))],
+    levels: [...new Set(assignments.map(a => a.level))], courseIds: [...new Set(assignments.flatMap(a => a.courseIds))] };
+}
+
 function normalizedStatus(item: any) {
   const status = String(item.status || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (!status) return "active"; // legacy accounts created before status was required
@@ -58,7 +78,7 @@ export async function GET(request: Request) {
       const teacherFilter = teacherRoleFilter();
       const [staffCandidates, userCandidates] = await Promise.all([
         db.collection("staff").find(teacherFilter, {
-          projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, role: 1, roles: 1, accountType: 1, userType: 1, isTeacher: 1, classes: 1, tradeIds: 1, levels: 1, courseIds: 1, status: 1, createdAt: 1 }
+          projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, role: 1, roles: 1, accountType: 1, userType: 1, isTeacher: 1, classes: 1, tradeIds: 1, levels: 1, courseIds: 1, assignments: 1, status: 1, createdAt: 1 }
         }).sort({ createdAt: -1 }).limit(1000).toArray(),
         db.collection("users").find(teacherFilter, {
           projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, role: 1, roles: 1, accountType: 1, userType: 1, isTeacher: 1, tradeId: 1, level: 1, status: 1, createdAt: 1 }
@@ -95,20 +115,18 @@ export async function GET(request: Request) {
             uid: account.uid, email: account.email, fullName: account.fullName || account.name || account.displayName || "",
             role: "teacher", status: "active", classes: account.tradeId ? [account.tradeId] : [],
             tradeIds: account.tradeId ? [account.tradeId] : [], levels: account.level ? [account.level] : [],
-            courseIds: [], createdAt: account.createdAt, recoveredFromUserAccount: true
+            courseIds: [], assignments: account.tradeId && account.level ? [{ id: "legacy-1-1", tradeId: account.tradeId, level: account.level, courseIds: [], responsibilities: [] }] : [],
+            createdAt: account.createdAt, recoveredFromUserAccount: true
           };
           teacherRecords.push(recovered);
           rememberTeacherIdentity(recovered);
         }
       }
       const names = new Map(classOptions.map((trade: any) => [String(trade.id), trade.name]));
-      const enrichedTeachers = teacherRecords.map((item: any) => ({
-        ...item,
-        classes: item.classes || item.tradeIds || [],
-        levels: item.levels || [],
-        courseIds: item.courseIds || [],
-        classNames: (item.classes || item.tradeIds || []).map((id: string) => names.get(id) || id)
-      }));
+      const enrichedTeachers = teacherRecords.map((item: any) => {
+        const summary = assignmentSummary(normalizeAssignments(item));
+        return { ...item, ...summary, classNames: summary.classes.map((id: string) => names.get(id) || id) };
+      });
       const uniquePending = new Map<string, any>();
       for (const item of pendingApplications) {
         const key = String(item.uid || item.email || "").toLowerCase();
@@ -142,10 +160,14 @@ export async function GET(request: Request) {
       } as any;
     }
     const { classOptions } = await catalogue(db);
-    const allowed = new Set([...(teacher.classes || []), ...(teacher.tradeIds || [])]);
+    const teacherAssignments = normalizeAssignments(teacher);
+    const summary = assignmentSummary(teacherAssignments);
+    const allowed = new Set(summary.classes);
     const courseDocs = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1, courseCode: 1, title: 1, tradeId: 1, level: 1 } }).limit(5000).toArray();
-    const courseOptions = courseDocs.map((doc: any) => ({ id: String(doc.id || doc._id), courseCode: doc.courseCode || "", title: doc.title || "", tradeId: doc.tradeId || "", level: doc.level || "" })).filter((course: any) => (teacher.courseIds || []).includes(course.id));
-    return NextResponse.json({ teacher: { ...teacher, classes: teacher.classes || [], tradeIds: teacher.tradeIds || [], levels: teacher.levels || [], courseIds: teacher.courseIds || [], classOptions: classOptions.filter((trade: any) => allowed.has(String(trade.id))), courseOptions } });
+    const allCourseOptions = courseDocs.map((doc: any) => ({ id: String(doc.id || doc._id), courseCode: doc.courseCode || "", title: doc.title || "", tradeId: doc.tradeId || "", level: doc.level || "" }));
+    const courseOptions = allCourseOptions.filter((course: any) => summary.courseIds.includes(course.id));
+    const assignments = teacherAssignments.map(a => ({ ...a, courseOptions: allCourseOptions.filter(c => a.courseIds.includes(c.id)) }));
+    return NextResponse.json({ teacher: { ...teacher, ...summary, assignments, classOptions: classOptions.filter((trade: any) => allowed.has(String(trade.id))), courseOptions } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load staff";
     return NextResponse.json({ error: message }, { status: message === "AUTH_REQUIRED" ? 401 : 500 });
@@ -173,6 +195,7 @@ export async function POST(request: Request) {
     const { classOptions, levelOptions } = await catalogue(db);
     const publishedCourses = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1 } }).limit(5000).toArray();
     const allowedCourseIds = new Set(publishedCourses.map((doc: any) => String(doc.id || doc._id)));
+    const courseDocsById = new Map(publishedCourses.map((doc: any) => [String(doc.id || doc._id), doc]));
     const invalidCourses = courseIds.filter((id: string) => !allowedCourseIds.has(id));
     if (invalidCourses.length) return NextResponse.json({ error: "Select only published courses from the school catalogue." }, { status: 400 });
     const allowedClasses = new Set(classOptions.map((item: any) => String(item.id)));
@@ -180,9 +203,14 @@ export async function POST(request: Request) {
     const invalidClasses = requestedClasses.filter((id: string) => !allowedClasses.has(id));
     const invalidLevels = levelsAssigned.filter((level: string) => !allowedLevels.has(level));
     if (invalidClasses.length || invalidLevels.length) return NextResponse.json({ error: "One or more selected classes or levels are no longer in the school catalogue. Refresh and select them again." }, { status: 400 });
+    const assignments: TeacherAssignment[] = requestedClasses.flatMap((tradeId: string, ti: number) => levelsAssigned.map((level: string, li: number) => ({
+      id: `assignment-${Date.now()}-${ti + 1}-${li + 1}`, tradeId, level,
+      courseIds: courseIds.filter((id: string) => { const course: any = courseDocsById.get(id); return !course || (String(course.tradeId || "") === tradeId && String(course.level || "") === level); }),
+      responsibilities: []
+    })));
     const record = {
       uid: account.uid, email, fullName, role: "teacher", classes: requestedClasses,
-      tradeIds: requestedClasses, levels: levelsAssigned, courseIds, status: "active",
+      tradeIds: requestedClasses, levels: levelsAssigned, courseIds, assignments, status: "active",
       updatedAt: new Date(), updatedBy: user.uid,
     };
     await db.collection("staff").updateOne({ email, role: "teacher" }, {
@@ -201,10 +229,46 @@ export async function PATCH(request: Request) {
     if (!admin(user)) return NextResponse.json({ error: "ADMIN_REQUIRED" }, { status: 403 });
     const body = await request.json();
     const email = String(body.email || "").trim().toLowerCase();
-    const status = body.status === "deleted" ? "deleted" : body.status === "suspended" ? "suspended" : "active";
     if (!email) return NextResponse.json({ error: "Teacher email is required." }, { status: 400 });
-    const result = await (await practicalDb()).collection("staff").updateOne({ email, role: "teacher" }, { $set: { status, updatedAt: new Date() } });
-    if (!result.matchedCount) return NextResponse.json({ error: "Teacher not found." }, { status: 404 });
+    const db = await practicalDb();
+    const staff = await db.collection("staff").findOne({ email, role: "teacher" });
+    if (!staff) return NextResponse.json({ error: "Teacher not found." }, { status: 404 });
+
+    if (["assignment-add", "assignment-update", "assignment-delete"].includes(String(body.action || ""))) {
+      const assignments = normalizeAssignments(staff);
+      if (body.action === "assignment-delete") {
+        const next = assignments.filter(a => a.id !== String(body.assignmentId || ""));
+        if (next.length === assignments.length) return NextResponse.json({ error: "Assignment not found." }, { status: 404 });
+        const summary = assignmentSummary(next);
+        await db.collection("staff").updateOne({ email, role: "teacher" }, { $set: { ...summary, updatedAt: new Date(), updatedBy: user.uid } });
+        return NextResponse.json({ updated: true, ...summary });
+      }
+      const tradeId = String(body.tradeId || "").trim(), level = String(body.level || "").trim();
+      const courseIds = Array.isArray(body.courseIds) ? [...new Set(body.courseIds.map((v: any) => String(v).trim()).filter(Boolean))] : [];
+      const responsibilities = Array.isArray(body.responsibilities) ? [...new Set(body.responsibilities.map((v: any) => String(v).trim()).filter(Boolean))].slice(0, 30) : [];
+      if (!tradeId || !level) return NextResponse.json({ error: "Select a class/trade and level." }, { status: 400 });
+      const { classOptions, levelOptions } = await catalogue(db);
+      if (!classOptions.some((c: any) => String(c.id) === tradeId) || !levelOptions.includes(level)) return NextResponse.json({ error: "The selected class or level is not in the school catalogue." }, { status: 400 });
+      const courseDocs = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1, tradeId: 1, level: 1 } }).limit(5000).toArray();
+      const validCourses = new Map(courseDocs.map((c: any) => [String(c.id || c._id), c]));
+      for (const id of courseIds) {
+        const course: any = validCourses.get(id);
+        if (!course) return NextResponse.json({ error: "Select only published courses." }, { status: 400 });
+        if (String(course.tradeId || "") !== tradeId || String(course.level || "") !== level) return NextResponse.json({ error: "Each course must match this assignment's class/trade and level." }, { status: 400 });
+      }
+      const assignment: TeacherAssignment = { id: body.action === "assignment-update" ? String(body.assignmentId || "") : `assignment-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, tradeId, level, courseIds, responsibilities };
+      if (body.action === "assignment-update") {
+        const index = assignments.findIndex(a => a.id === assignment.id);
+        if (index < 0) return NextResponse.json({ error: "Assignment not found." }, { status: 404 });
+        assignments[index] = assignment;
+      } else assignments.push(assignment);
+      const summary = assignmentSummary(assignments);
+      await db.collection("staff").updateOne({ email, role: "teacher" }, { $set: { ...summary, updatedAt: new Date(), updatedBy: user.uid } });
+      return NextResponse.json({ updated: true, ...summary });
+    }
+
+    const status = body.status === "deleted" ? "deleted" : body.status === "suspended" ? "suspended" : "active";
+    await db.collection("staff").updateOne({ email, role: "teacher" }, { $set: { status, updatedAt: new Date() } });
     return NextResponse.json({ updated: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to update teacher";
