@@ -1,31 +1,24 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { getAuth } from "firebase/auth";
 import { Plus, Trash2, Briefcase, AlertTriangle, Loader2 } from "lucide-react";
 
 type Trade = { id: string; name: string; description?: string; createdAt?: string };
 
 async function tradeRequest(action: "list" | "create" | "delete", payload: Record<string, unknown> = {}) {
-  const auth = getAuth();
-  await auth.authStateReady();
-  const user = auth.currentUser;
-  if (!user) throw new Error("Your teacher session has expired. Sign in again.");
-  const token = await user.getIdToken();
-  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-
-  const unlock = await fetch("/api/practical", { method: "POST", headers, body: JSON.stringify({ action: "teacher-unlock" }), cache: "no-store" });
-  const unlockData = await unlock.json().catch(() => ({}));
-  if (!unlock.ok) throw new Error(unlockData.error || "Teacher authorization failed.");
-
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (action === "list") {
-    const response = await fetch("/api/practical/trades", { headers, cache: "no-store" });
+    const response = await fetch("/api/practical/trades", {
+      method: "GET", headers, credentials: "include", cache: "no-store"
+    });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || "Could not load academic trades.");
     return (data.trades || []) as Trade[];
   }
-
-  const response = await fetch("/api/practical/trades", { method: "POST", headers, body: JSON.stringify({ action, ...payload }), cache: "no-store" });
+  const response = await fetch("/api/practical/trades", {
+    method: "POST", headers, credentials: "include",
+    body: JSON.stringify({ action, ...payload }), cache: "no-store"
+  });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "The trade operation failed.");
   return data;
