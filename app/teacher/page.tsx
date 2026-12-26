@@ -13,7 +13,7 @@ const tools=[
 {title:"Manage Syllabus",description:"Create, update and organise course syllabi for your assigned trades and levels.",href:"/admin?tab=syllabi",action:"Manage syllabus",icon:BookOpen},
 {title:"Manage Assignments",description:"Prepare class tasks, review submissions and manage coursework.",href:"/admin?tab=assignments",action:"Manage assignments",icon:ClipboardList},
 {title:"Exams & Quizzes",description:"Prepare assessments, manage exams and review student responses.",href:"/admin?tab=exams",action:"Manage exams",icon:FileQuestion},
-{title:"Class Performance",description:"Explore class results, marks and academic performance.",href:"/admin?tab=gradebook",action:"Explore your class",icon:ChartNoAxesCombined},
+{title:"Class Performance",description:"Explore class results, marks and academic performance.",href:"/teacher/classes",action:"Explore your class",icon:ChartNoAxesCombined},
 {title:"Student Progress",description:"Follow learning progress and identify where students need support.",href:"/admin?tab=progress",action:"View student progress",icon:GraduationCap},
 {title:"Student Groups",description:"Organise collaborative learning and class group activities.",href:"/admin?tab=groups",action:"Manage groups",icon:Users},
 {title:"Practical Assessments",description:"Prepare practical tasks and review AI-assisted assessment results.",href:"/practical",action:"Open practical workspace",icon:Sparkles},
