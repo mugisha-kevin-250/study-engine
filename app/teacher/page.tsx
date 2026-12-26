@@ -7,7 +7,8 @@ import {ArrowRight,BookOpen,CalendarDays,ChartNoAxesCombined,ClipboardList,FileQ
 import SiteFooter from "@/components/common/SiteFooter";
 import LiveDateTimeCalendarPill from "@/components/common/LiveDateTimeCalendarPill";
 type Course={id:string;courseCode:string;title:string;tradeId:string;level:string};
-type TeacherAssignment={id:string;tradeId:string;level:string;courseIds:string[];responsibilities:string[];courseOptions?:Course[]};\ntype Teacher={fullName?:string;name?:string;email?:string;classes?:string[];tradeIds?:string[];levels?:string[];courseOptions?:Course[];assignments?:TeacherAssignment[];classOptions?:{id:string;name:string}[]};
+type TeacherAssignment={id:string;tradeId:string;level:string;courseIds:string[];responsibilities:string[];courseOptions?:Course[]};
+type Teacher={fullName?:string;name?:string;email?:string;classes?:string[];tradeIds?:string[];levels?:string[];courseOptions?:Course[];assignments?:TeacherAssignment[];classOptions?:{id:string;name:string}[]};
 const tools=[
 {title:"Manage Syllabus",description:"Create, update and organise course syllabi for your assigned trades and levels.",href:"/admin?tab=syllabi",action:"Manage syllabus",icon:BookOpen},
 {title:"Manage Assignments",description:"Prepare class tasks, review submissions and manage coursework.",href:"/admin?tab=assignments",action:"Manage assignments",icon:ClipboardList},
