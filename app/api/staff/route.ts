@@ -203,14 +203,21 @@ export async function POST(request: Request) {
     const invalidClasses = requestedClasses.filter((id: string) => !allowedClasses.has(id));
     const invalidLevels = levelsAssigned.filter((level: string) => !allowedLevels.has(level));
     if (invalidClasses.length || invalidLevels.length) return NextResponse.json({ error: "One or more selected classes or levels are no longer in the school catalogue. Refresh and select them again." }, { status: 400 });
-    const assignments: TeacherAssignment[] = requestedClasses.flatMap((tradeId: string, ti: number) => levelsAssigned.map((level: string, li: number) => ({
+    const existingStaff = await db.collection("staff").findOne({ email, role: "teacher" });
+    const assignments: TeacherAssignment[] = normalizeAssignments(existingStaff || {});
+    const incomingAssignments: TeacherAssignment[] = requestedClasses.flatMap((tradeId: string, ti: number) => levelsAssigned.map((level: string, li: number) => ({
       id: `assignment-${Date.now()}-${ti + 1}-${li + 1}`, tradeId, level,
       courseIds: courseIds.filter((id: string) => { const course: any = courseDocsById.get(id); return !course || (String(course.tradeId || "") === tradeId && String(course.level || "") === level); }),
       responsibilities: []
     })));
+    for (const incoming of incomingAssignments) {
+      const current = assignments.find(a => a.tradeId === incoming.tradeId && a.level === incoming.level);
+      if (current) current.courseIds = [...new Set<string>([...current.courseIds, ...incoming.courseIds])];
+      else assignments.push(incoming);
+    }
+    const summary = assignmentSummary(assignments);
     const record = {
-      uid: account.uid, email, fullName, role: "teacher", classes: requestedClasses,
-      tradeIds: requestedClasses, levels: levelsAssigned, courseIds, assignments, status: "active",
+      uid: account.uid, email, fullName, role: "teacher", ...summary, status: "active",
       updatedAt: new Date(), updatedBy: user.uid,
     };
     await db.collection("staff").updateOne({ email, role: "teacher" }, {
