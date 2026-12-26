@@ -8,7 +8,12 @@ export function practicalGeminiModelName() {
   return (process.env.GEMINI_MODEL || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
 }
 
-function isModelConfigurationError(error: unknown) {\n  const message = error instanceof Error ? error.message : String(error || "");\n  return /\\b404\\b|model[^\\n]*(not found|not supported|does not exist)|not a supported model/i.test(message);\n}\n\nfunction isTemporaryCapacityError(error: unknown) {
+function isModelConfigurationError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error || "");
+  return /\b404\b|model[^\n]*(not found|not supported|does not exist)|not a supported model/i.test(message);
+}
+
+function isTemporaryCapacityError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error || "");
   return /\b(429|500|502|503|504)\b|high demand|overloaded|temporarily unavailable|resource exhausted/i.test(message);
 }
@@ -40,7 +45,7 @@ export async function generateWithPracticalGemini(
         return { result, model: modelName };
       } catch (error) {
         lastError = error;
-        if (!isTemporaryCapacityError(error)) throw error;
+        if (isModelConfigurationError(error)) break;\n        if (!isTemporaryCapacityError(error)) throw error;
         if (attempt + 1 < maxAttempts) await new Promise(resolve => setTimeout(resolve, 400 * (2 ** attempt)));
       }
     }
