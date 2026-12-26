@@ -2980,3 +2980,66 @@ body:has(.st-student-dashboard[data-account-theme="dark"]) {
   -webkit-text-fill-color: #8fc4ff !important;
   stroke: currentColor !important;
 }
+
+
+/* Authentication pages follow the same saved theme preference as the welcome page. */
+html.dark body .st-auth-page {
+  background:linear-gradient(135deg,#0b1427 0%,#101c32 52%,#111827 100%)!important;
+  color:#e5edf9!important;
+}
+html.dark body .st-auth-page .st-auth-form-card,
+html.dark body .st-auth-page .st-auth-form-shell {
+  background:rgba(17,29,49,.97)!important;
+  border-color:#354966!important;
+  color:#e5edf9!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.42)!important;
+}
+html.dark body .st-auth-page :is(h1,h2,h3,h4,strong,b) {
+  color:#f8fafc!important;
+}
+html.dark body .st-auth-page :is(p,label,small,.font-mono) {
+  color:#cbd8ea!important;
+}
+html.dark body .st-auth-page :is(a:not([class*="bg-"]),.st-auth-back) {
+  color:#93c5fd!important;
+}
+html.dark body .st-auth-page input:not([type=checkbox]),
+html.dark body .st-auth-page select,
+html.dark body .st-auth-page textarea {
+  background:#0c1729!important;
+  border-color:#405675!important;
+  color:#f8fafc!important;
+}
+html.dark body .st-auth-page input::placeholder,
+html.dark body .st-auth-page textarea::placeholder {color:#91a2ba!important}
+html.dark body .st-auth-page input:focus,
+html.dark body .st-auth-page select:focus,
+html.dark body .st-auth-page textarea:focus {
+  background:#101f36!important;border-color:#60a5fa!important;
+  box-shadow:0 0 0 4px rgba(96,165,250,.16)!important;
+}
+html.dark body .st-auth-page .st-auth-story-card {
+  background:#17263d!important;border-color:#3a5274!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.28)!important;
+}
+html.dark body .st-auth-page .st-auth-story-card h2,
+html.dark body .st-auth-page .st-auth-story-card p {color:#dce7f7!important}
+html.dark body .st-auth-page .st-auth-story-card b,
+html.dark body .st-auth-page .st-auth-story-heading > span {color:#93c5fd!important}
+html.dark body .st-auth-page .st-auth-story-heading h1 {color:#f8fafc!important}
+html.dark body .st-auth-page .st-auth-story-heading p {color:#cbd8ea!important}
+html.dark body .st-auth-page .st-auth-form-heading {border-color:#354966!important}
+html.dark body .st-auth-page .st-auth-brand-mark {background:#1e3a63!important;color:#bfdbfe!important}
+html.dark body .st-auth-page .st-auth-back {border-color:#405675!important;color:#bfdbfe!important}
+html.dark body .st-auth-page .st-auth-back:hover {background:#1b2d48!important}
+html.dark body .st-auth-page .st-auth-form-kicker {color:#93c5fd!important}
+html.dark body .st-auth-page .st-auth-info-footer {color:#9fb4d0!important}
+html.dark body .st-auth-admin-page .st-auth-form-card {
+  background:#111d31!important;border-color:#354966!important;color:#e5edf9!important;
+}
+html.dark body .st-auth-admin-page .st-auth-form-card :is(p,label,span) {color:#cbd8ea!important}
+html.dark body .st-auth-admin-page .st-auth-form-card input {
+  background:#0c1729!important;border-color:#405675!important;color:#f8fafc!important;
+}
+html.dark body .st-auth-admin-page .st-auth-form-card a {color:#93c5fd!important}
+html:not(.dark) body .st-auth-page .st-auth-theme-control {color:#17243a}
