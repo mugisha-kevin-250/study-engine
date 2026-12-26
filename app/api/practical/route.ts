@@ -89,9 +89,14 @@ async function canAccessPracticalTradeAssignment(db:any,user:any,tradeNameOrId:s
  const assignedTradeId=String(trade?.id||value);
  const assignedTradeName=String(trade?.name||value);
  const assignments=Array.isArray(user?.staffAssignments?.assignments)?user.staffAssignments.assignments:[];
- if(assignments.length) return assignments.some((item:any)=>
-  [String(item.tradeId||""),String(item.classId||"")].includes(assignedTradeId) && String(item.level||"")===String(level||"")
- );
+ if(assignments.length) return assignments.some((item:any)=>{
+  const assignedValue=String(item.tradeId||item.classId||"").trim();
+  const assignmentTrade=assignedValue.toLowerCase()===assignedTradeName.toLowerCase()
+   ? assignedTradeId
+   : assignedValue;
+  return [assignedTradeId,assignedTradeName].some(alias=>alias.toLowerCase()===assignmentTrade.toLowerCase()) &&
+   String(item.level||"").trim().toLowerCase()===String(level||"").trim().toLowerCase();
+ });
  const classes=Array.isArray(user?.staffAssignments?.classes)?user.staffAssignments.classes.map(String):[];
  const tradeIds=Array.isArray(user?.staffAssignments?.tradeIds)?user.staffAssignments.tradeIds.map(String):[];
  const levels=Array.isArray(user?.staffAssignments?.levels)?user.staffAssignments.levels.map(String):[];
@@ -304,7 +309,7 @@ export async function POST(request:Request){
     const db=await practicalDb(),id=new ObjectId(taskId);
     const task=await db.collection("practical_tasks").findOne({_id:id});
     if(!task)throw new Error("Practical examination not found.");
-    if(!canAccessTeacherAssignment(user,String(task.trade||""),String(task.level||""))||!canAccessPracticalCourse(user,task))throw new Error("This practical assessment is outside your assigned courses, classes or levels.");
+    if(!await canAccessPracticalTradeAssignment(db,user,String(task.trade||""),String(task.level||""))||!canAccessPracticalCourse(user,task))throw new Error("This practical assessment is outside your assigned courses, classes or levels.");
     const attempts=await db.collection("practical_sessions").countDocuments({taskId:id});
     if(attempts>0)throw new Error("This examination already has student attempts. It cannot be permanently deleted; keep it for the student assessment record.");
     if(task.teacherDemo?.fileId){
@@ -318,7 +323,7 @@ export async function POST(request:Request){
     if(!ObjectId.isValid(String(body.taskId)))throw new Error("Invalid task");
     const task=await db.collection("practical_tasks").findOne({_id:new ObjectId(body.taskId)});
     if(!task)throw new Error("Task not found");
-    if(!canAccessTeacherAssignment(user,String(task.trade||""),String(task.level||"")))throw new Error("This practical assessment is outside your assigned classes or levels.");
+    if(!await canAccessPracticalTradeAssignment(db,user,String(task.trade||""),String(task.level||"")))throw new Error("This practical assessment is outside your assigned classes or levels.");
     if(!String(task.title||"").trim()||!String(task.instructions||"").trim()||!String(task.markingInstructions||"").trim()||!String(task.trade||"").trim()||!Array.isArray(task.rubric)||!task.rubric.length)throw new Error("Complete the task title, trade, student instructions, AI marking instructions and marking rubric before publishing.");
     // Publishing is an explicit teacher action. Gemini's draft guide is optional:
     // a teacher may publish using the authored rubric when AI analysis is unavailable.
