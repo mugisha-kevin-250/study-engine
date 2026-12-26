@@ -143,7 +143,7 @@ export default function PracticalWorkspacePage() {
 
   const resetForm = () => {
     setTitle(""); setTrade("Accounting"); setLevel("Level 4"); setCourseId(courseOptions[0]?.id || ""); setSoftware("Sage 50"); setDestination("examquiz");
-    setInstructions(""); setMarkingInstructions(""); setEditingId(null); setGuide(null);
+    setInstructions(""); setMarkingInstructions(""); setEditingId(null); setGuide(null); setAiTopic(""); setGeneratedTopic("");
     setRulesText("Do not use unauthorized help or communication.\nKeep the examination screen visible and screen sharing active.\nSave your work and submit all required files before the deadline.");
     setDeliverables("Final Sage company file\nTrial balance export\nProfit and loss report");
     setRubricText("Create company and configure settings|15\nEnter transactions accurately|35\nProduce required financial reports|30\nSave and submit complete evidence|20");
@@ -186,9 +186,9 @@ export default function PracticalWorkspacePage() {
       setSoftware(draft.software || "Any");
       setInstructions(draft.instructions || "");
       setMarkingInstructions(draft.markingInstructions || "");
-      setRulesText((draft.rules || []).join("\\n"));
-      setDeliverables((draft.requiredDeliverables || []).join("\\n"));
-      setRubricText((draft.rubric || []).map((item: RubricRow) => `${item.criterion}|${item.points}`).join("\\n"));
+      setRulesText((draft.rules || []).join("\n"));
+      setDeliverables((draft.requiredDeliverables || []).join("\n"));
+      setRubricText((draft.rubric || []).map((item: RubricRow) => `${item.criterion}|${item.points}`).join("\n"));
       setGeneratedTopic(aiTopic.trim());
       setMessage("AI draft created. Review and edit every field before saving or publishing.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "AI could not generate this assessment."); }
