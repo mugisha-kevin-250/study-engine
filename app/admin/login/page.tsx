@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck, Eye, EyeOff, AlertCircle, ArrowLeft, Lock, UserCheck } from "lucide-react";
 import AuthLoadingOverlay from "@/components/common/AuthLoadingOverlay";
+import ThemeToggle from "@/components/common/ThemeToggle";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -81,9 +82,10 @@ export default function AdminLoginPage() {
 
   const locked = Boolean(lockoutUntil && Date.now() < lockoutUntil);
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#141416] p-4 text-[#EAEAE6]">
+    <main className="st-auth-page st-auth-admin-page flex min-h-screen items-center justify-center bg-[#141416] p-4 text-[#EAEAE6]">
+      <div className="st-auth-theme-control"><ThemeToggle /></div>
       {submitting && <AuthLoadingOverlay title="Opening administrator workspace" detail="Checking administrator credentials and preparing dashboard data…" />}
-      <section className="relative w-full max-w-md rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-7 shadow-2xl sm:p-8">
+      <section className="st-auth-form-card relative w-full max-w-md rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-7 shadow-2xl sm:p-8">
         <header className="mb-7 flex items-center justify-between border-b border-[#2E2E34] pb-4">
           <Link href="/" prefetch={false} className="inline-flex items-center gap-1.5 rounded-full border border-[#323238] bg-[#141416] px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white">
             <ArrowLeft className="h-3.5 w-3.5" /> Home
