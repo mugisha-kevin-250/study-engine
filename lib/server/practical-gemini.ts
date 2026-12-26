@@ -45,7 +45,8 @@ export async function generateWithPracticalGemini(
         return { result, model: modelName };
       } catch (error) {
         lastError = error;
-        if (isModelConfigurationError(error)) break;\n        if (!isTemporaryCapacityError(error)) throw error;
+        if (isModelConfigurationError(error)) break;
+        if (!isTemporaryCapacityError(error)) throw error;
         if (attempt + 1 < maxAttempts) await new Promise(resolve => setTimeout(resolve, 400 * (2 ** attempt)));
       }
     }
