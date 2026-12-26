@@ -78,6 +78,9 @@ async function send(body: unknown) {
 }
 
 export default function PracticalWorkspacePage() {
+  const [aiTopic, setAiTopic] = useState("");
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [generatedTopic, setGeneratedTopic] = useState("");
   const [title, setTitle] = useState("");
   const [trade, setTrade] = useState("Accounting");
   const [trades, setTrades] = useState<TradeOption[]>([]);
@@ -173,6 +176,25 @@ export default function PracticalWorkspacePage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const generateDraftWithAI = async () => {
+    if (!aiTopic.trim() || !trade || !courseId) { setMessage("Enter a topic and select your assigned trade, level and course first."); return; }
+    setAiGenerating(true); setMessage("");
+    try {
+      const result = await send({ action: "generate-task-draft", topic: aiTopic.trim(), trade: trades.find(item => item.id === trade || item.name === trade)?.name || trade, level, courseId });
+      const draft = result.draft;
+      setTitle(draft.title || "");
+      setSoftware(draft.software || "Any");
+      setInstructions(draft.instructions || "");
+      setMarkingInstructions(draft.markingInstructions || "");
+      setRulesText((draft.rules || []).join("\\n"));
+      setDeliverables((draft.requiredDeliverables || []).join("\\n"));
+      setRubricText((draft.rubric || []).map((item: RubricRow) => `${item.criterion}|${item.points}`).join("\\n"));
+      setGeneratedTopic(aiTopic.trim());
+      setMessage("AI draft created. Review and edit every field before saving or publishing.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "AI could not generate this assessment."); }
+    finally { setAiGenerating(false); }
+  };
+
   const saveExam = async () => {
     setBusy(true); setMessage(""); setGuide(null);
     try {
@@ -188,7 +210,7 @@ export default function PracticalWorkspacePage() {
         title, trade: selectedTrade.name, level, courseId, software, destination, instructions, markingInstructions: markingInstructions.trim() || instructions,
         rules: rulesText.split("\n").map(x => x.trim()).filter(Boolean),
         requiredDeliverables: deliverables.split("\n").map(x => x.trim()).filter(Boolean),
-        rubric, publish: false,
+        rubric, generatedByAI: Boolean(generatedTopic), generatedFromTopic: generatedTopic, publish: false,
       };
       const result = editingId
         ? await send({ action: "update-task", taskId: editingId, ...payload })
@@ -275,6 +297,15 @@ export default function PracticalWorkspacePage() {
       {message && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{message}</div>}
       <section className="rounded-[28px] border border-blue-100 bg-white p-5 shadow-sm sm:p-7">
         <div className="mb-5 flex items-center gap-3"><div className="rounded-xl bg-cyan-400/10 p-3 text-blue-700"><Plus/></div><div><h2 className="text-xl font-bold">{editingId ? "Edit practical examination" : "Create practical examination"}</h2><p className="text-sm text-slate-500">Describe the practical task and how it should be marked. Gemini uses these instructions and the approved student screen evidence; no teacher video is needed.</p></div></div>
+        <div className="mb-5 rounded-2xl border border-violet-200 bg-violet-50 p-4">
+          <div className="flex items-center gap-2 text-violet-900"><Sparkles size={18}/><b>AI assessment assistant</b></div>
+          <p className="mt-1 text-sm text-violet-800">Enter a topic. Gemini will prepare the title, student instructions, marking instructions, rules, deliverables and 100-point rubric using the selected trade, level and course. You remain in control of every field.</p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <input value={aiTopic} onChange={e=>setAiTopic(e.target.value)} placeholder="Example: Prepare a monthly payroll using the correct accounting procedures" className="min-w-0 flex-1 rounded-xl border border-violet-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-500"/>
+            <button type="button" disabled={aiGenerating || busy || !aiTopic.trim() || !trade || !courseId} onClick={generateDraftWithAI} className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-3 text-sm font-bold text-white hover:bg-violet-800 disabled:opacity-50"><Sparkles size={16}/>{aiGenerating ? "Generating draft…" : "Generate fields with AI"}</button>
+          </div>
+          {generatedTopic && <p className="mt-2 text-xs font-semibold text-violet-800">Generated from: {generatedTopic} · Edit the fields below before saving.</p>}
+        </div>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm">Examination title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Prepare monthly accounts in Sage" className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-900 placeholder:text-slate-500 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100"/></label>
           <div className="space-y-2"><label className="text-sm">Trade<select value={trade} onChange={e=>{setTrade(e.target.value);setCourseId("");}} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3"><option value="">Select an assigned trade</option>{trades.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
