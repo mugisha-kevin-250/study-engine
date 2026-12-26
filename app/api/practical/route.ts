@@ -82,6 +82,30 @@ function canAccessPracticalCourse(user:any, task:any) {
  return Boolean(task?.syllabusId && assigned.includes(String(task.syllabusId)));
 }
 
+async function canAccessPracticalTradeAssignment(db:any,user:any,tradeNameOrId:string,level:string) {
+ if(isPrimaryAdmin(user)) return true;
+ const value=String(tradeNameOrId||"").trim();
+ const trade=await db.collection("academic_trades").findOne({
+  $or:[{id:value},{name:{$regex:"^"+value.replace(/[.*+?^${}()|[\]\\]/g,"\\function canAccessPracticalCourse(user:any, task:any) {
+ if(isPrimaryAdmin(user)) return true;
+ const assigned=Array.isArray(user?.staffAssignments?.courseIds)?user.staffAssignments.courseIds.map(String):[];
+ return Boolean(task?.syllabusId && assigned.includes(String(task.syllabusId)));
+}
+")+"$","i"}}]
+ },{projection:{_id:0,id:1,name:1}});
+ const assignedTradeId=String(trade?.id||value);
+ const assignedTradeName=String(trade?.name||value);
+ const assignments=Array.isArray(user?.staffAssignments?.assignments)?user.staffAssignments.assignments:[];
+ if(assignments.length) return assignments.some((item:any)=>
+  [String(item.tradeId||""),String(item.classId||"")].includes(assignedTradeId) &&
+  String(item.level||"")===String(level||"")
+ );
+ const classes=Array.isArray(user?.staffAssignments?.classes)?user.staffAssignments.classes.map(String):[];
+ const tradeIds=Array.isArray(user?.staffAssignments?.tradeIds)?user.staffAssignments.tradeIds.map(String):[];
+ const levels=Array.isArray(user?.staffAssignments?.levels)?user.staffAssignments.levels.map(String):[];
+ return (classes.includes(assignedTradeId)||tradeIds.includes(assignedTradeId)||classes.includes(assignedTradeName)||tradeIds.includes(assignedTradeName))&&levels.includes(String(level||""));
+}
+
 async function teacherTaskFilter(db: any, user: any) {
  if (isPrimaryAdmin(user)) return {};
  const assignments = user?.staffAssignments || {};
@@ -227,7 +251,7 @@ export async function POST(request:Request){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
     const title=String(body.title||"").trim(),instructions=String(body.instructions||"").trim(),markingInstructions=String(body.markingInstructions||"").trim(),trade=String(body.trade||"").trim(),rubric=Array.isArray(body.rubric)?body.rubric:[];
     if(!title||!trade||!instructions||!markingInstructions||!rubric.length)throw new Error("Title, trade, student instructions, AI marking instructions and rubric are required");
-    if(!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4")))throw new Error("This class or level is not assigned to your teacher account.");
+    if(!await canAccessPracticalTradeAssignment(db,user,trade,String(body.level||"Level 4")))throw new Error("This class or level is not assigned to your teacher account.");
     const durationMinutes=Math.max(1,Math.min(480,Math.round(Number(body.durationMinutes)||60)));
     const courseId=String(body.courseId||"").trim();
     if(!courseId)throw new Error("Select an assigned course for this practical assessment.");
@@ -267,7 +291,7 @@ export async function POST(request:Request){
     if(String(courseData.level||"")!==String(body.level||existing.level||"Level 4"))throw new Error("The selected course does not match this study level.");
     const assignedCourses=(user as any).staffAssignments?.courseIds||[];
     if(!isPrimaryAdmin(user)&&!assignedCourses.includes(courseId))throw new Error("This course is not assigned to your teacher account.");
-    if(!canAccessTeacherAssignment(user,String(existing.trade||""),String(existing.level||""))||!canAccessTeacherAssignment(user,trade,String(body.level||"Level 4"))||!canAccessPracticalCourse(user,existing))throw new Error("This practical assessment is outside your assigned courses, classes or levels.");
+    if(!await canAccessPracticalTradeAssignment(db,user,String(existing.trade||""),String(existing.level||""))||!await canAccessPracticalTradeAssignment(db,user,trade,String(body.level||"Level 4"))||!canAccessPracticalCourse(user,existing))throw new Error("This practical assessment is outside your assigned courses, classes or levels.");
     const nextRules=Array.isArray(body.rules)?body.rules.map((v:unknown)=>String(v).trim()).filter(Boolean).slice(0,30):[];
     const nextDeliverables=Array.isArray(body.requiredDeliverables)?body.requiredDeliverables.map((v:unknown)=>String(v).trim()).filter(Boolean).slice(0,20):[];
     const nextDestination=body.destination==="assessment"?"assessment":"examquiz";
