@@ -97,6 +97,7 @@ export default function PracticalWorkspacePage() {
 
   const [exams, setExams] = useState<Exam[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [adminDiagnostics, setAdminDiagnostics] = useState(false);
   const [gemini, setGemini] = useState<{configured:boolean;model:string;provider:string}|null>(null);
   const [storage, setStorage] = useState<{configured:boolean;connected?:boolean;databaseName?:string;error?:string;provider:string}|null>(null);
   const [busy, setBusy] = useState(false);
@@ -109,7 +110,9 @@ export default function PracticalWorkspacePage() {
     const statusRes = await fetch("/api/practical/teacher-workspace", { headers, credentials: "include", cache: "no-store" });
     const status = await statusRes.json();
     if (!statusRes.ok) throw new Error(status.error || "Teacher access is required.");
-    setGemini(status.gemini); setStorage(status.storage);
+    setAdminDiagnostics(status.adminDiagnostics === true);
+    if (status.adminDiagnostics === true) { setGemini(status.gemini); setStorage(status.storage); }
+    else { setGemini(null); setStorage(null); }
     const staffRes = await fetch("/api/staff", { headers, credentials: "include", cache: "no-store" });
     if (staffRes.ok) { const staffData = await staffRes.json(); const assignedCourses: CourseOption[] = staffData.teacher?.courseOptions || []; setCourseOptions(assignedCourses); setCourseId(current => assignedCourses.some(course => course.id === current) ? current : (assignedCourses[0]?.id || "")); }
     const [tasksRes, sessionsRes] = await Promise.all([
@@ -252,10 +255,12 @@ export default function PracticalWorkspacePage() {
       </div>
     </header>
     <div className="mx-auto max-w-[1440px] space-y-6 px-4 py-7">
+      {adminDiagnostics && (
       <section className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-[26px] border border-blue-100 bg-white p-5 shadow-sm"><div className="flex items-center gap-2 text-blue-700"><Sparkles size={18}/><b>Gemini AI service</b></div><p className="mt-2 text-sm font-semibold text-slate-800">{gemini?.configured ? "API key detected — AI-assisted assessment and provisional marking are enabled." : "Not configured — add GEMINI_API_KEY in Render environment variables."}</p><p className="mt-1 text-xs text-slate-500">{gemini?.provider || "Google Gemini"} · {gemini?.model || "Checking model…"}</p></div>
         <div className="rounded-[26px] border border-emerald-100 bg-white p-5 shadow-sm"><div className="flex items-center gap-2 text-emerald-800"><CheckCircle2 size={18}/><b>Evidence storage</b></div><p className="mt-2 text-sm">{storage?.connected ? "MongoDB Atlas connection verified successfully. Practical examinations can be saved." : storage?.configured ? "MongoDB URI exists, but Atlas connection failed. Saving practical examinations will not work until this is corrected." : "MongoDB connection is not configured."}</p>{storage?.error && <p className="mt-2 break-words text-xs text-rose-700">{storage.error}</p>}<p className="mt-1 text-xs text-slate-500">{storage?.databaseName || "study_engine"} · Student screen evidence is processed for assessment; teacher reference videos are not required.</p></div>
       </section>
+      )}
       {message && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{message}</div>}
       <section className="rounded-[28px] border border-blue-100 bg-white p-5 shadow-sm sm:p-7">
         <div className="mb-5 flex items-center gap-3"><div className="rounded-xl bg-cyan-400/10 p-3 text-blue-700"><Plus/></div><div><h2 className="text-xl font-bold">{editingId ? "Edit practical examination" : "Create practical examination"}</h2><p className="text-sm text-slate-500">Describe the practical task and how it should be marked. Gemini uses these instructions and the approved student screen evidence; no teacher video is needed.</p></div></div>
