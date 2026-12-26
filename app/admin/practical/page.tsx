@@ -114,7 +114,16 @@ export default function PracticalWorkspacePage() {
     if (status.adminDiagnostics === true) { setGemini(status.gemini); setStorage(status.storage); }
     else { setGemini(null); setStorage(null); }
     const staffRes = await fetch("/api/staff", { headers, credentials: "include", cache: "no-store" });
-    if (staffRes.ok) { const staffData = await staffRes.json(); const assignedCourses: CourseOption[] = staffData.teacher?.courseOptions || []; setCourseOptions(assignedCourses); setCourseId(current => assignedCourses.some(course => course.id === current) ? current : (assignedCourses[0]?.id || "")); }
+    if (staffRes.ok) {
+      const staffData = await staffRes.json();
+      const assignedTrades: TradeOption[] = (staffData.teacher?.classOptions || []).map((item: any) => ({ id: String(item.id), name: String(item.name || item.id), description: item.description || "" }));
+      const assignedCourses: CourseOption[] = staffData.teacher?.courseOptions || [];
+      setTrades(assignedTrades);
+      setCourseOptions(assignedCourses);
+      setTrade(current => assignedTrades.some(item => item.id === current || item.name === current) ? current : (assignedTrades[0]?.id || ""));
+      setLevel(current => { const assignedLevels: string[] = (staffData.teacher?.assignments || []).map((item: any) => String(item.level || "")); return assignedLevels.includes(current) ? current : (assignedLevels[0] || current); });
+      setCourseId(current => assignedCourses.some(course => course.id === current) ? current : (assignedCourses[0]?.id || ""));
+    }
     const [tasksRes, sessionsRes] = await Promise.all([
       fetch("/api/practical?view=teacher-tasks", { headers }),
       fetch("/api/practical?view=sessions", { headers }),
@@ -125,7 +134,6 @@ export default function PracticalWorkspacePage() {
 
   useEffect(() => {
     refresh().catch(e => setMessage(e.message));
-    getAllTrades().then(list => setTrades(list as TradeOption[])).catch(() => setTrades([]));
     const timer = window.setInterval(() => { refresh().catch(() => {}); }, 12000);
     return () => window.clearInterval(timer);
   }, [refresh]);
@@ -154,7 +162,7 @@ export default function PracticalWorkspacePage() {
   };
 
   const editExam = (exam: Exam) => {
-    setEditingId(exam._id); setTitle(exam.title); setTrade(exam.trade || "Accounting");
+    setEditingId(exam._id); setTitle(exam.title); setTrade(trades.find(item => item.name === exam.trade || item.id === exam.trade)?.id || exam.trade || "");
     setLevel(exam.level || "Level 4"); setCourseId((exam as any).syllabusId || ""); setSoftware(exam.software || "Any"); setDestination((exam as any).destination === "assessment" ? "assessment" : "examquiz");
     setInstructions((exam as any).instructions || "");
     setMarkingInstructions((exam as any).markingInstructions || (exam as any).instructions || "");
@@ -173,8 +181,11 @@ export default function PracticalWorkspacePage() {
         return { criterion: criterion?.trim(), points: Number(points) };
       }).filter(row => row.criterion && Number.isFinite(row.points) && row.points > 0);
       if (!rubric.length) throw new Error("Add at least one valid marking criterion.");
+      const selectedTrade = trades.find(item => item.id === trade || item.name === trade);
+      if (!selectedTrade) throw new Error("Select one of your assigned trades.");
+      if (!courseOptions.some(course => course.id === courseId && course.tradeId === selectedTrade.id && course.level === level)) throw new Error("Select a course assigned to you for this trade and level.");
       const payload = {
-        title, trade, level, courseId, software, destination, instructions, markingInstructions: markingInstructions.trim() || instructions,
+        title, trade: selectedTrade.name, level, courseId, software, destination, instructions, markingInstructions: markingInstructions.trim() || instructions,
         rules: rulesText.split("\n").map(x => x.trim()).filter(Boolean),
         requiredDeliverables: deliverables.split("\n").map(x => x.trim()).filter(Boolean),
         rubric, publish: false,
@@ -266,9 +277,9 @@ export default function PracticalWorkspacePage() {
         <div className="mb-5 flex items-center gap-3"><div className="rounded-xl bg-cyan-400/10 p-3 text-blue-700"><Plus/></div><div><h2 className="text-xl font-bold">{editingId ? "Edit practical examination" : "Create practical examination"}</h2><p className="text-sm text-slate-500">Describe the practical task and how it should be marked. Gemini uses these instructions and the approved student screen evidence; no teacher video is needed.</p></div></div>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="text-sm">Examination title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Prepare monthly accounts in Sage" className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-900 placeholder:text-slate-500 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-100"/></label>
-          <div className="space-y-2"><label className="text-sm">Trade<select value={trade} onChange={e=>setTrade(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3"><option value="">Select a trade</option>{Array.from(new Set([...trades.map(t=>t.name),trade].filter(Boolean))).map(name=><option key={name} value={name}>{name}</option>)}</select></label><div className="flex gap-2"><input value={newTradeName} onChange={e=>setNewTradeName(e.target.value)} placeholder="Add a new trade" className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 p-2 text-sm text-slate-900 placeholder:text-slate-500"/><button type="button" disabled={addingTrade||!newTradeName.trim()} onClick={addTrade} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800 hover:bg-blue-100 disabled:opacity-40"><Briefcase size={14}/>{addingTrade?"Adding…":"Add trade"}</button></div></div>
-          <label className="text-sm">Assigned course<select value={courseId} onChange={e=>setCourseId(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3"><option value="">Select assigned course</option>{courseOptions.filter(course=>course.tradeId===trade||trades.find(t=>t.name===trade)?.id===course.tradeId).filter(course=>course.level===level).map(course=><option key={course.id} value={course.id}>{course.title} · {course.courseCode}</option>)}</select></label>
-          <label className="text-sm">TVET level<select value={level} onChange={e=>setLevel(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-900">{["Level 1","Level 2","Level 3","Level 4","Level 5"].map(x=><option key={x}>{x}</option>)}</select></label>
+          <div className="space-y-2"><label className="text-sm">Trade<select value={trade} onChange={e=>{setTrade(e.target.value);setCourseId("");}} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3"><option value="">Select an assigned trade</option>{trades.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label className="text-sm">Assigned course<select value={courseId} onChange={e=>setCourseId(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3"><option value="">Select assigned course</option>{courseOptions.filter(course=>course.tradeId===trade && course.level===level).map(course=><option key={course.id} value={course.id}>{course.title} · {course.courseCode}</option>)}</select>{courseOptions.filter(course=>course.tradeId===trade&&course.level===level).length===0&&<span className="mt-1 block text-xs text-amber-700">No course is assigned to you for this trade and level. Ask the administrator to assign one in Teacher Management.</span>}</label>
+          <label className="text-sm">TVET level<select value={level} onChange={e=>{setLevel(e.target.value);setCourseId("");}} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-900">{["Level 1","Level 2","Level 3","Level 4","Level 5"].map(x=><option key={x}>{x}</option>)}</select></label>
           <label className="text-sm">Software / equipment<input value={software} onChange={e=>setSoftware(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-100 p-3"/></label>
           <label className="text-sm">Student portal destination<select value={destination} onChange={e=>setDestination(e.target.value as "examquiz" | "assessment")} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3"><option value="examquiz">Exams &amp; Quizzes</option><option value="assessment">Assignments / Assessments</option></select><span className="mt-1 block text-xs text-slate-500">Published practical tasks appear in the selected student portal section.</span></label>
           <label className="text-sm md:col-span-2">Student task instructions<textarea value={instructions} onChange={e=>setInstructions(e.target.value)} rows={4} placeholder="Describe the practical task and expected workflow…" className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-3"/></label>
