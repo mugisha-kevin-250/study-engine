@@ -81,18 +81,23 @@ function createWindow() {
       contextIsolation: true, nodeIntegration: false, sandbox: true
     }
   });
+  // Keep secure public websites (including RTB) inside the desktop app so
+  // students can complete browser-navigation practical tasks without being
+  // forced into a separate browser window. Electron runs remote pages with
+  // sandboxing, context isolation and Node integration disabled.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith(WEBSITE_URL)) {
-      return { action: "allow" };
+    if (/^https:\/\//i.test(url)) {
+      mainWindow?.loadURL(url).catch(error => console.warn("[desktop] external page load failed", error.message));
     }
-    if (url.startsWith("https://")) shell.openExternal(url);
     return { action: "deny" };
   });
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith(WEBSITE_URL)) {
+    if (!/^https:\/\//i.test(url)) {
       event.preventDefault();
-      if (url.startsWith("https://")) shell.openExternal(url);
+      return;
     }
+    // Allow the Study Engine site and secure public task destinations such as
+    // https://www.rtb.gov.rw to load in the same app window.
   });
   mainWindow.webContents.on("did-fail-load", (_event, errorCode, errorDescription, _validatedURL, isMainFrame) => {
     if (isMainFrame && errorCode !== -3 && mainWindow && !mainWindow.isDestroyed()) {
