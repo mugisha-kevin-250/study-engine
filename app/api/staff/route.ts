@@ -195,7 +195,7 @@ export async function POST(request: Request) {
     const { classOptions, levelOptions } = await catalogue(db);
     const publishedCourses = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1 } }).limit(5000).toArray();
     const allowedCourseIds = new Set(publishedCourses.map((doc: any) => String(doc.id || doc._id)));
-    const courseDocsById = new Map(publishedCourses.map((doc: any) => [String(doc.id || doc._id), doc]));
+    const courseDocsById = new Map<string, any>(publishedCourses.map((doc: any): [string, any] => [String(doc.id || doc._id), doc]));
     const invalidCourses = courseIds.filter((id: string) => !allowedCourseIds.has(id));
     if (invalidCourses.length) return NextResponse.json({ error: "Select only published courses from the school catalogue." }, { status: 400 });
     const allowedClasses = new Set(classOptions.map((item: any) => String(item.id)));
