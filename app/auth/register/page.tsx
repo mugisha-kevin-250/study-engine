@@ -5,6 +5,7 @@ import { Trade, StudentLevel } from "@/types/auth";
 import { getAllTrades } from "@/lib/db";
 import { registerStudent, checkUsernameAvailability } from "@/lib/auth";
 import { PasswordStrengthMeter } from "@/components/common/PasswordStrengthMeter";
+import ThemeToggle from "@/components/common/ThemeToggle";
 import Link from "next/link";
 import { 
   UserPlus, 
@@ -158,7 +159,8 @@ export default function RegisterPage() {
 
   return (
     <div className="st-auth-page st-auth-register-page flex min-h-screen items-center justify-center bg-[#141416] p-4 text-[#EAEAE6]">
-      <div className={`w-full max-w-lg rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-8 shadow-2xl transition-all ${shake ? "animate-shake border-rose-500/60" : ""}`}>
+      <div className="st-auth-theme-control"><ThemeToggle /></div>
+      <div className={`st-auth-form-card w-full max-w-lg rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-8 shadow-2xl transition-all ${shake ? "animate-shake border-rose-500/60" : ""}`}>
         <div className="mb-6 flex items-center justify-between border-b border-[#2E2E34] pb-4">
           <Link
             href="/"
