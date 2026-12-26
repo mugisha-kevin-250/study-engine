@@ -85,27 +85,18 @@ function canAccessPracticalCourse(user:any, task:any) {
 async function canAccessPracticalTradeAssignment(db:any,user:any,tradeNameOrId:string,level:string) {
  if(isPrimaryAdmin(user)) return true;
  const value=String(tradeNameOrId||"").trim();
- const trade=await db.collection("academic_trades").findOne({
-  $or:[{id:value},{name:{$regex:"^"+value.replace(/[.*+?^${}()|[\]\\]/g,"\\function canAccessPracticalCourse(user:any, task:any) {
- if(isPrimaryAdmin(user)) return true;
- const assigned=Array.isArray(user?.staffAssignments?.courseIds)?user.staffAssignments.courseIds.map(String):[];
- return Boolean(task?.syllabusId && assigned.includes(String(task.syllabusId)));
-}
-")+"$","i"}}]
- },{projection:{_id:0,id:1,name:1}});
+ const trade=await db.collection("academic_trades").findOne({$or:[{id:value},{$expr:{$eq:[{$toLower:{$ifNull:["$name",""]}},value.toLowerCase()]}}]},{projection:{_id:0,id:1,name:1}});
  const assignedTradeId=String(trade?.id||value);
  const assignedTradeName=String(trade?.name||value);
  const assignments=Array.isArray(user?.staffAssignments?.assignments)?user.staffAssignments.assignments:[];
  if(assignments.length) return assignments.some((item:any)=>
-  [String(item.tradeId||""),String(item.classId||"")].includes(assignedTradeId) &&
-  String(item.level||"")===String(level||"")
+  [String(item.tradeId||""),String(item.classId||"")].includes(assignedTradeId) && String(item.level||"")===String(level||"")
  );
  const classes=Array.isArray(user?.staffAssignments?.classes)?user.staffAssignments.classes.map(String):[];
  const tradeIds=Array.isArray(user?.staffAssignments?.tradeIds)?user.staffAssignments.tradeIds.map(String):[];
  const levels=Array.isArray(user?.staffAssignments?.levels)?user.staffAssignments.levels.map(String):[];
  return (classes.includes(assignedTradeId)||tradeIds.includes(assignedTradeId)||classes.includes(assignedTradeName)||tradeIds.includes(assignedTradeName))&&levels.includes(String(level||""));
 }
-
 async function teacherTaskFilter(db: any, user: any) {
  if (isPrimaryAdmin(user)) return {};
  const assignments = user?.staffAssignments || {};
