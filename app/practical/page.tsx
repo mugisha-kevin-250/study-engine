@@ -170,7 +170,14 @@ export default function PracticalAssessmentPage() {
 
   useEffect(() => {
     if (!recording) return;
-    const onVisibility = () => { if (document.hidden) void sendEvent("tab-hidden", "Assessment tab became hidden"); };
+    const onVisibility = () => {
+      if (document.hidden) {
+        void sendEvent("tab-hidden", "Assessment tab became hidden; browser background capture may be throttled.");
+        setMessage("The exam page is in the background. Keep this Chrome window open and visible while recording. If you need to use another app, share your entire screen rather than only a Chrome tab or window.");
+      } else if (recording) {
+        setMessage("Exam page is visible again. Check that screen sharing is still active before continuing.");
+      }
+    };
     const onBlur = () => void sendEvent("window-blur", "Browser window lost focus");
     const onCopy = () => void sendEvent("copy-attempt", "Copy event inside assessment page");
     const onPaste = () => void sendEvent("paste-attempt", "Paste event inside assessment page");
@@ -228,7 +235,28 @@ export default function PracticalAssessmentPage() {
         });
         void uploadQueue.current.catch(error => setMessage(error instanceof Error ? error.message : "Screen recording upload failed. Keep the exam open."));
       };
-      media.start(10000);
+      media.onpause = () => {
+        void sendEvent("recording-paused", "Browser MediaRecorder paused; check screen sharing and keep the exam window visible.");
+        setMessage("Screen recording has paused. Keep Chrome visible and check that the shared screen is still being captured.");
+      };
+      media.onresume = () => {
+        void sendEvent("recording-resumed", "Browser MediaRecorder resumed.");
+        setMessage("Screen recording resumed.");
+      };
+      media.onerror = () => {
+        void sendEvent("recording-error", "Browser reported a screen recording error.");
+        setMessage("Screen recording encountered an error. Do not close this page; check screen sharing and contact your teacher if it does not recover.");
+      };
+      const videoTrack = screen.getVideoTracks()[0];
+      videoTrack.addEventListener("mute", () => {
+        void sendEvent("screen-track-muted", "The browser temporarily stopped receiving screen frames. This can happen when a shared window is minimized.");
+        setMessage("Screen capture has temporarily stopped receiving frames. Restore the shared window and keep Chrome visible.");
+      });
+      videoTrack.addEventListener("unmute", () => {
+        void sendEvent("screen-track-unmuted", "Screen frames are being received again.");
+        setMessage("Screen capture has resumed.");
+      });
+      media.start(5000);
       const preview = document.createElement("video");
       preview.muted = true;
       preview.playsInline = true;
@@ -258,7 +286,11 @@ export default function PracticalAssessmentPage() {
       captureSnapshot();
       const snapshotIntervalMs = Math.max(15000, Math.ceil((Number(task.durationMinutes) || 60) * 60000 / 120));
       snapshotTimer.current = window.setInterval(captureSnapshot, snapshotIntervalMs);
-      screen.getVideoTracks()[0].addEventListener("ended", () => { void stopRecording(true); });
+      screen.getVideoTracks()[0].addEventListener("ended", () => {
+        void sendEvent("screen-share-ended", "The selected screen or window stopped being shared.");
+        setMessage("Screen sharing has ended, so browser recording cannot continue. Re-open the assessment and restart screen sharing; if this happened because Chrome was minimized, share the entire screen and keep Chrome open.");
+        void stopRecording(true);
+      });
       setRecording(true);
       const remainingMs = Math.max(0, new Date(deadlineAt).getTime() - Date.now());
       if (deadlineTimer.current !== null) window.clearTimeout(deadlineTimer.current);
@@ -448,7 +480,7 @@ export default function PracticalAssessmentPage() {
           </section>
         ) : selectedTask ? (
           <section className="st-practical-read-card space-y-5 rounded-2xl border border-blue-400/30 bg-blue-400/5 p-5 sm:p-7">
-            <div><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Read before starting</p><h2 className="mt-2 text-2xl font-bold">{selectedTask.title}</h2><p className="mt-1 text-sm text-[#B8B8B2]">{selectedTask.trade} · {selectedTask.level} · {selectedTask.software}</p></div>
+            <div><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Read before starting</p><h2 className="mt-2 text-2xl font-bold">{selectedTask.title}</h2><p className="mt-1 text-sm text-[#B8B8B2]">{selectedTask.trade} · {selectedTask.level} · {selectedTask.software}</p><p className="mt-3 rounded-lg border border-amber-300/30 bg-amber-300/10 p-3 text-sm leading-6 text-amber-900 dark:text-amber-100">For reliable browser recording, choose <strong>Entire Screen</strong> in Chrome’s sharing prompt. Do not minimize Chrome or the shared window during the exam. Minimizing a shared browser window can pause or interrupt screen capture. Use the Study Engine PC Monitor for exams that require working with other apps while keeping monitoring active.</p></div>
             <div className="st-practical-instructions rounded-xl border p-4 sm:p-5"><h3 className="font-semibold">Teacher instructions</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-7">{selectedTask.instructions}</p></div>
             <div className="st-practical-rules rounded-xl border p-4 sm:p-5"><h3 className="font-semibold">Examination rules</h3><ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6">{(selectedTask.rules?.length ? selectedTask.rules : ["Keep screen sharing active throughout the assessment.","Submit all required work before finishing.","Monitoring records only the screen you explicitly choose to share."]).map((rule,i)=><li key={i}>{rule}</li>)}</ul></div>
             <label className="st-practical-consent flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={rulesAccepted} onChange={e=>setRulesAccepted(e.target.checked)} className="mt-1 h-4 w-4 accent-blue-500"/><span>I have read and agree to follow the teacher’s examination rules and understand that my shared screen and submitted evidence will be recorded for assessment.</span></label>
