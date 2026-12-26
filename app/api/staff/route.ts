@@ -250,7 +250,7 @@ export async function PATCH(request: Request) {
       const { classOptions, levelOptions } = await catalogue(db);
       if (!classOptions.some((c: any) => String(c.id) === tradeId) || !levelOptions.includes(level)) return NextResponse.json({ error: "The selected class or level is not in the school catalogue." }, { status: 400 });
       const courseDocs = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1, tradeId: 1, level: 1 } }).limit(5000).toArray();
-      const validCourses = new Map(courseDocs.map((c: any) => [String(c.id || c._id), c]));
+      const validCourses = new Map<string, any>(courseDocs.map((c: any): [string, any] => [String(c.id || c._id), c]));
       for (const id of courseIds) {
         const course: any = validCourses.get(id);
         if (!course) return NextResponse.json({ error: "Select only published courses." }, { status: 400 });
