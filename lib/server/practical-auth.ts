@@ -7,7 +7,7 @@ export type PracticalUser = {
   role?: string;
   roles?: string[];
   admin?: boolean;
-  staffAssignments?: { classes?: string[]; tradeIds?: string[]; levels?: string[]; courseIds?: string[] };
+  staffAssignments?: { classes?: string[]; tradeIds?: string[]; levels?: string[]; courseIds?: string[]; assignments?: Array<{ tradeId?: string; classId?: string; level?: string; courseIds?: string[]; responsibilities?: string[] }> };
 };
 
 type SessionPayload = { uid: string; email?: string; role: string; exp: number };
