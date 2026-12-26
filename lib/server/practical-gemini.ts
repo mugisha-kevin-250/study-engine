@@ -1,8 +1,8 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const DEFAULT_MODEL = "gemini-2.5-flash";
-const FALLBACK_MODEL = (process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash").trim();
-const SECONDARY_MODEL = "gemini-2.5-pro";
+const DEFAULT_MODEL = "gemini-3.8-flash";
+const FALLBACK_MODEL = (process.env.GEMINI_FALLBACK_MODEL || "gemini-3.8-flash").trim();
+const SECONDARY_MODEL = "gemini-3.8-flash";
 
 export function practicalGeminiModelName() {
   return (process.env.GEMINI_MODEL || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
