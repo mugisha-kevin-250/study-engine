@@ -244,13 +244,14 @@ export async function PATCH(request: Request) {
       // Create their staff record on first assignment edit instead of rejecting them.
       const account = await db.collection("users").findOne({ $expr: { $eq: [{ $toLower: "$email" }, email] } });
       if (account && isTeacherRecord(account)) {
-        staff = {
+        const recoveredStaff: Record<string, any> = {
           uid: account.uid, email, fullName: account.fullName || account.name || account.displayName || "",
           role: "teacher", status: "active", classes: account.tradeId ? [String(account.tradeId)] : [],
           tradeIds: account.tradeId ? [String(account.tradeId)] : [], levels: account.level ? [String(account.level)] : [],
           courseIds: []
         };
-        await db.collection("staff").updateOne({ email, role: "teacher" }, { $set: staff, $setOnInsert: { createdAt: new Date(), createdBy: user.uid } }, { upsert: true });
+        await db.collection("staff").updateOne({ email, role: "teacher" }, { $set: recoveredStaff, $setOnInsert: { createdAt: new Date(), createdBy: user.uid } }, { upsert: true });
+        staff = await db.collection("staff").findOne({ email, role: "teacher" });
       }
     }
     if (!staff) return NextResponse.json({ error: "Teacher not found." }, { status: 404 });
