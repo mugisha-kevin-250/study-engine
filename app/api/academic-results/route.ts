@@ -25,6 +25,10 @@ export async function GET(request:Request){
   const allowedTrades=[...new Set([...(staff?.classes||[]),...(staff?.tradeIds||[])].map(asText).filter(Boolean))];
   const allowedLevels=[...new Set((staff?.levels||[]).map(asText).filter(Boolean))];
   const allowedCourses=[...new Set((staff?.courseIds||[]).map(asText).filter(Boolean))];
+  const allowedAssignments=Array.isArray(staff?.assignments)?staff.assignments:[];
+  const assignedPair=(trade:string,level:string)=>allowedAssignments.length
+    ? allowedAssignments.some((a:any)=>asText(a.tradeId||a.classId)===trade&&asText(a.level)===level)
+    : allowedTrades.includes(trade)&&allowedLevels.includes(level);
   if(teacher&&!admin&&(!allowedTrades.length||!allowedLevels.length)) return NextResponse.json({students:[],courses:[],message:"No classes or levels have been assigned to this teacher yet."});
   // Academic records are read exclusively from MongoDB Atlas. Firebase is not
   // used as a data store for this report.
@@ -49,13 +53,18 @@ export async function GET(request:Request){
    if(!teacher||admin)return true;
    const syllabus=syllabusByCode.get(code.toLowerCase());
    const assignedCourse=allowedCourses.includes(asText(syllabus?.id))||allowedCourses.includes(code);
-   const tradeAllowed=allowedTrades.includes(trade)||allowedTrades.includes(asText(syllabus?.tradeId));
-   return allowedLevels.includes(level)&&tradeAllowed&&allowedCourses.length>0&&assignedCourse;
+   const assignedTrade=asText(syllabus?.tradeId)||trade;
+   const tradeAllowed=allowedAssignments.length
+     ? assignedPair(assignedTrade,level)||assignedPair(trade,level)
+     : allowedTrades.includes(trade)||allowedTrades.includes(assignedTrade);
+   return (allowedAssignments.length?tradeAllowed:allowedLevels.includes(level)&&tradeAllowed)&&allowedCourses.length>0&&assignedCourse;
   };
   const records=studentUsers.filter((u:any)=>{
    if(!teacher||admin)return true;
    const trade=asText(u.tradeId),level=asText(u.level);
-   return allowedLevels.includes(level)&&(allowedTrades.includes(trade)||allowedTrades.includes(asText(u.tradeName)));
+   return allowedAssignments.length
+     ? assignedPair(trade,level)||assignedPair(asText(u.tradeName),level)
+     : allowedLevels.includes(level)&&(allowedTrades.includes(trade)||allowedTrades.includes(asText(u.tradeName)));
   }).map((u:any)=>{
    const uid=asText(u.uid), items:any[]=[];
    for(const a of exams){
