@@ -172,8 +172,19 @@ export async function GET(request: Request) {
     const summary = assignmentSummary(teacherAssignments);
     const allowed = new Set(summary.classes);
     const courseDocs = await db.collection("syllabi").find({ status: "published" }, { projection: { _id: 1, id: 1, courseCode: 1, title: 1, tradeId: 1, level: 1 } }).limit(5000).toArray();
-    const allCourseOptions = courseDocs.map((doc: any) => ({ id: String(doc.id || doc._id), courseCode: doc.courseCode || "", title: doc.title || "", tradeId: doc.tradeId || "", level: doc.level || "" }));
-    const courseOptions = allCourseOptions.filter((course: any) => summary.courseIds.includes(course.id));
+    const tradeIdByAlias = new Map<string, string>();
+    for (const item of classOptions) {
+      const id = String(item.id || "").trim();
+      const name = String(item.name || "").trim();
+      if (id) tradeIdByAlias.set(id.toLowerCase(), id);
+      if (id && name) tradeIdByAlias.set(name.toLowerCase(), id);
+    }
+    const allCourseOptions = courseDocs.map((doc: any) => {
+      const rawTradeId = String(doc.tradeId || "").trim();
+      return { id: String(doc.id || doc._id), courseCode: doc.courseCode || "", title: doc.title || "", tradeId: tradeIdByAlias.get(rawTradeId.toLowerCase()) || rawTradeId, level: String(doc.level || "").trim() };
+    });
+    const assignedCourseIds = new Set(summary.courseIds.map((id: string) => String(id).trim()));
+    const courseOptions = allCourseOptions.filter((course: any) => assignedCourseIds.has(course.id));
     const assignments = teacherAssignments.map(a => ({ ...a, courseOptions: allCourseOptions.filter(c => a.courseIds.includes(c.id)) }));
     return NextResponse.json({ teacher: { ...teacher, ...summary, assignments, classOptions: classOptions.filter((trade: any) => allowed.has(String(trade.id))), courseOptions } });
   } catch (error) {
