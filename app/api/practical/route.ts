@@ -47,6 +47,27 @@ async function purgeExpiredPracticalEvidence(db: any) {
  }
 }
 
+async function uploadVideoForGemini(buffer:Buffer,filename:string,mimeType:string,apiKey:string) {
+ const start=await fetch("https://generativelanguage.googleapis.com/upload/v1beta/files?key="+encodeURIComponent(apiKey),{
+  method:"POST",
+  headers:{"X-Goog-Upload-Protocol":"resumable","X-Goog-Upload-Command":"start","X-Goog-Upload-Header-Content-Length":String(buffer.length),"X-Goog-Upload-Header-Content-Type":mimeType,"Content-Type":"application/json"},
+  body:JSON.stringify({file:{display_name:filename}})
+ });
+ if(!start.ok)throw new Error("Gemini video upload could not start: "+start.status+" "+(await start.text()).slice(0,500));
+ const uploadUrl=start.headers.get("x-goog-upload-url");
+ if(!uploadUrl)throw new Error("Gemini did not return a resumable video upload URL.");
+ const uploaded=await fetch(uploadUrl,{method:"POST",headers:{"X-Goog-Upload-Offset":"0","X-Goog-Upload-Command":"upload, finalize","Content-Length":String(buffer.length)},body:buffer});
+ if(!uploaded.ok)throw new Error("Gemini video upload failed: "+uploaded.status+" "+(await uploaded.text()).slice(0,500));
+ const data:any=await uploaded.json(),file=data.file||data;
+ if(!file.uri||!file.name)throw new Error("Gemini video upload completed without a usable file URI.");
+ return {name:String(file.name),uri:String(file.uri),mimeType:String(file.mimeType||mimeType)};
+}
+
+async function deleteGeminiVideo(fileName:string,apiKey:string) {
+ const response=await fetch("https://generativelanguage.googleapis.com/v1beta/"+fileName+"?key="+encodeURIComponent(apiKey),{method:"DELETE"});
+ if(!response.ok&&response.status!==404)console.warn("[practical-video-retention] Gemini temporary file deletion returned",response.status);
+}
+
 async function gradePracticalSession(db: any, session: any, assessorUid: string) {
  const task=await db.collection("practical_tasks").findOne({_id:session.taskId});
  if(!task) throw new Error("Task not found for this practical session");
@@ -54,17 +75,17 @@ async function gradePracticalSession(db: any, session: any, assessorUid: string)
  const recordings=(session.uploads||[]).filter((item:any)=>item.kind==="recording");
  const evidence=await extractPracticalEvidence(submittedFiles as any);
  if(!submittedFiles.length&&!recordings.length) throw new Error("Submit a screen recording or completed work file before automatic marking.");
- if(!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
- const videoParts:any[]=[];
- const bucket=await recordingsBucket();
+ const apiKey=process.env.GEMINI_API_KEY;
+ if(!apiKey) throw new Error("GEMINI_API_KEY is not configured");
+ const bucket=await recordingsBucket(),videoParts:any[]=[];
  for(const recording of recordings.slice(0,4)){
-  if(Number(recording.size||0)>14*1024*1024) throw new Error("Screen recording exceeds Gemini's 14 MB inline-video limit. Record a shorter assessment segment and submit again.");
+  if(Number(recording.size||0)>80*1024*1024) throw new Error("Screen recording exceeds the 80 MB upload limit. Record a shorter assessment segment and submit again.");
   const fileId=recording.fileId instanceof ObjectId?recording.fileId:new ObjectId(String(recording.fileId));
   const chunks:Buffer[]=[];
   await new Promise<void>((resolve,reject)=>{const stream=bucket.openDownloadStream(fileId);stream.on("data",(chunk:Buffer)=>chunks.push(Buffer.from(chunk)));stream.once("error",reject);stream.once("end",resolve);});
   const videoBuffer=Buffer.concat(chunks);
   const mimeType=String(recording.contentType||"video/webm").toLowerCase().startsWith("video/")?String(recording.contentType).split(";")[0]:"video/webm";
-  videoParts.push({inlineData:{mimeType,data:videoBuffer.toString("base64")}});
+  videoParts.push({buffer:videoBuffer,filename:String(recording.filename||"practical-screen-recording.webm"),mimeType});
  }
  const prompt=`You are the automatic assessor for Rwanda TVET practical examinations. Assess the student's screen recording video as primary evidence of the practical process and finished result. Also consider any submitted work files and written notes. Review the visible sequence carefully: identify the actions and steps actually demonstrated, correctness, tool use, workflow, quality of the final result, errors, and compliance with teacher instructions. Never invent unseen actions or claim certainty when the screen is unclear. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback,reasoning,evidence}], strengths, improvements, mistakes [{mistake,whyItMatters,howToCorrect,evidence}], nextSteps, markingConsiderations, integrityFlags, confidence, evidenceLimitations. Explain what parts of the recording were checked and why marks were awarded or withheld. Apply the teacher's task-specific instructions and rubric, ignore unrelated criteria, calculate totals consistently, and return one overall score out of 100. If the recording does not show enough evidence for a criterion, clearly say so and award only evidence-supported marks.
 TASK: ${task.title}
@@ -78,9 +99,17 @@ REQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}
 STUDENT WRITTEN SUBMISSION: ${session.submissionNote||""}
 SUBMITTED WORK FILE EVIDENCE: ${JSON.stringify(evidence)}
 Return JSON only.`;
- const contentParts:any[]=[{text:prompt},...videoParts];
- const { result: generated }=await generateWithPracticalGemini(contentParts,{responseMimeType:"application/json",temperature:0.1});
- const raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
+ const remoteVideos:any[]=[];
+ let generated:any;
+ try {
+  for(const video of videoParts)remoteVideos.push(await uploadVideoForGemini(video.buffer,video.filename,video.mimeType,apiKey));
+  const contentParts:any[]=[{text:prompt},...remoteVideos.map(file=>({fileData:{mimeType:file.mimeType,fileUri:file.uri}}))];
+  const response=await generateWithPracticalGemini(contentParts,{responseMimeType:"application/json",temperature:0.1});
+  generated=response.result;
+ } finally {
+  for(const remote of remoteVideos){try{await deleteGeminiVideo(remote.name,apiKey);}catch(error){console.warn("[practical-video-retention] could not delete Gemini temporary file",error);}}
+ }
+ const raw=generated.response.text();
  let assessment:any; try { assessment=JSON.parse(raw); } catch { throw new Error("Gemini returned invalid JSON; automatic marking will retry."); }
  const score=Number(assessment.totalScore);
  if(!Number.isFinite(score)) throw new Error("Gemini response did not include a numeric totalScore.");
@@ -526,7 +555,7 @@ Return JSON only.`;
   const filename=String(file.name||"screen-evidence").slice(0,180);
   if(isEvidence&&(String(file.type||"").toLowerCase().startsWith("video/")||[".mp4",".mov",".webm",".mkv",".avi",".mpeg",".mpg"].some(ext=>filename.toLowerCase().endsWith(ext))))throw new Error("Upload work files here; screen recordings use the recording submission control.");
   if(isRecording&&!String(file.type||"").toLowerCase().startsWith("video/")&&!filename.toLowerCase().endsWith(".webm"))throw new Error("Screen recording must be a WebM video.");
-  const maxMb=isRecording?14:20;
+  const maxMb=isRecording?80:20;
   if(file.size>maxMb*1024*1024)throw new Error(`Upload must be ${maxMb} MB or smaller`);
   const kind=isRecording?"recording":"evidence";
   const safeFilename=filename;
