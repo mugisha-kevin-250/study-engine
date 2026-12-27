@@ -213,6 +213,14 @@ export async function GET(request:Request){
    const assignedTasks=await db.collection("practical_tasks").find(taskFilter,{projection:{_id:1}}).toArray();
    const filter: any={taskId:{$in:assignedTasks.map((task:any)=>task._id)}};
    const now=new Date();
+   // Automatically recover failed Gemini submissions when a teacher opens or refreshes the workspace.
+   // Claim each failed session atomically and wait two minutes between retry cycles.
+   const retryCutoff=new Date(now.getTime()-2*60*1000);
+   const failedSessions=await db.collection("practical_sessions").find({...filter,status:"grading-failed",updatedAt:{$lte:retryCutoff}}).limit(10).toArray();
+   for(const failed of failedSessions){
+    const claimed=await db.collection("practical_sessions").updateOne({_id:failed._id,status:"grading-failed",updatedAt:{$lte:retryCutoff}},{$set:{status:"grading",gradingStartedAt:now,gradingError:null,updatedAt:now}});
+    if(claimed.modifiedCount) queuePracticalGrade(db,{...failed,status:"grading",gradingStartedAt:now},failed.studentUid||"system-auto-retry");
+   }
    const expiredSessions=await db.collection("practical_sessions").find({...filter,status:"recording",deadlineAt:{$lte:now}}).limit(20).toArray();
    for(const expired of expiredSessions){
     const deadline=expired.deadlineAt?new Date(expired.deadlineAt):now;
