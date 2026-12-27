@@ -6,7 +6,7 @@ import { ArrowLeft, BookOpen, ChevronDown, GraduationCap, Mail, RefreshCw, Searc
 
 type Assignment = { id:string; tradeId:string; level:string; responsibilities?:string[] };
 type StudentMark = { id:string; title:string; courseCode?:string; courseTitle?:string; type:string; score:number; maxScore:number; percentage:number; date?:string };
-type Student = { uid:string; fullName:string; email:string; tradeId:string; tradeName:string; level:string; totalEarned:number; totalPossible:number; percentage:number|null; rank?:number|null; classSize?:number; items:StudentMark[]; courseResults?:Array<{courseCode:string;courseTitle:string;earned:number;possible:number;percentage:number|null;items:StudentMark[]}> };
+type Student = { uid:string; fullName:string; email:string; tradeId:string; tradeName:string; level:string; status?:string; suspensionReason?:string; unfocusedCount?:number; totalEarned:number; totalPossible:number; percentage:number|null; rank?:number|null; classSize?:number; items:StudentMark[]; courseResults?:Array<{courseCode:string;courseTitle:string;earned:number;possible:number;percentage:number|null;items:StudentMark[]}> };
 type TeacherData = { fullName?:string; name?:string; email?:string; assignments?:Assignment[]; classOptions?:Array<{id:string;name:string}> };
 type ClassGroup = { tradeId:string; tradeName:string; level:string; students:Student[] };
 
@@ -18,6 +18,8 @@ export default function TeacherClassesPage() {
   const [search,setSearch]=useState("");
   const [expanded,setExpanded]=useState<string|null>(null);
   const [refreshedAt,setRefreshedAt]=useState("");
+  const [statusBusyUid,setStatusBusyUid]=useState<string|null>(null);
+  const [statusMessage,setStatusMessage]=useState("");
 
   const load=useCallback(async()=>{
     setLoading(true);setError("");
@@ -52,6 +54,21 @@ export default function TeacherClassesPage() {
         .sort((a,b)=>(a.fullName||"").localeCompare(b.fullName||""))
     })).sort((a,b)=>(a.tradeName+" "+a.level).localeCompare(b.tradeName+" "+b.level));
   },[teacher,students,search]);
+
+  const changeStudentSuspension=async(student:Student)=>{
+    const currentlySuspended=student.status==="rejected"&&Boolean(student.suspensionReason);
+    let reason=student.suspensionReason||"";
+    if(!currentlySuspended){const entered=window.prompt("Reason for suspending this student:","Suspended by class teacher.");if(entered===null)return;reason=entered.trim();if(!reason){setStatusMessage("Enter a reason before suspending the student.");return;}}
+    else if(!window.confirm("Restore this student's access to the assigned class?"))return;
+    setStatusBusyUid(student.uid);setStatusMessage("");
+    try{
+      const response=await fetch("/api/students",{method:"PATCH",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({uid:student.uid,status:currentlySuspended?"approved":"rejected",suspensionReason:currentlySuspended?"":reason})});
+      const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to update student access.");
+      setStudents(current=>current.map(item=>item.uid===student.uid?{...item,status:currentlySuspended?"approved":"rejected",suspensionReason:currentlySuspended?"":reason,unfocusedCount:currentlySuspended?0:item.unfocusedCount}:item));
+      setStatusMessage(currentlySuspended?student.fullName+" has been restored.":student.fullName+" has been suspended.");
+    }catch(error){setStatusMessage(error instanceof Error?error.message:"Unable to update student access.");}
+    finally{setStatusBusyUid(null);}
+  };
 
   const totalStudents=new Set(groups.flatMap(g=>g.students.map(s=>s.uid))).size;
   const average=useMemo(()=>{
@@ -95,6 +112,8 @@ export default function TeacherClassesPage() {
             <div className="flex items-center gap-4"><div className="text-right"><p className="text-lg font-black">{student.percentage===null?"—":student.percentage.toFixed(1)+"%"}</p><p className="text-[11px] text-slate-500">{student.totalEarned.toFixed(1)} / {student.totalPossible.toFixed(1)} points</p></div><ChevronDown size={18} className={"text-slate-500 transition-transform "+(expanded===student.uid?"rotate-180":"")}/></div>
           </button>
           {expanded===student.uid&&<div className="mt-4 rounded-xl bg-slate-50 p-4"><div className="mb-3 grid gap-2 text-xs text-slate-600 sm:grid-cols-3"><p><b>Student ID:</b> {student.uid}</p><p><b>Class:</b> {student.tradeName} · {student.level}</p><p><b>Class rank:</b> {student.rank?student.rank+" / "+(student.classSize||group.students.length):"Not ranked yet"}</p></div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3"><div><p className="text-xs font-bold text-slate-700">Account access: <span className={student.status==="rejected"&&student.suspensionReason?"text-rose-700":"text-emerald-700"}>{student.status==="rejected"&&student.suspensionReason?"Suspended":student.status||"Active"}</span></p>{student.suspensionReason&&<p className="mt-1 text-xs text-slate-500">Reason: {student.suspensionReason}</p>}</div><button disabled={statusBusyUid===student.uid} onClick={()=>void changeStudentSuspension(student)} className={"rounded-lg px-3 py-2 text-xs font-bold text-white disabled:opacity-50 "+(student.status==="rejected"&&student.suspensionReason?"bg-emerald-700 hover:bg-emerald-800":"bg-rose-700 hover:bg-rose-800")}>{statusBusyUid===student.uid?"Saving…":student.status==="rejected"&&student.suspensionReason?"Restore student access":"Suspend student"}</button></div>
+            {statusMessage&&<p role="status" className="mb-3 text-xs font-semibold text-blue-800">{statusMessage}</p>}
             {!student.items?.length?<p className="text-sm text-slate-500">No graded assessments have been recorded for this student yet.</p>
             :<div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead><tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500"><th className="py-2 pr-3">Assessment</th><th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Course</th><th className="py-2 pr-3 text-right">Mark</th><th className="py-2 text-right">Percent</th></tr></thead><tbody>{student.items.map(item=><tr key={item.id} className="border-b border-slate-200/70 last:border-0"><td className="py-2 pr-3 font-semibold">{item.title}</td><td className="py-2 pr-3 text-slate-600">{item.type}</td><td className="py-2 pr-3 text-slate-600">{item.courseTitle||item.courseCode||"—"}</td><td className="py-2 pr-3 text-right tabular-nums">{item.score} / {item.maxScore}</td><td className="py-2 text-right font-bold tabular-nums">{item.percentage.toFixed(1)}%</td></tr>)}</tbody></table></div>}
           </div>}
