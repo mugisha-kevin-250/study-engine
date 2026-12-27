@@ -83,6 +83,11 @@ Return JSON only.`;
 }
 
 function queuePracticalGrade(db: any, session: any, assessorUid: string) {
+ const submittedEvidence=(session.uploads||[]).some((item:any)=>item.kind==="evidence");
+ if(!submittedEvidence){
+  void db.collection("practical_sessions").updateOne({_id:session._id,status:{$in:["grading","grading-failed"]}},{$set:{status:"grading-failed",gradingError:"No completed work file or photo was attached. Upload your saved work to resume automatic marking.",updatedAt:new Date()}}).catch((error:any)=>console.error("[practical-auto-grade] could not mark missing evidence",error));
+  return;
+ }
  void (async()=>{
   let lastError:unknown=null;
   for(let attempt=0;attempt<3;attempt++){
@@ -198,7 +203,8 @@ export async function GET(request:Request){
     // Older approved records may have status=marked but no stored finalScore.
     finalScore:session.status==="marked"&&typeof session.finalScore!=="number"&&typeof session.aiAssessment?.totalScore==="number"?session.aiAssessment.totalScore:session.finalScore,
     teacherFeedback:session.teacherFeedback||"",
-    gradingError:session.gradingError||null
+    gradingError:session.gradingError||null,
+    uploads:(session.uploads||[]).filter((item:any)=>item.kind==="evidence").map((item:any)=>({filename:item.filename,fileId:String(item.fileId),kind:item.kind}))
    }))},{headers:{"Cache-Control":"no-store, max-age=0"}});
   }
   if(new URL(request.url).searchParams.get("view")==="teacher-tasks"){
@@ -216,7 +222,7 @@ export async function GET(request:Request){
    // Automatically recover failed Gemini submissions when a teacher opens or refreshes the workspace.
    // Claim each failed session atomically and wait two minutes between retry cycles.
    const retryCutoff=new Date(now.getTime()-2*60*1000);
-   const failedSessions=await db.collection("practical_sessions").find({...filter,status:"grading-failed",updatedAt:{$lte:retryCutoff}}).limit(10).toArray();
+   const failedSessions=await db.collection("practical_sessions").find({...filter,status:"grading-failed",uploads:{$elemMatch:{kind:"evidence"}},updatedAt:{$lte:retryCutoff}}).limit(10).toArray();
    for(const failed of failedSessions){
     const claimed=await db.collection("practical_sessions").updateOne({_id:failed._id,status:"grading-failed",updatedAt:{$lte:retryCutoff}},{$set:{status:"grading",gradingStartedAt:now,gradingError:null,updatedAt:now}});
     if(claimed.modifiedCount) queuePracticalGrade(db,{...failed,status:"grading",gradingStartedAt:now},failed.studentUid||"system-auto-retry");
