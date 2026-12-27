@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const asText=(v:any)=>String(v??"").trim();
-const numeric=(v:any)=>typeof v==="number"&&Number.isFinite(v)?v:null;
+const numeric=(v:any)=>{if(v===null||v===undefined||v==="")return null;const n=Number(v);return Number.isFinite(n)?n:null;};
 
 export async function GET(request:Request){
  try{
@@ -33,7 +33,7 @@ export async function GET(request:Request){
   // Academic records are read exclusively from MongoDB Atlas. Firebase is not
   // used as a data store for this report.
   const [users,examDocs,submissionDocs,syllabusDocs,tradeDocs]=await Promise.all([
-   mongo.collection("users").find({role:"student",status:{$ne:"deleted"},...(studentUid?{uid:studentUid}:{})}).limit(2500).toArray(),
+   mongo.collection("users").find({role:"student",status:{$ne:"deleted"}}).limit(2500).toArray(),
    mongo.collection("exam_attempts").find({}).limit(20000).toArray(),
    mongo.collection("submissions").find({}).limit(20000).toArray(),
    mongo.collection("syllabi").find({}).limit(10000).toArray(),
@@ -63,9 +63,9 @@ export async function GET(request:Request){
   const practicalTasks=await mongo.collection("practical_tasks").find({},{projection:{_id:1,title:1,trade:1,level:1,courseCode:1,courseTitle:1,syllabusId:1,createdBy:1}}).toArray();
   const taskIds=practicalTasks.map(t=>t._id);
   const taskIdLookup:any[]=[...taskIds,...taskIds.map((id:any)=>String(id))];
-  const sessions=taskIdLookup.length?await mongo.collection("practical_sessions").find({taskId:{$in:taskIdLookup},status:"marked",finalScore:{$type:"number"}}).sort({markedAt:-1}).limit(10000).toArray():[];
+  const sessions=taskIdLookup.length?await mongo.collection("practical_sessions").find({taskId:{$in:taskIdLookup},status:"marked"}).sort({markedAt:-1}).limit(10000).toArray():[];
   const taskById=new Map(practicalTasks.map(t=>[String(t._id),t]));
-  const studentUsers=users.filter((u:any)=>!studentUid||asText(u.uid)===studentUid);
+  const studentUsers=users;
   const teacherCanCourse=(code:string,trade:string,level:string)=>{
    if(!teacher||admin)return true;
    const syllabus=syllabusByCode.get(code.toLowerCase());
@@ -118,7 +118,7 @@ export async function GET(request:Request){
    for(const item of items){const key=item.courseCode||"GENERAL";const c=courseMap.get(key)||{courseCode:key,courseTitle:item.courseTitle,earned:0,possible:0,items:[]};c.earned+=item.score;c.possible+=item.maxScore;c.items.push(item);courseMap.set(key,c);}
    const courseResults=[...courseMap.values()].map(c=>({...c,percentage:c.possible?c.earned/c.possible*100:null}));
    const tradeId=resolvedTrade;
-   return {uid,fullName:asText(u.fullName||u.username||u.name),email:asText(u.email),tradeId,tradeName:asText(u.tradeName||tradeNameById.get(tradeId)||studentTradeValues(u)[0]||tradeId),level:resolvedLevel,items,totalEarned,totalPossible,percentage,courseResults};
+   return {uid,fullName:asText(u.fullName||u.username||u.name),email:asText(u.email),tradeId,tradeName:asText(u.tradeName||tradeNameById.get(tradeId)||studentTradeValues(u)[0]||tradeId),level:resolvedLevel,status:asText(u.status),suspensionReason:asText(u.suspensionReason),unfocusedCount:Number(u.unfocusedCount||0),items,totalEarned,totalPossible,percentage,courseResults};
   });
   const cohorts=new Map<string,any[]>();
   records.forEach(r=>{const key=r.tradeId+"|"+r.level;const list=cohorts.get(key)||[];list.push(r);cohorts.set(key,list);});
@@ -127,7 +127,8 @@ export async function GET(request:Request){
    let rank=0,last:number|null=null;
    list.forEach((r,i)=>{if(r.percentage===null){r.rank=null;return;}if(last===null||r.percentage!==last)rank=i+1;r.rank=rank;last=r.percentage;r.classSize=list.length;});
   }
-  return NextResponse.json({students:records,courses:courses.filter(c=>!teacher||admin||allowedCourses.length===0||allowedCourses.includes(c.id)||allowedCourses.includes(c.courseCode)),generatedAt:new Date().toISOString()},{headers:{"Cache-Control":"no-store"}});
+  const visibleRecords=studentUid&&!teacher?records.filter(record=>record.uid===studentUid):records;
+  return NextResponse.json({students:visibleRecords,courses:courses.filter(c=>!teacher||admin||allowedCourses.length===0||allowedCourses.includes(c.id)||allowedCourses.includes(c.courseCode)),generatedAt:new Date().toISOString()},{headers:{"Cache-Control":"no-store"}});
  }catch(error){
   const message=error instanceof Error?error.message:"Unable to generate academic results";
   const status=message==="AUTH_REQUIRED"?401:message==="TEACHER_REQUIRED"?403:500;
