@@ -30,50 +30,52 @@ async function purgeExpiredPracticalEvidence(db: any) {
  }
 }
 
-async function gradePracticalSession(db: any, session: any, assessorUid: string, autoApprove = false) {
+async function gradePracticalSession(db: any, session: any, assessorUid: string) {
  const task=await db.collection("practical_tasks").findOne({_id:session.taskId});
  if(!task) throw new Error("Task not found for this practical session");
- const evidence=await extractPracticalEvidence((session.uploads||[]) as any);
- const screenshotUploads=selectPracticalScreenshotUploads(session.uploads||[]);
- const visualParts=await extractPracticalScreenshots(screenshotUploads);
+ const submittedFiles=(session.uploads||[]).filter((item:any)=>item.kind==="evidence");
+ const evidence=await extractPracticalEvidence(submittedFiles as any);
+ if(!submittedFiles.length&&!String(session.submissionNote||"").trim()) throw new Error("The student has not submitted any work files or written work for AI assessment.");
  if(!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
- const prompt=`You are an expert assistant assessor for Rwanda TVET practical examinations across every trade and programme. Assess only the supplied timestamped screen snapshots and permitted submitted work files. Student screen recordings are retained for teacher playback but are not sent to Gemini for video analysis. The screenshots are samples, not continuous observation. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback,reasoning,evidence}], strengths (specific demonstrated skills), improvements (specific weaknesses), mistakes [{mistake,whyItMatters,howToCorrect,evidence}], nextSteps (concrete practice actions), markingConsiderations (the task requirements, rubric criteria and evidence that most influenced the mark), integrityFlags [{flag,severity,explanation}], confidence, evidenceLimitations. For every criterion explain what was checked, what evidence was found, why the points were awarded or withheld, and how the student can improve. Identify mistakes in supportive, clear language and give a practical correction for each. Do not invent mistakes: if evidence is missing or unclear, say it could not be verified instead of claiming the student did it incorrectly. Apply this rubric proportionally and do not invent evidence. Never infer cheating solely from focus loss or an application name. Teacher approval is required before marks become final.
+ const prompt=`You are the automatic assessor for Rwanda TVET practical examinations. Grade ONLY the student's submitted work files and written submission. No screen recording or screen snapshots are collected or stored. Do not infer actions that are not evidenced. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback,reasoning,evidence}], strengths, improvements, mistakes [{mistake,whyItMatters,howToCorrect,evidence}], nextSteps, markingConsiderations, integrityFlags, confidence, evidenceLimitations. Explain what was checked, evidence found, why marks were awarded or withheld, and how to improve. If a criterion cannot be verified from the submitted work, state that clearly and award only evidence-supported marks. Do not invent mistakes. Apply the teacher's task-specific instructions and rubric; ignore unrelated rubric criteria and explain any evidence limitations. Physical workmanship, safety, measurements or actions that cannot be demonstrated in submitted files must be marked "not verifiable from submitted evidence", not guessed; flag these for teacher follow-up without blocking publication of the evidence-based mark. Calculate criterion totals consistently and return one overall score out of 100.
 TASK: ${task.title}
 TRADE: ${task.trade}
 LEVEL: ${task.level}
-SOFTWARE: ${task.software}
-STUDENT TASK INSTRUCTIONS: ${task.instructions}
-AI MARKING INSTRUCTIONS PROVIDED BY THE TEACHER: ${task.markingInstructions||task.instructions}
+TOOLS/MATERIALS: ${task.software}
+STUDENT INSTRUCTIONS: ${task.instructions}
+TEACHER MARKING INSTRUCTIONS: ${task.markingInstructions||task.instructions}
 RUBRIC: ${JSON.stringify(task.rubric)}
-OPTIONAL STRUCTURED MARKING CHECKPOINTS: ${JSON.stringify(task.aiMarkingGuide||{})}
-EVENTS: ${JSON.stringify(session.events||[])}
-SCREENSHOT TIMELINE (chronological metadata for the samples sent to you): ${JSON.stringify(screenshotUploads.map((item:any)=>({filename:item.filename,capturedAt:item.uploadedAt||null})).sort((a:any,b:any)=>new Date(a.capturedAt||0).getTime()-new Date(b.capturedAt||0).getTime()))}
-SUBMISSION: ${session.submissionNote||""}
-EXTRACTED EVIDENCE: ${JSON.stringify(evidence)}
 REQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}
-This assessment engine serves ALL Rwanda TVET trades: agriculture, animal production, construction, electrical, plumbing, automotive, manufacturing, hospitality, tourism, food production, fashion, beauty, business, accounting, ICT, media, creative arts, and any other registered trade. Never assume that a task is software-based. The teacher-written AI MARKING INSTRUCTIONS are the primary assessment standard; apply the exact task-specific steps, sequence, tolerances, quality requirements, safety/hygiene rules and deliverables. RUBRIC ALIGNMENT IS MANDATORY: first compare each rubric criterion with the actual task and AI marking instructions. If a rubric contains unrelated criteria from another trade or template (for example accounting criteria on a browser-research task), do not award or deduct marks against those unrelated criteria. Instead derive the task-specific criteria and point values from explicit point allocations in the teacher's AI marking instructions; if those explicit values total less than 100, normalize the earned points proportionally to a 100-point final mark. If no explicit point values exist, use the closest relevant rubric criteria and clearly disclose the mismatch in evidenceLimitations. Never map an unrelated criterion onto a different activity merely to fill the rubric. Compare the selected timestamped screen snapshots chronologically. Match every rubric criterion and its point maximum; return one score and evidence-based feedback for every criterion. Calculate the overall mark as (total points earned ÷ total rubric points available) × 100, rounded to one decimal place; ensure the criterion scores and overall mark are mathematically consistent. Do not invent actions or award points for work that is not visible. A screen-only monitor cannot verify physical actions, workmanship, measurements, safety practices or objects outside the shared display; list these as evidence limitations and request in-person teacher verification rather than guessing. Never treat inactivity, focus changes or application names alone as proof of misconduct. Return a provisional mark, confidence, clear evidence limitations and useful student-facing learning feedback. The feedback must explain exactly what Gemini considered when awarding points, where the student lost marks, the evidence supporting each observation, how each mistake can be corrected, and what to practise next. Keep feedback constructive and specific to the trade and task. Teacher approval is required before marks become final.`;
- const { result: generated }=await generateWithPracticalGemini([{text:prompt},...visualParts],{responseMimeType:"application/json",temperature:0.1});
+STUDENT WRITTEN SUBMISSION: ${session.submissionNote||""}
+SUBMITTED WORK EVIDENCE: ${JSON.stringify(evidence)}
+Return JSON only.`;
+ const { result: generated }=await generateWithPracticalGemini([{text:prompt}],{responseMimeType:"application/json",temperature:0.1});
  const raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
- let assessment:any;
- try { assessment=JSON.parse(raw); } catch { throw new Error("Gemini returned invalid JSON; teacher must retry AI assessment."); }
+ let assessment:any; try { assessment=JSON.parse(raw); } catch { throw new Error("Gemini returned invalid JSON; automatic marking will retry."); }
  const score=Number(assessment.totalScore);
  if(!Number.isFinite(score)) throw new Error("Gemini response did not include a numeric totalScore.");
  assessment.totalScore=Math.max(0,Math.min(100,score));
- const approvedAt=new Date();
- await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{aiAssessment:assessment,aiAssessedAt:approvedAt,aiAssessedBy:assessorUid,status:autoApprove?"marked":"awaiting-teacher-review",gradingError:null,...(autoApprove?{finalScore:assessment.totalScore,teacherFeedback:"AI assessment approved by teacher through the bulk marking action.",markedBy:assessorUid,markedAt:approvedAt}:{})}});
+ const markedAt=new Date();
+ await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{
+  aiAssessment:assessment,aiAssessedAt:markedAt,aiAssessedBy:assessorUid,
+  status:"marked",finalScore:assessment.totalScore,
+  teacherFeedback:"Automatically assessed and published by Gemini from the student's submitted work.",
+  markedBy:"gemini-auto",markedAt,gradingError:null,updatedAt:markedAt
+ }});
  return assessment;
 }
 
-function queuePracticalGrade(db: any, session: any, assessorUid: string, autoApprove = false) {
- void gradePracticalSession(db,session,assessorUid,autoApprove).catch(async error => {
-  const gradingError=error instanceof Error?error.message:"Gemini assessment failed";
-  console.error("[practical-auto-grade]",gradingError);
-  try {
-   await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading-failed",gradingError,updatedAt:new Date()}});
-  } catch(updateError) {
-   console.error("[practical-auto-grade] failed to persist error",updateError);
+function queuePracticalGrade(db: any, session: any, assessorUid: string) {
+ void (async()=>{
+  let lastError:unknown=null;
+  for(let attempt=0;attempt<3;attempt++){
+   try { await gradePracticalSession(db,session,assessorUid); return; }
+   catch(error){ lastError=error; console.error("[practical-auto-grade] attempt",attempt+1,error); if(attempt<2) await new Promise(resolve=>setTimeout(resolve,2000*(attempt+1))); }
   }
- });
+  const gradingError=lastError instanceof Error?lastError.message:"Gemini automatic assessment failed";
+  try { await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading-failed",gradingError,updatedAt:new Date()}}); }
+  catch(updateError){ console.error("[practical-auto-grade] failed to persist error",updateError); }
+ })();
 }
 
 function canAccessPracticalCourse(user:any, task:any) {
@@ -194,8 +196,8 @@ export async function GET(request:Request){
    const expiredSessions=await db.collection("practical_sessions").find({...filter,status:"recording",deadlineAt:{$lte:now}}).limit(20).toArray();
    for(const expired of expiredSessions){
     const deadline=expired.deadlineAt?new Date(expired.deadlineAt):now;
-    const claimed=await db.collection("practical_sessions").updateOne({_id:expired._id,status:"recording"},{$set:{status:"grading",submittedAt:deadline,autoSubmitted:true,submissionNote:"Teacher-set time limit expired. Session finalized by the server using the evidence already uploaded.",gradingStartedAt:now,updatedAt:now},$push:{events:{type:"time-limit-expired",at:now,detail:"Server detected the exam deadline and finalized the session."}} as never});
-    if(claimed.modifiedCount) queuePracticalGrade(db,{...expired,status:"grading",submittedAt:deadline,submissionNote:"Teacher-set time limit expired. Session finalized by the server using the evidence already uploaded."},expired.studentUid||"system-time-limit");
+    const claimed=await db.collection("practical_sessions").updateOne({_id:expired._id,status:"recording"},{$set:{status:"grading",submittedAt:deadline,autoSubmitted:true,submissionNote:"Teacher-set time limit expired. Session finalized using the work files submitted by the student.",gradingStartedAt:now,updatedAt:now},$push:{events:{type:"time-limit-expired",at:now,detail:"Server detected the exam deadline and finalized the session."}} as never});
+    if(claimed.modifiedCount) queuePracticalGrade(db,{...expired,status:"grading",submittedAt:deadline,submissionNote:"Teacher-set time limit expired. Session finalized using the work files submitted by the student."},expired.studentUid||"system-time-limit");
    }
    const sessions=await db.collection("practical_sessions").find(filter).sort({startedAt:-1}).limit(100).toArray();
    return NextResponse.json({sessions});
@@ -396,7 +398,7 @@ Return JSON only.`;
     if(!ObjectId.isValid(String(body.sessionId)))throw new Error("Invalid session");
     const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(body.sessionId)});
     if(!session||session.studentUid!==user.uid)throw new Error("Session not found");
-    if(session.status==="awaiting-teacher-review"||session.status==="marked") return NextResponse.json({submitted:true,gradingStatus:"complete",assessment:session.aiAssessment||null});
+    if(session.status==="marked") return NextResponse.json({submitted:true,gradingStatus:"complete",assessment:session.aiAssessment||null,finalScore:session.finalScore});
     if(session.status==="grading") return NextResponse.json({submitted:true,gradingStatus:"in-progress",message:"Gemini is assessing the submitted evidence. Refresh the teacher workspace shortly."});
     const now=new Date(),deadline=session.deadlineAt?new Date(session.deadlineAt):null,expired=Boolean(deadline&&now.getTime()>deadline.getTime());
     if(session.status!=="recording"&&session.status!=="submitted"&&session.status!=="grading-failed") throw new Error("This practical session is no longer accepting submissions.");
@@ -404,7 +406,7 @@ Return JSON only.`;
     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:now,gradingError:null,submittedAt:now,submissionNote,autoSubmitted:expired,updatedAt:now}});
     const readySession={...session,status:"grading",submittedAt:now,submissionNote};
     queuePracticalGrade(db,readySession,user.uid);
-    return NextResponse.json({submitted:true,autoSubmitted:expired,gradingStatus:"in-progress",message:"Your evidence is saved. Gemini is assessing it in the background; the teacher workspace will update when marking is complete."},{status:202});
+    return NextResponse.json({submitted:true,autoSubmitted:expired,gradingStatus:"in-progress",message:"Your work has been submitted. Gemini is automatically marking it; your result will publish to both portals when marking finishes."},{status:202});
    }
    if(body.action==="bulk-approve-marks"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
@@ -459,17 +461,17 @@ Return JSON only.`;
   const session=await db.collection("practical_sessions").findOne({_id:new ObjectId(sessionId)});
   if(!session||(session.studentUid!==user.uid&&!isTeacher(user,request)))throw new Error("Session not found");
   const file=form.get("file");if(!(file instanceof File))throw new Error("File is required");
-  const isRecording=action==="recording-chunk",isSnapshot=action==="screen-snapshot",isEvidence=action==="evidence-file";
+  const isRecording=action==="recording-chunk",isSnapshot=action==="screen-snapshot",isEvidence=action==="evidence-file";\n  if(isRecording||isSnapshot) throw new Error("Screen recordings and screen snapshots are disabled. Submit your actual work files or written work for automatic AI marking.");
   if(!isRecording&&!isSnapshot&&!isEvidence)throw new Error("Invalid practical evidence action.");
   const filename=String(file.name||"screen-evidence").slice(0,180);
   if(isEvidence&&(String(file.type||"").toLowerCase().startsWith("video/")||[".mp4",".mov",".webm",".mkv",".avi",".mpeg",".mpg"].some(ext=>filename.toLowerCase().endsWith(ext))))throw new Error("Teacher reference videos and manual video uploads are not required. Student screen recording is captured automatically; Gemini uses written instructions and timestamped screenshots.");
   if(isRecording&&!String(file.type||"").toLowerCase().startsWith("video/")&&!filename.toLowerCase().endsWith(".webm"))throw new Error("Automatic student screen-recording segment must be a WebM video.");
-  const maxMb=isRecording?8:isSnapshot?3:20;
+  const maxMb=20;
   if(file.size>maxMb*1024*1024)throw new Error(`Upload must be ${maxMb} MB or smaller`);
-  const kind=isRecording?"recording":isSnapshot?"screenshot":"evidence";
-  const safeFilename=isRecording?`session-${sessionId}-${Date.now()}.webm`:filename;
+  const kind="evidence";
+  const safeFilename=filename;
   const bucket=await recordingsBucket();
-  const upload=bucket.openUploadStream(safeFilename,{metadata:{sessionId,studentUid:user.uid,kind,contentType:file.type||(isRecording?"video/webm":"application/octet-stream")}});
+  const upload=bucket.openUploadStream(safeFilename,{metadata:{sessionId,studentUid:user.uid,kind,contentType:file.type||"application/octet-stream"}});
   const bytes=Buffer.from(await file.arrayBuffer());
   await new Promise<void>((resolve,reject)=>{upload.once("error",reject);upload.once("finish",resolve);upload.end(bytes);});
   const item={fileId:upload.id,filename,size:file.size,contentType:file.type,kind,uploadedAt:new Date()};
