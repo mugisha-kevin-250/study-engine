@@ -248,6 +248,46 @@ export default function PracticalAssessmentPage() {
     } finally { setBusy(false); }
   };
 
+  const retryScreenRecording = async (result: Session) => {
+    setBusy(true);
+    setMessage("Requesting permission to record your practical work again...");
+    let stream: MediaStream | null = null;
+    try {
+      if (!navigator.mediaDevices?.getDisplayMedia || typeof MediaRecorder === "undefined") throw new Error("This browser does not support screen recording. Use the latest Chrome or Edge browser.");
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 8, max: 12 }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      const task = tasks.find(item => item._id === result.taskId) || ({ _id: result.taskId || "", title: result.taskTitle, trade: "Practical assessment", level: "", software: "", instructions: "", rubric: [] } as Task);
+      const deadlineAt = new Date(Date.now() + (Number(task.durationMinutes) || 60) * 60000).toISOString();
+      const currentActive = { id: result._id, task, deadlineAt };
+      activeRef.current = currentActive;
+      sessionRef.current = result._id;
+      setActive(currentActive);
+      screenRef.current = stream;
+      recordedChunks.current = [];
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+      const mediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 180000 });
+      recorder.current = mediaRecorder;
+      mediaRecorder.ondataavailable = event => { if (event.data && event.data.size) recordedChunks.current.push(event.data); };
+      mediaRecorder.onstop = () => {
+        const recordingBlob = new Blob(recordedChunks.current, { type: mediaRecorder.mimeType || "video/webm" });
+        recordedChunks.current = [];
+        if (recordingBlob.size) uploadQueue.current = uploadScreenRecording(recordingBlob);
+        stream?.getTracks().forEach(track => track.stop());
+        screenRef.current = null;
+      };
+      mediaRecorder.start(1000);
+      setRecording(true);
+      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
+        if (mediaRecorder.state !== "inactive") mediaRecorder.stop();
+        setRecording(false);
+        setMessage("Screen sharing stopped. Press Stop recording & submit to send the recording to Gemini.");
+      }, { once: true });
+      setMessage("Recording again. Demonstrate your practical work, then press Stop recording & submit.");
+    } catch (error) {
+      stream?.getTracks().forEach(track => track.stop());
+      setMessage(error instanceof Error ? error.message : "Unable to restart screen recording");
+    } finally { setBusy(false); }
+  };
+
   const stopRecording = async () => {
     const current = recorder.current;
     if (current && current.state !== "inactive") {
@@ -432,7 +472,7 @@ export default function PracticalAssessmentPage() {
             <p className="text-xs text-[#A5A5A0]">Your screen is being recorded after you grant browser permission. Gemini will assess the recording against the teacher’s written instructions and rubric. The video is deleted from the database after marking finishes. Time limit: {active.task.durationMinutes || 60} minutes · Deadline: {new Date(active.deadlineAt).toLocaleTimeString()}.</p>
             <div className="flex flex-wrap gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm">
-                <FileUp size={16}/> Upload saved work
+                <FileUp size={16}/> Optional: attach work file
                 <input type="file" accept=".pdf,.xlsx,.csv,.txt,.md,.docx,.png,.jpg,.jpeg,.html,.htm,.js,.css,.json,.xml,.sql,.py,.dart" className="hidden" onChange={event => uploadEvidence(event.target.files?.[0]).catch(error => setMessage(error.message))}/>
               </label>
               <button disabled={busy} onClick={() => void submit(false)} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop recording & submit</button>
@@ -440,7 +480,7 @@ export default function PracticalAssessmentPage() {
           </section>
         ) : selectedTask ? (
           <section className="st-practical-read-card space-y-5 rounded-2xl border border-blue-400/30 bg-blue-400/5 p-5 sm:p-7">
-            <div><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Read before starting</p><h2 className="mt-2 text-2xl font-bold">{selectedTask.title}</h2><p className="mt-1 text-sm text-[#B8B8B2]">{selectedTask.trade} · {selectedTask.level} · {selectedTask.software}</p><p className="mt-3 rounded-lg border border-amber-300/30 bg-amber-300/10 p-3 text-sm leading-6 text-amber-900 dark:text-amber-100">This assessment does not record your screen or take screenshots. Complete the task using the required tools, save your work, and upload the requested files before submitting.</p></div>
+            <div><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Read before starting</p><h2 className="mt-2 text-2xl font-bold">{selectedTask.title}</h2><p className="mt-1 text-sm text-[#B8B8B2]">{selectedTask.trade} · {selectedTask.level} · {selectedTask.software}</p><p className="mt-3 rounded-lg border border-amber-300/30 bg-amber-300/10 p-3 text-sm leading-6 text-amber-900 dark:text-amber-100">Your screen will be recorded after you grant permission. Demonstrate the practical steps clearly, then press Stop recording & submit. Gemini will mark the recording automatically.</p></div>
             <div className="st-practical-instructions rounded-xl border p-4 sm:p-5"><h3 className="font-semibold">Teacher instructions</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-7">{selectedTask.instructions}</p></div>
             <div className="st-practical-rules rounded-xl border p-4 sm:p-5"><h3 className="font-semibold">Examination rules</h3><ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6">{(selectedTask.rules?.length ? selectedTask.rules : ["Keep the screen share active throughout the practical task.","Demonstrate each required step clearly on screen.","Submit the recording when you finish so Gemini can assess your work."]).map((rule,i)=><li key={i}>{rule}</li>)}</ul></div>
             <label className="st-practical-consent flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={rulesAccepted} onChange={e=>setRulesAccepted(e.target.checked)} className="mt-1 h-4 w-4 accent-blue-500"/><span>I have read the teacher’s examination rules and consent to screen recording for automatic Gemini marking. I understand the video is deleted from the database after marking finishes.</span></label>
@@ -462,7 +502,7 @@ export default function PracticalAssessmentPage() {
             {myResults.length > 0 && <section className="mt-6 space-y-3 rounded-2xl border border-emerald-300/20 bg-emerald-300/5 p-5">
               <h2 className="flex items-center gap-2 text-lg font-semibold"><CheckCircle2 size={18}/> My practical assessment results</h2>
               {myResults.map(result => <article key={result._id} className="space-y-2 rounded-xl border border-white/10 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2"><b>{result.taskTitle}</b><span className="text-xs text-[#A5A5A0]">{result.status === "marked" ? "AI-marked and published result" : (result.status === "grading" || result.status === "awaiting-teacher-review") ? "Gemini is marking your submitted work — please wait" : result.status === "grading-failed" ? "AI marking needs attention" : "Assessment processing"}</span></div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><b>{result.taskTitle}</b><span className="text-xs text-[#A5A5A0]">{result.status === "marked" ? "AI-marked and published result" : (result.status === "grading" || result.status === "awaiting-teacher-review") ? "Gemini is marking your submitted work — please wait" : result.status === "grading-failed" ? "Screen recording needed — retry Gemini marking" : "Assessment processing"}</span></div>
                 {result.aiAssessment && <><div className="text-2xl font-bold text-emerald-200">{result.aiAssessment.totalScore}/100</div>
                   <p className="text-xs text-[#A5A5A0]">AI confidence: {result.aiAssessment.confidence || "Not provided"}</p>
                   {Array.isArray(result.aiAssessment.criterionScores) && <ul className="space-y-1 text-sm">{result.aiAssessment.criterionScores.map((item:any,index:number)=><li key={index}>{item.criterion}: <b>{item.score}/{item.maxScore}</b> — {item.feedback}</li>)}</ul>}
@@ -472,16 +512,16 @@ export default function PracticalAssessmentPage() {
                 </>}
                 {result.finalScore !== undefined && <p className="text-lg font-semibold text-emerald-200">Published AI mark: {result.finalScore}/100</p>}
                 {result.teacherFeedback && <p className="text-sm"><b>Teacher feedback:</b> {result.teacherFeedback}</p>}
-                {result.gradingError && <p className="text-xs text-amber-200">{result.gradingError}</p>}{result.status === "grading-failed" && <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3"><p className="text-xs text-amber-100">Upload your completed work to resume AI marking. Your earlier submission record is preserved.</p><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-blue-300 px-3 py-2 text-xs font-semibold text-slate-950">{busy ? "Uploading…" : "Upload work & resume marking"}<input type="file" accept=".pdf,.xlsx,.csv,.txt,.md,.docx,.png,.jpg,.jpeg,.html,.htm,.js,.css,.json,.xml,.sql,.py,.dart" disabled={busy} className="hidden" onChange={event => { const file=event.target.files?.[0]; if(file) void recoverSubmission(result._id,file); event.currentTarget.value=""; }}/></label></div>}
+                {result.gradingError && <p className="text-xs text-amber-200">{result.gradingError}</p>}{result.status === "grading-failed" && <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3"><p className="text-xs text-amber-100">Your earlier attempt did not contain a usable screen recording. Record your practical work again; submitting the recording will automatically restart Gemini marking.</p><button disabled={busy} onClick={() => void retryScreenRecording(result)} className="inline-flex items-center gap-2 rounded-lg bg-blue-300 px-3 py-2 text-xs font-semibold text-slate-950"><Video size={15}/>{busy ? "Starting…" : "Record screen & retry Gemini"}</button></div>}
               </article>)}
             </section>}
             </section>
             <aside className="space-y-4">
               <div className="space-y-3 rounded-2xl border border-white/10 p-5">
                 <h2 className="flex items-center gap-2 font-semibold"><Monitor size={18}/> How automatic marking works</h2>
-                <p className="text-sm text-[#B8B8B2]">Grant screen-sharing permission before the practical starts. Gemini automatically reviews the screen recording against the teacher's instructions and rubric. The video is deleted from the database after marking finishes.</p>
+                <p className="text-sm text-[#B8B8B2]">Your screen recording is uploaded automatically when you submit. Gemini marks the video against the teacher's instructions and rubric. The video is deleted from the database after marking finishes.</p>
                 <ul className="space-y-2 text-xs text-[#A5A5A0]">
-                  <li>• Gemini reviews the submitted screen recording and any optional work files.</li>
+                  <li>• Gemini reviews the submitted screen recording automatically.</li>
                   <li>• Focus changes and page copy/paste are logged.</li>
                   <li>• The temporary video is removed from database storage after Gemini finishes marking.</li>
                   <li>• Gemini marks are automatically published when marking finishes.</li>
