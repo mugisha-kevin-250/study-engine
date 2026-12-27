@@ -52,6 +52,7 @@ import StudentGroupsView from "@/components/student/StudentGroupsView";
 import StudentExamsView from "@/components/student/StudentExamsView";
 import StudentPracticalTasks from "@/components/student/StudentPracticalTasks";
 import StudentAcademicStanding from "@/components/student/StudentAcademicStanding";
+import AcademicResults from "@/components/AcademicResults";
 import StudentFeedbackView from "@/components/student/StudentFeedbackView";
 import StudentInternshipView from "@/components/student/StudentInternshipView";
 import SuggestionBoxModal from "@/components/common/SuggestionBoxModal";
@@ -66,7 +67,7 @@ export default function CatalogPage() {
     return map;
   });
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => getStoredSession());
-  const [studentPortalTab, setStudentPortalTab] = useState<"courses" | "assignments" | "groups" | "exams" | "feedback" | "internship">("courses");
+  const [studentPortalTab, setStudentPortalTab] = useState<"courses" | "assignments" | "groups" | "exams" | "feedback" | "internship" | "results">("courses");
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(() => getLocalSyllabi().length === 0);
@@ -95,7 +96,7 @@ export default function CatalogPage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get("tab");
-      if (tab === "courses" || tab === "assignments" || tab === "groups" || tab === "exams" || tab === "feedback" || tab === "internship") {
+      if (tab === "courses" || tab === "assignments" || tab === "groups" || tab === "exams" || tab === "feedback" || tab === "internship" || tab === "results") {
         setStudentPortalTab(tab);
       }
     }
@@ -389,6 +390,8 @@ export default function CatalogPage() {
                   ? "My Study Groups"
                   : studentPortalTab === "exams"
                   ? "Exams & Quizzes"
+                  : studentPortalTab === "results"
+                  ? "Academic Results"
                   : "Course Syllabi Catalog"
               }
             />
@@ -444,15 +447,6 @@ export default function CatalogPage() {
                       </button>
                     );
                   })}
-                  <button
-                    type="button"
-                    onClick={toggleStudentTheme}
-                    aria-label={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"}
-                    title={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"}
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-blue-300 bg-white text-blue-800 shadow-md transition hover:-translate-y-0.5 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-400/40 dark:bg-slate-800 dark:text-amber-300"
-                  >
-                    {studentDarkTheme ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                  </button>
                   {currentUser.role === "student" && (
                     <div className="st-student-profile-menu relative ml-1">
                       <button
@@ -491,17 +485,6 @@ export default function CatalogPage() {
               )}
 
               <div className="st-header-utilities flex flex-wrap items-center gap-2 sm:col-span-2">
-                {!currentUser && (
-                  <button
-                    type="button"
-                    onClick={toggleStudentTheme}
-                    aria-label={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"}
-                    title={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-blue-300 bg-white text-blue-800 shadow-md transition hover:-translate-y-0.5 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-400/40"
-                  >
-                    {studentDarkTheme ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                  </button>
-                )}
                 <LiveDateTimeCalendarPill currentUser={currentUser} />
 
                 {currentUser && <NotificationBell userId={currentUser.uid} />}
@@ -702,7 +685,8 @@ export default function CatalogPage() {
                 <div className="min-w-0 lg:col-span-8">
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-blue-700">Learning tools</p>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={toggleStudentTheme} aria-label={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"} title={studentDarkTheme ? "Switch to light theme" : "Switch to dark theme"} className="grid h-9 w-9 place-items-center rounded-full border border-blue-200 bg-white text-blue-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-400/40">{studentDarkTheme ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
                       <button type="button" aria-label="Scroll learning tools left" onClick={(e) => e.currentTarget.parentElement?.parentElement?.nextElementSibling?.scrollBy({left:-260,behavior:"smooth"})} className="grid h-9 w-9 place-items-center rounded-full border border-blue-100 bg-white text-blue-700 shadow-sm hover:bg-blue-50">←</button>
                       <button type="button" aria-label="Scroll learning tools right" onClick={(e) => e.currentTarget.parentElement?.parentElement?.nextElementSibling?.scrollBy({left:260,behavior:"smooth"})} className="grid h-9 w-9 place-items-center rounded-full border border-blue-100 bg-white text-blue-700 shadow-sm hover:bg-blue-50">→</button>
                     </div>
@@ -715,7 +699,7 @@ export default function CatalogPage() {
                             {title:"Course syllabi",description:"Notes, modules and learning outcomes",action:"Explore courses",icon:BookOpen,selected:studentPortalTab==="courses",click:()=>setStudentPortalTab("courses")},
                             {title:"Assignments",description:"Tasks, submissions and practical work",action:"View assignments",icon:Award,selected:studentPortalTab==="assignments",click:()=>currentUser?setStudentPortalTab("assignments"):router.push("/auth/login")},
                             {title:"Exams & groups",description:"Timed assessments and team projects",action:"Open workspace",icon:FileQuestion,selected:studentPortalTab==="exams"||studentPortalTab==="groups",click:()=>currentUser?setStudentPortalTab("exams"):router.push("/auth/login")},
-                            {title:"Results",description:"View your marks and academic performance",action:"View results",icon:Trophy,selected:false,click:()=>currentUser?router.push("/student/results"):router.push("/auth/login")}
+                            {title:"Results",description:"View your marks and academic performance",action:"View results",icon:Trophy,selected:studentPortalTab==="results",click:()=>currentUser?setStudentPortalTab("results"):router.push("/auth/login")}
                           ].map((item,index) => {
                             const Icon=item.icon;
                             return <button key={item.title} type="button" onClick={item.click} className={`st-home-feature-tile st-teacher-tool-cycle group ${item.selected?"is-selected":""}`} aria-label={item.action}>
@@ -772,6 +756,10 @@ export default function CatalogPage() {
                   currentUser={currentUser}
                   onOpenNewSuggestion={() => setFeedbackModalOpen(true)}
                 />
+              </div>
+            ) : currentUser && currentUser.role === "student" && studentPortalTab === "results" ? (
+              <div className="rounded-2xl border border-blue-200 bg-white p-3 text-slate-900 shadow-sm sm:p-5">
+                <AcademicResults role="student" />
               </div>
             ) : (
               <>
