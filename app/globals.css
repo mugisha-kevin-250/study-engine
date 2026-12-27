@@ -3448,7 +3448,7 @@ html.dark body .st-admin-dashboard-shell main :is(section,article,[role="tabpane
 html.dark body .st-admin-dashboard-shell main :is(div,section,article,form,table):not(.st-curriculum-workspace):not(.st-curriculum-card):not([class*="bg-emerald"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-rose"]):not([class*="bg-amber"])[class*="bg-white"],
 html.dark body .st-admin-dashboard-shell main :is(div,section,article,form,table)[class*="bg-slate-50"],
 html.dark body .st-admin-dashboard-shell main :is(div,section,article,form,table)[class*="bg-gray-50"],
-html.dark body .st-admin-dashboard-shell main :is(div,section,article,form,table)[class*="bg-[#fff"] i] {
+html.dark body .st-admin-dashboard-shell main :is(div,section,article,form,table)[class*="bg-[#fff"]] {
   background:#142238!important;color:#e8eef8!important;border-color:#344964!important;
 }
 html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3,h4):not([class*="text-emerald"]):not([class*="text-cyan"]):not([class*="text-violet"]):not([class*="text-rose"]):not([class*="text-amber"]) {
@@ -3518,4 +3518,15 @@ html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum
 @media(prefers-reduced-motion:reduce) {
   .st-auth-page:has(.st-auth-submit:disabled)::before,
   .st-auth-page:has(.st-auth-submit:disabled) :is(.st-auth-form-shell,.st-auth-form-card,.st-auth-story) {animation:none!important}
+}
+
+html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3,h4)[class*="text-slate-900"],
+html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3,h4)[class*="text-slate-800"],
+html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3,h4)[class*="text-slate-700"],
+html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3,h4)[class*="text-gray-900"],
+html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3,h4)[class*="text-gray-800"],
+html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3,h4)[class*="text-gray-700"],
+html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3,h4)[class*="text-[#141416]"],
+html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3,h4)[class*="text-[#1"] {
+  color:#e5edf8!important;
 }
