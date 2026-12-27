@@ -14,8 +14,8 @@ function isModelConfigurationError(error: unknown) {
 }
 
 function isTemporaryCapacityError(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error || "");
-  return /\b(429|500|502|503|504)\b|high demand|overloaded|temporarily unavailable|resource exhausted/i.test(message);
+  const message = error instanceof Error ? `${error.name}: ${error.message} ${(error as any).cause?.code || ""} ${(error as any).cause?.message || ""}` : String(error || "");
+  return /\b(429|500|502|503|504)\b|high demand|overloaded|temporarily unavailable|resource exhausted|fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|UND_ERR_CONNECT_TIMEOUT|network error/i.test(message);
 }
 
 /** Retry transient Gemini capacity failures, then use a compatible fallback model. */
