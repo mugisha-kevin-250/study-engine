@@ -3149,3 +3149,30 @@ html[data-theme="dark"] body .st-practical-back {
   background: #1f2937 !important;
   border-color: #64748b !important;
 }
+
+
+/* High-contrast form text: entered values, autofill and placeholders remain readable in both themes. */
+html body .st-auth-page :is(input:not([type=checkbox]),select,textarea) {
+  color:#172b4d!important;-webkit-text-fill-color:#172b4d!important;caret-color:#1748ad!important;
+  background-color:#fff!important;border-color:#b8c7dc!important;opacity:1!important;
+}
+html body .st-auth-page :is(input:not([type=checkbox]),textarea)::placeholder {color:#667995!important;-webkit-text-fill-color:#667995!important;opacity:1!important}
+html body .st-auth-page input:-webkit-autofill,html body .st-auth-page input:-webkit-autofill:hover,html body .st-auth-page input:-webkit-autofill:focus {
+  -webkit-text-fill-color:#172b4d!important;-webkit-box-shadow:0 0 0 1000px #fff inset!important;caret-color:#1748ad!important;
+}
+html.dark body .st-auth-page :is(input:not([type=checkbox]),select,textarea) {
+  color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important;caret-color:#93c5fd!important;
+  background-color:#0c1729!important;border-color:#526b8c!important;
+}
+html.dark body .st-auth-page :is(input:not([type=checkbox]),textarea)::placeholder {color:#a9bad1!important;-webkit-text-fill-color:#a9bad1!important}
+html.dark body .st-auth-page input:-webkit-autofill,html.dark body .st-auth-page input:-webkit-autofill:hover,html.dark body .st-auth-page input:-webkit-autofill:focus {
+  -webkit-text-fill-color:#f8fafc!important;-webkit-box-shadow:0 0 0 1000px #0c1729 inset!important;caret-color:#93c5fd!important;
+}
+
+/* Student practical workspace uses a charcoal surface: lift muted copy to readable contrast. */
+html body .st-practical-page {color:#f1f5f9!important}
+html body .st-practical-page [class~="text-[#A5A5A0]"],html body .st-practical-page [class~="text-[#A5A5A0]"] * {color:#cbd5e1!important}
+html body .st-practical-page :is([class~="text-[#B8B8B2]"],[class~="text-[#C4C4BE]"]) {color:#e2e8f0!important}
+html body .st-practical-page [class~="text-[#777771]"] {color:#a8b4c5!important}
+html body .st-practical-page :is(button,a)[class*="bg-[#EAEAE6]"] {color:#141416!important}
+html body .st-practical-page :is(button,a)[class*="bg-blue-300"] {color:#0f172a!important}
