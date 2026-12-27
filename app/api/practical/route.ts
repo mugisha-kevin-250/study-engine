@@ -155,6 +155,9 @@ export async function GET(request:Request){
   const db=await practicalDb();
   ensureEvidenceCleanupTimer();
   try { await purgeExpiredPracticalEvidence(db); } catch (cleanupError) { console.warn("[practical-evidence-retention] cleanup deferred", cleanupError); }
+  // Remove legacy screen recordings and screenshots from GridFS and session metadata.
+  // This cleanup is bounded and rate-limited; new submissions accept work files only.
+  try { await purgeScreenCaptureEvidence(db); } catch (cleanupError) { console.warn("[practical-screen-capture-cleanup] cleanup deferred", cleanupError); }
   // The published assessment catalogue is course material. Keep it readable
   // if the short-lived student practical cookie has expired; all session
   // creation, uploads, results and teacher views remain authenticated.
@@ -483,7 +486,7 @@ Return JSON only.`;
   if(isRecording||isSnapshot) throw new Error("Screen recordings and screen snapshots are disabled. Submit your actual work files or written work for automatic AI marking.");
   if(!isRecording&&!isSnapshot&&!isEvidence)throw new Error("Invalid practical evidence action.");
   const filename=String(file.name||"screen-evidence").slice(0,180);
-  if(isEvidence&&(String(file.type||"").toLowerCase().startsWith("video/")||[".mp4",".mov",".webm",".mkv",".avi",".mpeg",".mpg"].some(ext=>filename.toLowerCase().endsWith(ext))))throw new Error("Teacher reference videos and manual video uploads are not required. Student screen recording is captured automatically; Gemini uses written instructions and timestamped screenshots.");
+  if(isEvidence&&(String(file.type||"").toLowerCase().startsWith("video/")||[".mp4",".mov",".webm",".mkv",".avi",".mpeg",".mpg"].some(ext=>filename.toLowerCase().endsWith(ext))))throw new Error("Video uploads are not accepted. Submit the actual completed work files, documents, code or photos required by the assessment.");
   if(isRecording&&!String(file.type||"").toLowerCase().startsWith("video/")&&!filename.toLowerCase().endsWith(".webm"))throw new Error("Automatic student screen-recording segment must be a WebM video.");
   const maxMb=20;
   if(file.size>maxMb*1024*1024)throw new Error(`Upload must be ${maxMb} MB or smaller`);
