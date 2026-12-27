@@ -60,6 +60,16 @@ async function uploadVideoForGemini(buffer:Buffer,filename:string,mimeType:strin
  if(!uploaded.ok)throw new Error("Gemini video upload failed: "+uploaded.status+" "+(await uploaded.text()).slice(0,500));
  const data:any=await uploaded.json(),file=data.file||data;
  if(!file.uri||!file.name)throw new Error("Gemini video upload completed without a usable file URI.");
+ let state=String(file.state||"");
+ for(let attempt=0;state!=="ACTIVE"&&attempt<30;attempt++){
+  if(state==="FAILED")throw new Error("Gemini could not process the uploaded screen recording.");
+  await new Promise(resolve=>setTimeout(resolve,2000));
+  const status=await fetch("https://generativelanguage.googleapis.com/v1beta/"+file.name+"?key="+encodeURIComponent(apiKey));
+  if(!status.ok)throw new Error("Could not check Gemini video processing status: "+status.status);
+  const statusData:any=await status.json();
+  state=String((statusData.file||statusData).state||"");
+ }
+ if(state!=="ACTIVE")throw new Error("Gemini video processing did not finish in time. Please retry marking.");
  return {name:String(file.name),uri:String(file.uri),mimeType:String(file.mimeType||mimeType)};
 }
 
