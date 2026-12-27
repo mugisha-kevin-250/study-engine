@@ -17,6 +17,23 @@ function ensureEvidenceCleanupTimer() {
  }, 15 * 60 * 1000);
  (evidenceCleanupTimer as any).unref?.();
 }
+let lastScreenCaptureCleanupAt = 0;
+async function purgeScreenCaptureEvidence(db:any) {
+ if(Date.now()-lastScreenCaptureCleanupAt<15*60*1000)return;
+ lastScreenCaptureCleanupAt=Date.now();
+ const legacy=await db.collection("practical_sessions").find({uploads:{$elemMatch:{kind:{$in:["recording","screenshot"]}}}}).limit(200).toArray();
+ if(!legacy.length)return;
+ const bucket=await recordingsBucket();
+ for(const session of legacy){
+  for(const upload of session.uploads||[]){
+   if(upload.kind==="recording"||upload.kind==="screenshot"){
+    try{if(upload.fileId)await bucket.delete(upload.fileId instanceof ObjectId?upload.fileId:new ObjectId(String(upload.fileId)));}catch{/* already deleted */}
+   }
+  }
+  await db.collection("practical_sessions").updateOne({_id:session._id},{$pull:{uploads:{kind:{$in:["recording","screenshot"]}}}});
+ }
+}
+
 async function purgeExpiredPracticalEvidence(db: any) {
  if (Date.now() - lastEvidenceCleanupAt < 15 * 60 * 1000) return;
  lastEvidenceCleanupAt = Date.now();
