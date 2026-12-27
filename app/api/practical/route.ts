@@ -385,7 +385,17 @@ LEVEL: ${level}
 COURSE: ${String(courseDoc.title||"")}
 COURSE CODE: ${String(courseDoc.courseCode||"")}
 Return JSON only.`;
-    const {result:generated}=await generateWithPracticalGemini([{text:prompt}],{responseMimeType:"application/json",temperature:0.25});
+    const aiStartedAt=Date.now();
+    console.info("[practical-ai-draft] Gemini generation started", {model:process.env.GEMINI_MODEL||"default"});
+    let generated:any;
+    try {
+     const response=await generateWithPracticalGemini([{text:prompt}],{responseMimeType:"application/json",temperature:0.25});
+     generated=response.result;
+     console.info("[practical-ai-draft] Gemini generation completed", {durationMs:Date.now()-aiStartedAt,model:response.model});
+    } catch(error) {
+     console.error("[practical-ai-draft] Gemini generation failed", {durationMs:Date.now()-aiStartedAt,error:error instanceof Error?error.message:String(error)});
+     throw error;
+    }
     const raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
     let draft:any;try{draft=JSON.parse(raw);}catch{throw new Error("AI returned an invalid draft. Please try again.");}
     const rubric=Array.isArray(draft.rubric)?draft.rubric.slice(0,15).map((item:any)=>({criterion:String(item.criterion||"").trim().slice(0,300),points:Math.max(0,Math.min(100,Math.round(Number(item.points)||0)))})).filter((item:any)=>item.criterion&&item.points>0):[];
