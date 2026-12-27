@@ -3300,3 +3300,112 @@ html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum
 html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-card :is(button,a) {
   border-color:#40536f;
 }
+
+
+/* Account dropdown contrast fix shared by student, teacher and admin dashboards.
+   These menus use role="menu" and were inheriting low-contrast theme utility colours. */
+html body [role="menu"] {
+  background:#ffffff !important;
+  color:#172033 !important;
+  border:1px solid #cbd5e1 !important;
+  box-shadow:0 18px 42px rgba(15,23,42,.22) !important;
+  opacity:1 !important;
+}
+html body [role="menu"] :is(p,span,strong,b,small,label) {
+  color:#172033 !important;
+  -webkit-text-fill-color:#172033 !important;
+  opacity:1 !important;
+}
+html body [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]) {
+  color:#1e293b !important;
+  -webkit-text-fill-color:#1e293b !important;
+  background:transparent !important;
+  opacity:1 !important;
+  font-weight:650 !important;
+}
+html body [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]):hover,
+html body [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]):focus-visible {
+  color:#123b82 !important;
+  -webkit-text-fill-color:#123b82 !important;
+  background:#eaf1ff !important;
+}
+html body [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]) svg {
+  color:currentColor !important;
+  stroke:currentColor !important;
+  opacity:1 !important;
+}
+html body [role="menu"] [class*="bg-blue-50"],
+html body [role="menu"] [class*="bg-slate-50"] {
+  background:#edf4ff !important;
+  color:#172033 !important;
+}
+html body [role="menu"] [class*="text-slate-500"],
+html body [role="menu"] [class*="text-gray-500"] {
+  color:#52627a !important;
+  -webkit-text-fill-color:#52627a !important;
+}
+html body [role="menu"] [class*="text-rose-"],
+html body [role="menu"] [class*="text-red-"] {
+  color:#be123c !important;
+  -webkit-text-fill-color:#be123c !important;
+}
+html.dark body [role="menu"],
+html.dark body [data-account-theme="dark"] [role="menu"],
+html.dark body [data-student-page-theme="dark"] [role="menu"],
+html body [data-account-theme="dark"] [role="menu"],
+html body [data-student-page-theme="dark"] [role="menu"],
+html[data-theme="dark"] body [role="menu"] {
+  background:#111c2e !important;
+  color:#f8fafc !important;
+  border-color:#405675 !important;
+  box-shadow:0 20px 46px rgba(0,0,0,.48) !important;
+}
+html.dark body [role="menu"] :is(p,span,strong,b,small,label),
+html.dark body [data-account-theme="dark"] [role="menu"] :is(p,span,strong,b,small,label),
+html.dark body [data-student-page-theme="dark"] [role="menu"] :is(p,span,strong,b,small,label),
+html body [data-account-theme="dark"] [role="menu"] :is(p,span,strong,b,small,label),
+html body [data-student-page-theme="dark"] [role="menu"] :is(p,span,strong,b,small,label),
+html[data-theme="dark"] body [role="menu"] :is(p,span,strong,b,small,label) {
+  color:#e5edf8 !important;
+  -webkit-text-fill-color:#e5edf8 !important;
+  opacity:1 !important;
+}
+html.dark body [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]),
+html body [data-account-theme="dark"] [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]),
+html body [data-student-page-theme="dark"] [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]),
+html[data-theme="dark"] body [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]) {
+  color:#e5edf8 !important;
+  -webkit-text-fill-color:#e5edf8 !important;
+  background:transparent !important;
+}
+html.dark body [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]):hover,
+html body [data-account-theme="dark"] [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]):hover,
+html body [data-student-page-theme="dark"] [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]):hover,
+html[data-theme="dark"] body [role="menu"] :is(a[role="menuitem"],button[role="menuitem"]):hover {
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+  background:#263b59 !important;
+}
+html.dark body [role="menu"] [class*="bg-blue-50"],
+html.dark body [role="menu"] [class*="bg-slate-50"],
+html body [data-account-theme="dark"] [role="menu"] [class*="bg-blue-50"],
+html body [data-student-page-theme="dark"] [role="menu"] [class*="bg-blue-50"],
+html[data-theme="dark"] body [role="menu"] [class*="bg-blue-50"] {
+  background:#1b2d48 !important;
+  color:#f8fafc !important;
+}
+html.dark body [role="menu"] [class*="text-slate-500"],
+html.dark body [role="menu"] [class*="text-gray-500"],
+html body [data-account-theme="dark"] [role="menu"] [class*="text-slate-500"],
+html body [data-student-page-theme="dark"] [role="menu"] [class*="text-slate-500"],
+html[data-theme="dark"] body [role="menu"] [class*="text-slate-500"] {
+  color:#b7c7dc !important;
+  -webkit-text-fill-color:#b7c7dc !important;
+}
+html.dark body [role="menu"] [class*="text-rose-"],
+html body [data-account-theme="dark"] [role="menu"] [class*="text-rose-"],
+html body [data-student-page-theme="dark"] [role="menu"] [class*="text-rose-"],
+html[data-theme="dark"] body [role="menu"] [class*="text-rose-"] {
+  color:#fda4af !important;
+  -webkit-text-fill-color:#fda4af !important;
+}
