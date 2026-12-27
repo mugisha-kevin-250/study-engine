@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAuth } from "firebase/auth";
 import { getStoredSession } from "@/lib/auth";
-import { Activity, AlertTriangle, BookOpen, CheckCircle2, FileUp, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
+import { Activity, AlertTriangle, BookOpen, CheckCircle2, Monitor, Plus, ShieldCheck, Square, Video } from "lucide-react";
 
 type TradeOption = { id: string; name: string };
 type Task = { _id: string; destination?: "examquiz" | "assessment"; durationMinutes?: number; title: string; trade: string; level: string; software: string; instructions: string; markingInstructions?: string; status?: string; aiMarkingGuideStatus?: string; aiMarkingGuide?: any; rules?: string[]; rubric: { criterion: string; points: number }[] };
@@ -318,40 +318,6 @@ export default function PracticalAssessmentPage() {
     finally{setBusy(false);}
   };
 
-  const uploadEvidence = async (file?: File) => {
-    if (!file || !active) return;
-    if (file.size > 20 * 1024 * 1024) throw new Error("Maximum evidence file size is 20 MB.");
-    const form = new FormData();
-    form.append("action", "evidence-file");
-    form.append("sessionId", active.id);
-    form.append("file", file);
-    const response = await fetch("/api/practical", { method: "POST", headers: await requestHeaders(false), body: form });
-    if (!response.ok) throw new Error((await response.json()).error || "Evidence upload failed");
-    setMessage(`Uploaded evidence: ${file.name}`);
-  };
-
-  const recoverSubmission = async (sessionId: string, file?: File) => {
-    if (!file) return;
-    setBusy(true);
-    try {
-      if (file.size > 20 * 1024 * 1024) throw new Error("Maximum work file size is 20 MB.");
-      const form = new FormData();
-      form.append("action", "evidence-file");
-      form.append("sessionId", sessionId);
-      form.append("file", file);
-      const uploadResponse = await fetch("/api/practical", { method: "POST", credentials: "include", headers: await requestHeaders(false), body: form });
-      const uploadData = await uploadResponse.json();
-      if (!uploadResponse.ok) throw new Error(uploadData.error || "Work file upload failed");
-      const result = await post({ action: "submit", sessionId, note: "Student uploaded the missing completed work file and resumed automatic Gemini marking." });
-      setMessage(result.message || "Work file uploaded. Gemini is marking your submission now.");
-      await load();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to resume practical marking");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const createTask = async (form: FormData) => {
     setBusy(true);
     try {
@@ -471,10 +437,6 @@ export default function PracticalAssessmentPage() {
             <p className="whitespace-pre-wrap text-sm text-[#C4C4BE]">{active.task.instructions}</p>
             <p className="text-xs text-[#A5A5A0]">Your screen is being recorded after you grant browser permission. Gemini will assess the recording against the teacher’s written instructions and rubric. The video is deleted from the database after marking finishes. Time limit: {active.task.durationMinutes || 60} minutes · Deadline: {new Date(active.deadlineAt).toLocaleTimeString()}.</p>
             <div className="flex flex-wrap gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm">
-                <FileUp size={16}/> Optional: attach work file
-                <input type="file" accept=".pdf,.xlsx,.csv,.txt,.md,.docx,.png,.jpg,.jpeg,.html,.htm,.js,.css,.json,.xml,.sql,.py,.dart" className="hidden" onChange={event => uploadEvidence(event.target.files?.[0]).catch(error => setMessage(error.message))}/>
-              </label>
               <button disabled={busy} onClick={() => void submit(false)} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop recording & submit</button>
             </div>
           </section>
