@@ -30,7 +30,7 @@ export async function generateWithPracticalGemini(
   const client = new GoogleGenerativeAI(apiKey);
   const primary = practicalGeminiModelName();
   const candidates = [...new Set(options.models?.length ? options.models : [primary, FALLBACK_MODEL, SECONDARY_MODEL])];
-  const maxAttempts = Math.max(1, Math.min(3, options.attempts ?? 3));
+  const maxAttempts = Math.max(1, Math.min(5, options.attempts ?? 5));
   let lastError: unknown;
 
   for (const modelName of candidates) {
@@ -47,7 +47,7 @@ export async function generateWithPracticalGemini(
         lastError = error;
         if (isModelConfigurationError(error)) break;
         if (!isTemporaryCapacityError(error)) throw error;
-        if (attempt + 1 < maxAttempts) await new Promise(resolve => setTimeout(resolve, 400 * (2 ** attempt)));
+        if (attempt + 1 < maxAttempts) await new Promise(resolve => setTimeout(resolve, Math.min(8000, 1000 * (2 ** attempt))));
       }
     }
   }
