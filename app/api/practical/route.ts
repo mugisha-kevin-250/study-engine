@@ -524,7 +524,7 @@ Return JSON only.`;
     const now=new Date(),deadline=session.deadlineAt?new Date(session.deadlineAt):null,expired=Boolean(deadline&&now.getTime()>deadline.getTime());
     if(session.status!=="recording"&&session.status!=="submitted"&&session.status!=="grading-failed") throw new Error("This practical session is no longer accepting submissions.");
     const submissionNote=String(body.note||"").slice(0,3000);
-    if(!(session.uploads||[]).some((item:any)=>item.kind==="evidence"||item.kind==="recording")) throw new Error("Your screen recording is missing. Record your screen and submit again.");
+    if(!(session.uploads||[]).some((item:any)=>item.kind==="recording")) throw new Error("Your screen recording is missing. Keep screen sharing active, then press Stop recording & submit.");
     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:now,gradingError:null,submittedAt:now,submissionNote,autoSubmitted:expired,updatedAt:now}});
     const readySession={...session,status:"grading",submittedAt:now,submissionNote};
     queuePracticalGrade(db,readySession,user.uid);
