@@ -173,7 +173,7 @@ export default function PracticalAssessmentPage() {
     const onVisibility = () => {
       if (document.hidden) {
         void sendEvent("tab-hidden", "Assessment tab became hidden; browser background capture may be throttled.");
-        setMessage("The exam page is in the background. Keep this Chrome window open and visible while recording. If you need to use another app, share your entire screen rather than only a Chrome tab or window.");
+        setMessage("Your assessment page is in the background.");
       } else if (recording) {
         setMessage("Exam page is visible again. Check that screen sharing is still active before continuing.");
       }
@@ -249,7 +249,7 @@ export default function PracticalAssessmentPage() {
         action: "create-task", title: form.get("title"), trade: form.get("trade"), level: form.get("level"),
         software: form.get("software"), instructions: form.get("instructions"), markingInstructions: form.get("markingInstructions"), durationMinutes: Number(form.get("durationMinutes") || 60), dueAt: form.get("dueAt") || null, rubric, aiPolicy: form.get("aiPolicy"), requiredDeliverables: String(form.get("deliverables") || "").split(String.fromCharCode(10)).map(value => value.replace(/\r/g, "").trim()).filter(Boolean), publish: false,
       });
-      setMessage("Assessment saved as a draft. Gemini will use your practical instructions, marking instructions and rubric to assess student screen evidence.");
+      setMessage("Assessment saved as a draft. Gemini will use your practical instructions, marking instructions, rubric and submitted student work to assess and publish marks automatically.");
       await load();
     } catch (error) { setMessage(error instanceof Error ? error.message : "Task creation failed"); }
     finally { setBusy(false); }
@@ -359,7 +359,7 @@ export default function PracticalAssessmentPage() {
             <div className="flex flex-wrap gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm">
                 <FileUp size={16}/> Upload saved work
-                <input type="file" accept=".pdf,.xlsx,.csv,.txt,.md,.docx,.png,.jpg,.jpeg" className="hidden" onChange={event => uploadEvidence(event.target.files?.[0]).catch(error => setMessage(error.message))}/>
+                <input type="file" accept=".pdf,.xlsx,.csv,.txt,.md,.docx,.png,.jpg,.jpeg,.html,.htm,.js,.css,.json,.xml,.sql,.py,.dart" className="hidden" onChange={event => uploadEvidence(event.target.files?.[0]).catch(error => setMessage(error.message))}/>
               </label>
               <button disabled={busy} onClick={() => void submit(false)} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop & submit</button>
             </div>
@@ -369,8 +369,8 @@ export default function PracticalAssessmentPage() {
             <div><p className="text-xs font-bold uppercase tracking-widest text-blue-300">Read before starting</p><h2 className="mt-2 text-2xl font-bold">{selectedTask.title}</h2><p className="mt-1 text-sm text-[#B8B8B2]">{selectedTask.trade} · {selectedTask.level} · {selectedTask.software}</p><p className="mt-3 rounded-lg border border-amber-300/30 bg-amber-300/10 p-3 text-sm leading-6 text-amber-900 dark:text-amber-100">For reliable browser recording, choose <strong>Entire Screen</strong> in Chrome’s sharing prompt. Do not minimize Chrome or the shared window during the exam. Minimizing a shared browser window can pause or interrupt screen capture. Use the Study Engine PC Monitor for exams that require working with other apps while keeping monitoring active.</p></div>
             <div className="st-practical-instructions rounded-xl border p-4 sm:p-5"><h3 className="font-semibold">Teacher instructions</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-7">{selectedTask.instructions}</p></div>
             <div className="st-practical-rules rounded-xl border p-4 sm:p-5"><h3 className="font-semibold">Examination rules</h3><ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6">{(selectedTask.rules?.length ? selectedTask.rules : ["Keep screen sharing active throughout the assessment.","Submit all required work before finishing.","Monitoring records only the screen you explicitly choose to share."]).map((rule,i)=><li key={i}>{rule}</li>)}</ul></div>
-            <label className="st-practical-consent flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={rulesAccepted} onChange={e=>setRulesAccepted(e.target.checked)} className="mt-1 h-4 w-4 accent-blue-500"/><span>I have read and agree to follow the teacher’s examination rules and understand that my shared screen and submitted evidence will be recorded for assessment.</span></label>
-            <div className="flex flex-wrap gap-3"><button onClick={()=>{setSelectedTask(null);setRulesAccepted(false);}} className="st-practical-back rounded-lg border px-4 py-3 text-sm font-semibold">Back to tasks</button><button disabled={!rulesAccepted||busy} onClick={()=>{const task=selectedTask;void start(task);}} className="rounded-lg bg-blue-400 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-40">{busy ? "Starting monitored exam…" : "Accept rules & start practical"}</button></div>
+            <label className="st-practical-consent flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={rulesAccepted} onChange={e=>setRulesAccepted(e.target.checked)} className="mt-1 h-4 w-4 accent-blue-500"/><span>I have read and agree to follow the teacher’s examination rules and understand that only the work files I submit will be assessed; no screen recording or screenshots will be collected.</span></label>
+            <div className="flex flex-wrap gap-3"><button onClick={()=>{setSelectedTask(null);setRulesAccepted(false);}} className="st-practical-back rounded-lg border px-4 py-3 text-sm font-semibold">Back to tasks</button><button disabled={!rulesAccepted||busy} onClick={()=>{const task=selectedTask;void start(task);}} className="rounded-lg bg-blue-400 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-40">{busy ? "Starting practical…" : "Accept rules & start practical"}</button></div>
           </section>
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
