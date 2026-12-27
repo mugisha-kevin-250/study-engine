@@ -493,9 +493,7 @@ export default function PracticalAssessmentPage() {
                     {session.uploads?.filter(file => file.kind === "evidence").map(file => <button key={file.fileId} onClick={() => downloadEvidence(session._id, file.fileId, file.filename)} className="mr-3 text-xs underline">{file.filename}</button>)}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button onClick={() => openRecording(session._id)} className="rounded-lg border border-white/15 px-3 py-2 text-xs">Review screen recording</button>
-                    <button onClick={() => grade(session._id)} disabled={busy} className="rounded-lg border border-white/15 px-3 py-2 text-xs">{session.status === "grading-failed" ? "Retry Gemini marking" : "Run Gemini assessment"}</button>
-                    {session.aiAssessment && <button onClick={() => approve(session)} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-black">Approve mark</button>}
+{session.status === "grading" || session.status === "recording" ? <span className="rounded-lg border border-blue-300/30 bg-blue-300/10 px-3 py-2 text-xs font-semibold text-blue-100">Gemini is marking…</span> : session.status === "marked" ? <span className="rounded-lg border border-emerald-300/30 bg-emerald-300/10 px-3 py-2 text-xs font-semibold text-emerald-100">Published automatically</span> : session.status === "grading-failed" ? <span className="rounded-lg border border-amber-300/30 px-3 py-2 text-xs text-amber-100">Marking needs attention</span> : null}
                   </div>
                 </article>
               )) : <p className="text-sm text-[#A5A5A0]">No student sessions yet.</p>}
