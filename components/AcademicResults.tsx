@@ -1,14 +1,14 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import {getAuth} from "firebase/auth";
+import {getStoredSession} from "@/lib/auth";
 import ExcelJS from "exceljs";
 type Mark={id:string;title:string;courseCode:string;courseTitle:string;type:string;score:number;maxScore:number;percentage:number};
 type Course={courseCode:string;courseTitle:string;earned:number;possible:number;percentage:number|null};
 type Student={uid:string;fullName:string;email:string;tradeName:string;level:string;items:Mark[];totalEarned:number;totalPossible:number;percentage:number|null;courseResults:Course[];rank?:number|null};
 export default function AcademicResults({role}:{role:"student"|"teacher"}){
  const [rows,setRows]=useState<Student[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[selected,setSelected]=useState(""),[query,setQuery]=useState("");
- async function load(){setLoading(true);setError("");try{const auth=getAuth();const token=await auth.currentUser?.getIdToken();const url="/api/academic-results"+(role==="student"?"?studentUid="+encodeURIComponent(auth.currentUser?.uid||""):"");const res=await fetch(url,{credentials:"include",headers:token?{Authorization:"Bearer "+token}:{},cache:"no-store"});const data=await res.json();if(!res.ok)throw new Error(data.error||"Unable to load results.");setRows(data.students||[]);if(role==="student"&&data.students?.[0])setSelected(data.students[0].uid);}catch(e){setError(e instanceof Error?e.message:"Unable to load results.");}finally{setLoading(false);}}
+ async function load(){setLoading(true);setError("");try{const session=getStoredSession();const studentUid=role==="student"?String(session?.uid||""):"";if(role==="student"&&!studentUid)throw new Error("Your student session has expired. Sign in again to view your results.");const url="/api/academic-results"+(role==="student"?"?studentUid="+encodeURIComponent(studentUid):"");const res=await fetch(url,{credentials:"include",headers:{},cache:"no-store"});const data=await res.json();if(!res.ok)throw new Error(data.error||"Unable to load results.");setRows(data.students||[]);if(role==="student"&&data.students?.[0])setSelected(data.students[0].uid);}catch(e){setError(e instanceof Error?e.message:"Unable to load results.");}finally{setLoading(false);}}
  useEffect(()=>{load();},[role]);
  const filtered=useMemo(()=>rows.filter(r=>!query||r.fullName.toLowerCase().includes(query.toLowerCase())||r.email.toLowerCase().includes(query.toLowerCase())),[rows,query]);
  const current=role==="student"?rows[0]:filtered.find(r=>r.uid===selected)||filtered[0];
