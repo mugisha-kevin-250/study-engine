@@ -3409,3 +3409,113 @@ html[data-theme="dark"] body [role="menu"] [class*="text-rose-"] {
   color:#fda4af !important;
   -webkit-text-fill-color:#fda4af !important;
 }
+
+
+/* Complete Teacher/Admin workspace dark theme: shell, navigation and every module surface. */
+html.dark body .st-admin-dashboard-shell {
+  background:#080f1c!important;color:#e8eef8!important;color-scheme:dark!important;
+}
+html.dark body .st-admin-dashboard-shell > header,
+html.dark body .st-admin-dashboard-shell > div > aside,
+html.dark body .st-admin-dashboard-shell [role="dialog"] aside {
+  background:#101b2c!important;border-color:#2a3b54!important;color:#e8eef8!important;
+}
+html.dark body .st-admin-dashboard-shell > div > main {
+  background:#080f1c!important;color:#e8eef8!important;
+}
+html.dark body .st-admin-dashboard-shell nav > div > div:first-child {
+  color:#9fb2cc!important;
+}
+html.dark body .st-admin-dashboard-shell nav button:not([class*="bg-emerald"]):not([class*="bg-cyan"]):not([class*="bg-violet"]) {
+  color:#dce7f6!important;
+}
+html.dark body .st-admin-dashboard-shell nav button:not([class*="bg-emerald"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-[#EAEAE6]"]):hover {
+  background:#1c2b42!important;color:#fff!important;
+}
+html.dark body .st-admin-dashboard-shell nav button[class*="bg-[#EAEAE6]"] {
+  background:#2856b8!important;color:#fff!important;
+}
+html.dark body .st-admin-dashboard-shell nav button[class*="bg-[#EAEAE6]"] :is(span,svg) {
+  color:#fff!important;
+}
+html.dark body .st-admin-dashboard-shell main > div > div:not(.st-curriculum-workspace) {
+  color:#e8eef8!important;
+}
+/* Convert neutral/light content panels in all admin modules; keep saturated action colours intact. */
+html.dark body .st-admin-dashboard-shell main :is(section,article,[role="tabpanel"],[data-panel],.rounded-xl,.rounded-2xl,.rounded-3xl):not(.st-curriculum-workspace):not(.st-curriculum-card):not([class*="bg-emerald"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-rose"]):not([class*="bg-amber"]) {
+  border-color:#33445d;
+}
+html.dark body .st-admin-dashboard-shell main :is(div,section,article,form,table):not(.st-curriculum-workspace):not(.st-curriculum-card):not([class*="bg-emerald"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-rose"]):not([class*="bg-amber"])[class*="bg-white"],
+html.dark body .st-admin-dashboard-shell main :is(div,section,article,form,table)[class*="bg-slate-50"],
+html.dark body .st-admin-dashboard-shell main :is(div,section,article,form,table)[class*="bg-gray-50"],
+html.dark body .st-admin-dashboard-shell main :is(div,section,article,form,table)[class*="bg-[#fff"] i] {
+  background:#142238!important;color:#e8eef8!important;border-color:#344964!important;
+}
+html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3,h4):not([class*="text-emerald"]):not([class*="text-cyan"]):not([class*="text-violet"]):not([class*="text-rose"]):not([class*="text-amber"]) {
+  text-shadow:none;
+}
+html.dark body .st-admin-dashboard-shell main :is(input,select,textarea) {
+  background:#0b1728!important;color:#f8fafc!important;border-color:#405675!important;
+}
+html.dark body .st-admin-dashboard-shell main :is(input,select,textarea)::placeholder {color:#a8bad1!important}
+html.dark body .st-admin-dashboard-shell main :is(table,thead,tbody,tr,th,td) {
+  border-color:#344964!important;
+}
+html.dark body .st-admin-dashboard-shell main :is(button,a):not([class*="bg-emerald"]):not([class*="bg-cyan"]):not([class*="bg-violet"]):not([class*="bg-rose"]):not([class*="bg-amber"]) {
+  border-color:#405675;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace {
+  background:#111c2e!important;color:#e5edf8!important;border-color:#26364d!important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-empty-state,
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-card {
+  background:#17243a!important;color:#e5edf8!important;border-color:#33445d!important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-card :is(p,span,h3) {color:#e5edf8!important}
+
+/* Login transition: the center spine appears, then the form and explainer rotate away from it. */
+.st-auth-page {position:relative;isolation:isolate;perspective:1400px;overflow:hidden}
+.st-auth-page::before {
+  content:"";position:fixed;z-index:150;left:50%;top:12%;height:76%;width:3px;
+  border-radius:99px;background:linear-gradient(180deg,transparent,#60a5fa 14%,#fff 50%,#60a5fa 86%,transparent);
+  box-shadow:0 0 18px rgba(96,165,250,.65),0 0 42px rgba(59,130,246,.32);
+  opacity:0;transform:translateX(-50%) scaleY(.02);transform-origin:center;
+  pointer-events:none;
+}
+.st-auth-page:has(.st-auth-submit:disabled)::before {animation:auth-spine-vanish .95s cubic-bezier(.22,.8,.24,1) both}
+.st-auth-page:has(.st-auth-submit:disabled) :is(.st-auth-form-shell,.st-auth-form-card) {
+  transform-origin:right center;animation:auth-form-fold-away .9s cubic-bezier(.2,.75,.25,1) both;
+}
+.st-auth-page:has(.st-auth-submit:disabled) .st-auth-story {
+  transform-origin:left center;animation:auth-story-fold-away .9s cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes auth-spine-vanish {
+  0%{opacity:0;transform:translateX(-50%) scaleY(.02)}
+  18%{opacity:1;transform:translateX(-50%) scaleY(1)}
+  58%{opacity:1;transform:translateX(-50%) scaleY(1)}
+  100%{opacity:0;transform:translateX(-50%) scaleY(.02)}
+}
+@keyframes auth-form-fold-away {
+  0%{opacity:1;transform:translateX(0) rotateY(0) scale(1)}
+  35%{opacity:1;transform:translateX(-10px) rotateY(-8deg) scale(.985)}
+  100%{opacity:0;transform:translateX(-72px) rotateY(-24deg) scale(.94)}
+}
+@keyframes auth-story-fold-away {
+  0%{opacity:1;transform:translateX(0) rotateY(0) scale(1)}
+  35%{opacity:1;transform:translateX(10px) rotateY(8deg) scale(.985)}
+  100%{opacity:0;transform:translateX(72px) rotateY(24deg) scale(.94)}
+}
+@media(max-width:900px) {
+  .st-auth-page:has(.st-auth-submit:disabled) :is(.st-auth-form-shell,.st-auth-form-card,.st-auth-story) {
+    animation:auth-mobile-fold-away .75s ease-in both;transform-origin:center;
+  }
+  .st-auth-page::before {top:10%;height:80%}
+}
+@keyframes auth-mobile-fold-away {
+  0%{opacity:1;transform:translateY(0) scale(1)}
+  100%{opacity:0;transform:translateY(-28px) scale(.97)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .st-auth-page:has(.st-auth-submit:disabled)::before,
+  .st-auth-page:has(.st-auth-submit:disabled) :is(.st-auth-form-shell,.st-auth-form-card,.st-auth-story) {animation:none!important}
+}
