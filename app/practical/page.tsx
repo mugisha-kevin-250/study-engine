@@ -54,6 +54,7 @@ export default function PracticalAssessmentPage() {
   const snapshotTimer = useRef<number | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const screenRef = useRef<MediaStream | null>(null);
+  const recordedChunks = useRef<Blob[]>([]);
   const sessionRef = useRef<string | null>(null);
   const deadlineTimer = useRef<number | null>(null);
   const uploadQueue = useRef<Promise<void>>(Promise.resolve());
@@ -193,31 +194,82 @@ export default function PracticalAssessmentPage() {
     };
   }, [recording, sendEvent]);
 
+  const uploadScreenRecording = async (blob: Blob) => {
+    if (!activeRef.current) throw new Error("Practical session is no longer active.");
+    if (blob.size > 80 * 1024 * 1024) throw new Error("Screen recording is larger than 80 MB. Stop and submit a shorter recording.");
+    const file = new File([blob], "practical-screen-" + Date.now() + ".webm", { type: blob.type || "video/webm" });
+    const form = new FormData();
+    form.append("action", "recording-chunk");
+    form.append("sessionId", activeRef.current.id);
+    form.append("file", file);
+    const response = await fetch("/api/practical", { method: "POST", credentials: "include", headers: await requestHeaders(false), body: form });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Screen recording upload failed");
+  };
+
   const start = async (task: Task) => {
-    setBusy(true); setMessage("");
+    setBusy(true); setMessage("Requesting permission to record your assessment screen...");
+    let stream: MediaStream | null = null;
     try {
-      const started = await post({ action: "start-session", taskId: task._id, rulesAcknowledged: true, monitorSource: "submission-only" });
+      if (!navigator.mediaDevices?.getDisplayMedia || typeof MediaRecorder === "undefined") throw new Error("This browser does not support screen recording. Use the latest Chrome or Edge browser.");
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 8, max: 12 }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+      const started = await post({ action: "start-session", taskId: task._id, rulesAcknowledged: true, monitorSource: "browser-screen-recording" });
       sessionRef.current = started.sessionId;
       const deadlineAt = String(started.deadlineAt || new Date(Date.now() + (Number(task.durationMinutes) || 60) * 60000).toISOString());
       const currentActive = { id: started.sessionId, task, deadlineAt };
       activeRef.current = currentActive; setActive(currentActive); setSelectedTask(null); setRulesAccepted(false);
-      setRecording(false);
-      const remainingMs=Math.max(0,new Date(deadlineAt).getTime()-Date.now());
-      if(deadlineTimer.current!==null) window.clearTimeout(deadlineTimer.current);
-      deadlineTimer.current=window.setTimeout(()=>{setMessage("Time is up. Your submitted work is being sent for automatic AI marking.");void submit(true);},remainingMs);
-      setMessage("Assessment started. Complete the task, save your work, upload the required deliverables, then submit. No screen recording or screenshots are collected or stored.");
-    } catch(error){setMessage(error instanceof Error?error.message:"Unable to start assessment");}
-    finally{setBusy(false);}
+      screenRef.current = stream;
+      recordedChunks.current = [];
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+      const mediaRecorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 180000 });
+      recorder.current = mediaRecorder;
+      mediaRecorder.ondataavailable = event => { if (event.data && event.data.size) recordedChunks.current.push(event.data); };
+      mediaRecorder.onstop = () => {
+        const recordingBlob = new Blob(recordedChunks.current, { type: mediaRecorder.mimeType || "video/webm" });
+        recordedChunks.current = [];
+        if (recordingBlob.size) uploadQueue.current = uploadScreenRecording(recordingBlob);
+        stream?.getTracks().forEach(track => track.stop());
+        screenRef.current = null;
+      };
+      mediaRecorder.start(1000);
+      setRecording(true);
+      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
+        if (mediaRecorder.state !== "inactive") mediaRecorder.stop();
+        setRecording(false);
+        setMessage("Screen sharing stopped. Press Stop & submit to send your recording for Gemini marking.");
+      }, { once: true });
+      const remainingMs = Math.max(0, new Date(deadlineAt).getTime() - Date.now());
+      if (deadlineTimer.current !== null) window.clearTimeout(deadlineTimer.current);
+      deadlineTimer.current = window.setTimeout(() => { setMessage("Time is up. Your screen recording is being submitted for Gemini marking."); void submit(true); }, remainingMs);
+      setMessage("Screen recording is active. Complete the practical task; your recording will be submitted to Gemini when you press Stop & submit or time expires.");
+    } catch(error) {
+      stream?.getTracks().forEach(track => track.stop());
+      setMessage(error instanceof Error ? error.message : "Unable to start screen recording");
+    } finally { setBusy(false); }
   };
 
-  const stopRecording = async () => { setRecording(false); };
+  const stopRecording = async () => {
+    const current = recorder.current;
+    if (current && current.state !== "inactive") {
+      await new Promise<void>(resolve => {
+        current.addEventListener("stop", () => resolve(), { once: true });
+        current.stop();
+      });
+    }
+    if (uploadQueue.current) await uploadQueue.current;
+    setRecording(false);
+    screenRef.current?.getTracks().forEach(track => track.stop());
+    screenRef.current = null;
+    recorder.current = null;
+  };
 
   const submit = async (timeExpired = false) => {
     const currentActive=activeRef.current; if(!currentActive)return;
     setBusy(true);
     try{
       if(deadlineTimer.current!==null){window.clearTimeout(deadlineTimer.current);deadlineTimer.current=null;}
-      const result=await post({action:"submit",sessionId:currentActive.id,note:timeExpired?"Time limit reached; assess the submitted work files.":"Student submitted the practical work files for automatic Gemini marking."});
+      await stopRecording();
+      const result=await post({action:"submit",sessionId:currentActive.id,note:timeExpired?"Time limit reached; assess the submitted screen recording.":"Student submitted the practical screen recording for automatic Gemini marking."});
       if(result.assessment)setAssessment(result.assessment);
       setActive(null);activeRef.current=null;sessionRef.current=null;
       setMessage(result.gradingStatus==="complete"?`AI marking complete. Your mark: ${result.finalScore ?? result.assessment?.totalScore ?? "—"}/100. The result is published.`:"Submitted successfully. Gemini is marking your work now. Your result will appear automatically when marking finishes.");
@@ -374,16 +426,16 @@ export default function PracticalAssessmentPage() {
         {recording && <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[90] border-[7px] border-blue-500 shadow-[inset_0_0_0_2px_rgba(147,197,253,.8)]" />}
         {active ? (
           <section className="space-y-4 rounded-2xl border border-red-400/30 bg-red-400/5 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-emerald-300">● PRACTICAL ASSESSMENT · WORK-FILE SUBMISSION</span><span className="rounded-lg border border-red-300/30 px-3 py-1 font-mono text-lg tabular-nums">{String(Math.floor(remainingSeconds/60)).padStart(2,"0")}:{String(remainingSeconds%60).padStart(2,"0")} remaining</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-emerald-300">● PRACTICAL ASSESSMENT · SCREEN RECORDING</span><span className="rounded-lg border border-red-300/30 px-3 py-1 font-mono text-lg tabular-nums">{String(Math.floor(remainingSeconds/60)).padStart(2,"0")}:{String(remainingSeconds%60).padStart(2,"0")} remaining</span></div>
             <h2 className="text-xl font-semibold">{active.task.title}</h2>
             <p className="whitespace-pre-wrap text-sm text-[#C4C4BE]">{active.task.instructions}</p>
-            <p className="text-xs text-[#A5A5A0]">Your screen is not recorded. Upload your completed work files; Gemini will assess those files against the teacher’s written marking instructions. Time limit: {active.task.durationMinutes || 60} minutes · Deadline: {new Date(active.deadlineAt).toLocaleTimeString()}.</p>
+            <p className="text-xs text-[#A5A5A0]">Your screen is being recorded after you grant browser permission. Gemini will assess the recording against the teacher’s written instructions and rubric. The video is deleted from the database after marking finishes. Time limit: {active.task.durationMinutes || 60} minutes · Deadline: {new Date(active.deadlineAt).toLocaleTimeString()}.</p>
             <div className="flex flex-wrap gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-4 py-3 text-sm">
                 <FileUp size={16}/> Upload saved work
                 <input type="file" accept=".pdf,.xlsx,.csv,.txt,.md,.docx,.png,.jpg,.jpeg,.html,.htm,.js,.css,.json,.xml,.sql,.py,.dart" className="hidden" onChange={event => uploadEvidence(event.target.files?.[0]).catch(error => setMessage(error.message))}/>
               </label>
-              <button disabled={busy} onClick={() => void submit(false)} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop & submit</button>
+              <button disabled={busy} onClick={() => void submit(false)} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop recording & submit</button>
             </div>
           </section>
         ) : selectedTask ? (
@@ -427,11 +479,11 @@ export default function PracticalAssessmentPage() {
             <aside className="space-y-4">
               <div className="space-y-3 rounded-2xl border border-white/10 p-5">
                 <h2 className="flex items-center gap-2 font-semibold"><Monitor size={18}/> How automatic marking works</h2>
-                <p className="text-sm text-[#B8B8B2]">Complete the practical task and upload the required work files or outputs before submitting. Gemini assesses only the work submitted against the teacher's instructions and rubric. No screen recording or screenshots are collected or saved.</p>
+                <p className="text-sm text-[#B8B8B2]">Grant screen-sharing permission before the practical starts. Gemini automatically reviews the screen recording against the teacher's instructions and rubric. The video is deleted from the database after marking finishes.</p>
                 <ul className="space-y-2 text-xs text-[#A5A5A0]">
-                  <li>• Gemini reviews the student's submitted work files and written submission.</li>
+                  <li>• Gemini reviews the submitted screen recording and any optional work files.</li>
                   <li>• Focus changes and page copy/paste are logged.</li>
-                  <li>• Only student-submitted work files and written work are used as evidence.</li>
+                  <li>• The temporary video is removed from database storage after Gemini finishes marking.</li>
                   <li>• Gemini marks are automatically published when marking finishes.</li>
                 </ul>
               </div>
