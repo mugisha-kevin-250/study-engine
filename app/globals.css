@@ -3530,3 +3530,6 @@ html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3
 html.dark body .st-admin-dashboard-shell main :is(p,span,label,li,td,th,h1,h2,h3,h4)[class*="text-[#1"] {
   color:#e5edf8!important;
 }
+
+.auth-loading-overlay {opacity:0;animation:auth-overlay-reveal .28s ease .78s forwards}
+@keyframes auth-overlay-reveal {to{opacity:1}}
