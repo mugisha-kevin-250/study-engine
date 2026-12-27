@@ -460,7 +460,7 @@ export default function AdminDashboardPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#141416] text-[#EAEAE6] flex flex-col">
+    <div className="st-admin-dashboard-shell min-h-screen bg-[#141416] text-[#EAEAE6] flex flex-col">
       {/* Slim Sticky Admin Top Header (Design.jpeg Monochrome) */}
       <header className="sticky top-0 z-30 h-16 border-b border-[#2E2E34] bg-[#1C1C1F]/95 px-3 sm:px-6 backdrop-blur-xl flex items-center justify-between gap-3">
         {/* Left: Sidebar Toggle, Brand & Active Section Breadcrumb */}
@@ -657,7 +657,7 @@ export default function AdminDashboardPage() {
 
             {/* TAB 1: SYLLABI MANAGEMENT (OFF-WHITE EDITORIAL SHEET MATCHING Design.jpeg) */}
             {activeTab === 'syllabi' && (
-              <div className="rounded-[28px] bg-[#EAEAE6] text-[#141416] p-5 sm:p-8 shadow-2xl">
+              <div className="st-curriculum-workspace rounded-[28px] bg-[#EAEAE6] text-[#141416] p-5 sm:p-8 shadow-2xl">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#D4D4CE] pb-5 gap-3 sm:gap-4">
                   <div>
                     <span className="inline-block rounded-full bg-[#141416] text-[#EAEAE6] px-3 py-1 text-[10px] font-mono font-bold uppercase tracking-wider mb-2">
@@ -695,7 +695,7 @@ export default function AdminDashboardPage() {
                     Loading Course Syllabi...
                   </div>
                 ) : syllabi.length === 0 ? (
-                  <div className="py-20 text-center text-[#52525B] bg-white rounded-2xl border border-[#D4D4CE] mt-6 p-6">
+                  <div className="st-curriculum-empty-state py-20 text-center text-[#52525B] bg-white rounded-2xl border border-[#D4D4CE] mt-6 p-6">
                     <BookOpen className="mx-auto h-12 w-12 text-[#71717A] mb-3" />
                     <p className="font-bold text-[#141416]">No Syllabi Found</p>
                     <p className="text-xs mt-1 mb-4">Get started by creating your first syllabus.</p>
@@ -712,7 +712,7 @@ export default function AdminDashboardPage() {
                     {syllabi.map((syllabus) => (
                       <div
                         key={syllabus.id}
-                        className="flex flex-col justify-between rounded-[22px] border border-[#D4D4CE] bg-white p-4 shadow-sm hover:border-[#141416] hover:shadow-xl transition-all"
+                        className="st-curriculum-card flex flex-col justify-between rounded-[22px] border border-[#D4D4CE] bg-white p-4 shadow-sm hover:border-[#141416] hover:shadow-xl transition-all"
                       >
                         <div>
                           <div className="flex items-center justify-between mb-3">
@@ -729,7 +729,7 @@ export default function AdminDashboardPage() {
                             </span>
                           </div>
 
-                          <div className="rounded-2xl bg-[#18181B] text-[#EAEAE6] p-4 min-h-[104px] flex flex-col justify-between mb-3">
+                          <div className="st-curriculum-card-title rounded-2xl bg-[#18181B] text-[#EAEAE6] p-4 min-h-[104px] flex flex-col justify-between mb-3">
                             <div className="flex items-center justify-between text-[10px] font-mono text-[#A1A1AA]">
                               <span>{syllabus.learningOutcomes?.length || 0} Outcomes</span>
                               {syllabus.level && <span className="text-white font-bold">{syllabus.level}</span>}
@@ -742,7 +742,7 @@ export default function AdminDashboardPage() {
                           </p>
                         </div>
 
-                        <div className="mt-4 flex flex-wrap items-center justify-end gap-1.5 border-t border-[#E4E4DE] pt-3">
+                        <div className="st-curriculum-card-actions mt-4 flex flex-wrap items-center justify-end gap-1.5 border-t border-[#E4E4DE] pt-3">
                           <button
                             onClick={() => downloadSyllabusAsText(syllabus)}
                             className="inline-flex items-center space-x-1 rounded-full border border-[#D4D4CE] bg-[#EAEAE6] px-2.5 py-1 text-[11px] font-semibold text-[#141416] hover:border-[#141416]"
