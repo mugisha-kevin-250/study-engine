@@ -66,7 +66,7 @@ async function uploadVideoForGemini(buffer:Buffer,filename:string,mimeType:strin
  if(!start.ok)throw new Error("Gemini video upload could not start: "+start.status+" "+(await start.text()).slice(0,500));
  const uploadUrl=start.headers.get("x-goog-upload-url");
  if(!uploadUrl)throw new Error("Gemini did not return a resumable video upload URL.");
- const uploaded=await fetch(uploadUrl,{method:"POST",headers:{"X-Goog-Upload-Offset":"0","X-Goog-Upload-Command":"upload, finalize","Content-Length":String(buffer.length)},body:buffer});
+ const uploaded=await fetch(uploadUrl,{method:"POST",headers:{"X-Goog-Upload-Offset":"0","X-Goog-Upload-Command":"upload, finalize","Content-Length":String(buffer.length)},body:buffer as unknown as BodyInit});
  if(!uploaded.ok)throw new Error("Gemini video upload failed: "+uploaded.status+" "+(await uploaded.text()).slice(0,500));
  const data:any=await uploaded.json(),file=data.file||data;
  if(!file.uri||!file.name)throw new Error("Gemini video upload completed without a usable file URI.");
