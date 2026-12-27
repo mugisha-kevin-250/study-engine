@@ -23,7 +23,7 @@ async function purgeScreenCaptureEvidence(db:any) {
  lastScreenCaptureCleanupAt=Date.now();
  const legacy=await db.collection("practical_sessions").find({$or:[
   {uploads:{$elemMatch:{kind:"screenshot"}}},
-  {status:{$in:["marked","grading-failed"]},uploads:{$elemMatch:{kind:"recording"}}}
+  {status:"marked",uploads:{$elemMatch:{kind:"recording"}}}
  ]}).limit(200).toArray();
  if(!legacy.length)return;
  const bucket=await recordingsBucket();
@@ -167,10 +167,11 @@ function queuePracticalGrade(db: any, session: any, assessorUid: string) {
   return;
  }
  void (async()=>{
+  let completed=false;
   try {
    let lastError:unknown=null;
    for(let attempt=0;attempt<3;attempt++){
-    try { await gradePracticalSession(db,session,assessorUid); return; }
+    try { await gradePracticalSession(db,session,assessorUid); completed=true; return; }
     catch(error){ lastError=error; console.error("[practical-auto-grade] attempt",attempt+1,error); if(attempt<2) await new Promise(resolve=>setTimeout(resolve,2000*(attempt+1))); }
    }
    const gradingError=lastError instanceof Error?lastError.message:"Gemini automatic assessment failed";
@@ -178,8 +179,10 @@ function queuePracticalGrade(db: any, session: any, assessorUid: string) {
   } catch(updateError) {
    console.error("[practical-auto-grade] failed to persist grading result",updateError);
   } finally {
-   try { await deleteSessionRecordings(db,session); }
-   catch(cleanupError) { console.error("[practical-video-retention] cleanup failed",cleanupError); }
+   if(completed){
+    try { await deleteSessionRecordings(db,session); }
+    catch(cleanupError) { console.error("[practical-video-retention] cleanup failed",cleanupError); }
+   }
   }
  })();
 }
