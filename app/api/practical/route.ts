@@ -290,7 +290,7 @@ export async function GET(request:Request){
     // Older approved records may have status=marked but no stored finalScore.
     finalScore:session.status==="marked"&&typeof session.finalScore!=="number"&&typeof session.aiAssessment?.totalScore==="number"?session.aiAssessment.totalScore:session.finalScore,
     teacherFeedback:session.teacherFeedback||"",
-    gradingError:session.gradingError||null,
+    gradingError:/Upload at least one completed work file|marks the submitted work, not a screen recording/i.test(String(session.gradingError||""))?"This earlier attempt used the old work-file-only workflow. Record your screen again to restart automatic Gemini marking.":session.gradingError||null,
     uploads:(session.uploads||[]).filter((item:any)=>item.kind==="evidence").map((item:any)=>({filename:item.filename,fileId:String(item.fileId),kind:item.kind}))
    }))},{headers:{"Cache-Control":"no-store, max-age=0"}});
   }
