@@ -220,7 +220,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 w-full rounded-full bg-emerald-500 py-3 text-xs font-bold text-[#141416] hover:bg-emerald-400 active:scale-[0.99] transition-all shadow-lg disabled:opacity-50"
+            className="st-auth-submit mt-2 w-full rounded-full bg-emerald-500 py-3 text-xs font-bold text-[#141416] hover:bg-emerald-400 active:scale-[0.99] transition-all shadow-lg disabled:opacity-50"
           >
             {submitting ? "Signing in..." : "Log In to Student Workspace"}
           </button>
