@@ -238,6 +238,28 @@ export default function PracticalAssessmentPage() {
     setMessage(`Uploaded evidence: ${file.name}`);
   };
 
+  const recoverSubmission = async (sessionId: string, file?: File) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      if (file.size > 20 * 1024 * 1024) throw new Error("Maximum work file size is 20 MB.");
+      const form = new FormData();
+      form.append("action", "evidence-file");
+      form.append("sessionId", sessionId);
+      form.append("file", file);
+      const uploadResponse = await fetch("/api/practical", { method: "POST", credentials: "include", headers: await requestHeaders(false), body: form });
+      const uploadData = await uploadResponse.json();
+      if (!uploadResponse.ok) throw new Error(uploadData.error || "Work file upload failed");
+      const result = await post({ action: "submit", sessionId, note: "Student uploaded the missing completed work file and resumed automatic Gemini marking." });
+      setMessage(result.message || "Work file uploaded. Gemini is marking your submission now.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to resume practical marking");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const createTask = async (form: FormData) => {
     setBusy(true);
     try {
@@ -398,7 +420,7 @@ export default function PracticalAssessmentPage() {
                 </>}
                 {result.finalScore !== undefined && <p className="text-lg font-semibold text-emerald-200">Published AI mark: {result.finalScore}/100</p>}
                 {result.teacherFeedback && <p className="text-sm"><b>Teacher feedback:</b> {result.teacherFeedback}</p>}
-                {result.gradingError && <p className="text-xs text-amber-200">{result.gradingError}</p>}
+                {result.gradingError && <p className="text-xs text-amber-200">{result.gradingError}</p>}{result.status === "grading-failed" && <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3"><p className="text-xs text-amber-100">Upload your completed work to resume AI marking. Your earlier submission record is preserved.</p><label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-blue-300 px-3 py-2 text-xs font-semibold text-slate-950">{busy ? "Uploading…" : "Upload work & resume marking"}<input type="file" accept=".pdf,.xlsx,.csv,.txt,.md,.docx,.png,.jpg,.jpeg,.html,.htm,.js,.css,.json,.xml,.sql,.py,.dart" disabled={busy} className="hidden" onChange={event => { const file=event.target.files?.[0]; if(file) void recoverSubmission(result._id,file); event.currentTarget.value=""; }}/></label></div>}
               </article>)}
             </section>}
             </section>
