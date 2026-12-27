@@ -194,150 +194,36 @@ export default function PracticalAssessmentPage() {
   }, [recording, sendEvent]);
 
   const start = async (task: Task) => {
-    setBusy(true);
-    setMessage("");
+    setBusy(true); setMessage("");
     try {
-      if (!navigator.mediaDevices?.getDisplayMedia) throw new Error("Use the latest Chrome or Edge to share your screen.");
-      const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 12 }, audio: false });
-      screenRef.current = screen;
-      const started = await post({ action: "start-session", taskId: task._id, rulesAcknowledged: true });
+      const started = await post({ action: "start-session", taskId: task._id, rulesAcknowledged: true, monitorSource: "submission-only" });
       sessionRef.current = started.sessionId;
       const deadlineAt = String(started.deadlineAt || new Date(Date.now() + (Number(task.durationMinutes) || 60) * 60000).toISOString());
       const currentActive = { id: started.sessionId, task, deadlineAt };
-      activeRef.current = currentActive;
-      setActive(currentActive);
-      setSelectedTask(null);
-      setRulesAccepted(false);
-      await post({ action: "event", sessionId: started.sessionId, event: { type: "monitoring-started", detail: "Student granted screen-share permission; periodic screenshot evidence enabled" } });
-      const mimeType = ["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type => MediaRecorder.isTypeSupported(type));
-      const media = mimeType ? new MediaRecorder(screen, { mimeType, videoBitsPerSecond: 1200000 }) : new MediaRecorder(screen, { videoBitsPerSecond: 1200000 });
-      recorder.current = media;
-      media.ondataavailable = event => {
-        if (!event.data.size || !sessionRef.current) return;
-        const sessionId = sessionRef.current;
-        uploadQueue.current = uploadQueue.current.catch(() => {}).then(async () => {
-          let lastError: unknown = null;
-          for (let attempt = 0; attempt < 8; attempt++) {
-            try {
-              const form = new FormData();
-              form.append("action", "recording-chunk");
-              form.append("sessionId", sessionId);
-              form.append("file", event.data, `student-screen-${Date.now()}.webm`);
-              const response = await fetch("/api/practical", { method: "POST", headers: await requestHeaders(false), body: form });
-              if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || `Screen recording upload failed (HTTP ${response.status})`);
-              return;
-            } catch (error) {
-              lastError = error;
-              await new Promise(resolve => window.setTimeout(resolve, 1000 * (attempt + 1)));
-            }
-          }
-          throw lastError instanceof Error ? lastError : new Error("Student screen recording could not be uploaded.");
-        });
-        void uploadQueue.current.catch(error => setMessage(error instanceof Error ? error.message : "Screen recording upload failed. Keep the exam open."));
-      };
-      media.onpause = () => {
-        void sendEvent("recording-paused", "Browser MediaRecorder paused; check screen sharing and keep the exam window visible.");
-        setMessage("Screen recording has paused. Keep Chrome visible and check that the shared screen is still being captured.");
-      };
-      media.onresume = () => {
-        void sendEvent("recording-resumed", "Browser MediaRecorder resumed.");
-        setMessage("Screen recording resumed.");
-      };
-      media.onerror = () => {
-        void sendEvent("recording-error", "Browser reported a screen recording error.");
-        setMessage("Screen recording encountered an error. Do not close this page; check screen sharing and contact your teacher if it does not recover.");
-      };
-      const videoTrack = screen.getVideoTracks()[0];
-      videoTrack.addEventListener("mute", () => {
-        void sendEvent("screen-track-muted", "The browser temporarily stopped receiving screen frames. This can happen when a shared window is minimized.");
-        setMessage("Screen capture has temporarily stopped receiving frames. Restore the shared window and keep Chrome visible.");
-      });
-      videoTrack.addEventListener("unmute", () => {
-        void sendEvent("screen-track-unmuted", "Screen frames are being received again.");
-        setMessage("Screen capture has resumed.");
-      });
-      media.start(5000);
-      const preview = document.createElement("video");
-      preview.muted = true;
-      preview.playsInline = true;
-      preview.srcObject = screen;
-      await preview.play().catch(() => {});
-      const captureSnapshot = () => {
-        if (!preview.videoWidth || !preview.videoHeight || !sessionRef.current) return;
-        const canvas = document.createElement("canvas");
-        const scale = Math.min(1, 1600 / preview.videoWidth);
-        canvas.width = Math.round(preview.videoWidth * scale);
-        canvas.height = Math.round(preview.videoHeight * scale);
-        const context = canvas.getContext("2d");
-        if (!context) return;
-        context.drawImage(preview, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob(async blob => {
-          if (!blob || !sessionRef.current) return;
-          const form = new FormData();
-          form.append("action", "screen-snapshot");
-          form.append("sessionId", sessionRef.current);
-          form.append("file", blob, `screen-${Date.now()}.jpg`);
-          try {
-            const response = await fetch("/api/practical", { method: "POST", headers: await requestHeaders(false), body: form });
-            if (!response.ok) setMessage("A visual evidence snapshot could not be saved.");
-          } catch {}
-        }, "image/jpeg", 0.55);
-      };
-      captureSnapshot();
-      const snapshotIntervalMs = Math.max(15000, Math.ceil((Number(task.durationMinutes) || 60) * 60000 / 120));
-      snapshotTimer.current = window.setInterval(captureSnapshot, snapshotIntervalMs);
-      screen.getVideoTracks()[0].addEventListener("ended", () => {
-        void sendEvent("screen-share-ended", "The selected screen or window stopped being shared.");
-        setMessage("Screen sharing has ended, so browser recording cannot continue. Re-open the assessment and restart screen sharing; if this happened because Chrome was minimized, share the entire screen and keep Chrome open.");
-        void stopRecording(true);
-      });
-      setRecording(true);
-      const remainingMs = Math.max(0, new Date(deadlineAt).getTime() - Date.now());
-      if (deadlineTimer.current !== null) window.clearTimeout(deadlineTimer.current);
-      deadlineTimer.current = window.setTimeout(() => {
-        setMessage("The teacher-set time limit has ended. Screen evidence is being finalized and submitted to Gemini.");
-        void submit(true);
-      }, remainingMs);
-      setMessage("Screen monitoring and automatic screen recording are active with your permission. Gemini assesses timestamped screenshots using the teacher’s written instructions; the recording is retained for teacher playback. No teacher demonstration video is required.");
-    } catch (error) {
-      screenRef.current?.getTracks().forEach(track => track.stop());
-      setMessage(error instanceof Error ? error.message : "Unable to start screen monitoring");
-    } finally { setBusy(false); }
+      activeRef.current = currentActive; setActive(currentActive); setSelectedTask(null); setRulesAccepted(false);
+      setRecording(false);
+      const remainingMs=Math.max(0,new Date(deadlineAt).getTime()-Date.now());
+      if(deadlineTimer.current!==null) window.clearTimeout(deadlineTimer.current);
+      deadlineTimer.current=window.setTimeout(()=>{setMessage("Time is up. Your submitted work is being sent for automatic AI marking.");void submit(true);},remainingMs);
+      setMessage("Assessment started. Complete the task, save your work, upload the required deliverables, then submit. No screen recording or screenshots are collected or stored.");
+    } catch(error){setMessage(error instanceof Error?error.message:"Unable to start assessment");}
+    finally{setBusy(false);}
   };
 
-  const stopRecording = async (screenEnded = false) => {
-    if (snapshotTimer.current !== null) { window.clearInterval(snapshotTimer.current); snapshotTimer.current = null; }
-    const media = recorder.current;
-    if (media && media.state !== "inactive") {
-      await new Promise<void>(resolve => {
-        media.addEventListener("stop", () => resolve(), { once: true });
-        media.stop();
-      });
-    }
-    await uploadQueue.current;
-    recorder.current = null;
-    screenRef.current?.getTracks().forEach(track => track.stop());
-    screenRef.current = null;
-    setRecording(false);
-    if (sessionRef.current) void sendEvent(screenEnded ? "screen-share-ended" : "monitoring-stopped", screenEnded ? "Screen share ended" : "Student stopped screen monitoring");
-  };
+  const stopRecording = async () => { setRecording(false); };
 
   const submit = async (timeExpired = false) => {
-    const currentActive = activeRef.current;
-    if (!currentActive) return;
+    const currentActive=activeRef.current; if(!currentActive)return;
     setBusy(true);
-    try {
-      await stopRecording();
-      if (deadlineTimer.current !== null) { window.clearTimeout(deadlineTimer.current); deadlineTimer.current = null; }
-      const result = await post({ action: "submit", sessionId: currentActive.id, note: timeExpired ? "Time limit reached; student screen recording and timestamped screen evidence finalized and submitted automatically." : "Student submitted practical work for Gemini assessment and teacher review. Student screen recording and timestamped screen evidence were captured during the session." });
-      if (result.assessment) setAssessment(result.assessment);
-      setActive(null);
-      activeRef.current = null;
-      sessionRef.current = null;
-      setMessage(result.gradingStatus === "complete" ? "Submission received. Gemini has completed a provisional assessment; your teacher must approve the final mark." : result.gradingStatus === "failed" ? `Submission saved, but Gemini could not complete marking: ${result.gradingError || "retry required"}. Your teacher can retry.` : result.gradingStatus === "in-progress" ? "Submission saved. Gemini is marking in the background; your teacher will see the provisional result when it finishes." : "Submission received and queued for teacher review.");
+    try{
+      if(deadlineTimer.current!==null){window.clearTimeout(deadlineTimer.current);deadlineTimer.current=null;}
+      const result=await post({action:"submit",sessionId:currentActive.id,note:timeExpired?"Time limit reached; assess the submitted work files.":"Student submitted the practical work files for automatic Gemini marking."});
+      if(result.assessment)setAssessment(result.assessment);
+      setActive(null);activeRef.current=null;sessionRef.current=null;
+      setMessage(result.gradingStatus==="complete"?`AI marking complete. Your mark: ${result.finalScore ?? result.assessment?.totalScore ?? "—"}/100. The result is published.`:"Submitted successfully. Gemini is marking your work now. Your result will appear automatically when marking finishes.");
       await load();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Submission failed"); }
-    finally { setBusy(false); }
+    }catch(error){setMessage(error instanceof Error?error.message:"Submission failed");}
+    finally{setBusy(false);}
   };
 
   const uploadEvidence = async (file?: File) => {
@@ -484,7 +370,7 @@ export default function PracticalAssessmentPage() {
             <div className="st-practical-instructions rounded-xl border p-4 sm:p-5"><h3 className="font-semibold">Teacher instructions</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-7">{selectedTask.instructions}</p></div>
             <div className="st-practical-rules rounded-xl border p-4 sm:p-5"><h3 className="font-semibold">Examination rules</h3><ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6">{(selectedTask.rules?.length ? selectedTask.rules : ["Keep screen sharing active throughout the assessment.","Submit all required work before finishing.","Monitoring records only the screen you explicitly choose to share."]).map((rule,i)=><li key={i}>{rule}</li>)}</ul></div>
             <label className="st-practical-consent flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={rulesAccepted} onChange={e=>setRulesAccepted(e.target.checked)} className="mt-1 h-4 w-4 accent-blue-500"/><span>I have read and agree to follow the teacher’s examination rules and understand that my shared screen and submitted evidence will be recorded for assessment.</span></label>
-            <div className="flex flex-wrap gap-3"><button onClick={()=>{setSelectedTask(null);setRulesAccepted(false);}} className="st-practical-back rounded-lg border px-4 py-3 text-sm font-semibold">Back to tasks</button><button disabled={!rulesAccepted||busy} onClick={()=>{const task=selectedTask;void start(task);}} className="rounded-lg bg-blue-400 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-40">{busy ? "Starting monitored exam…" : "Accept rules & start monitored exam"}</button></div>
+            <div className="flex flex-wrap gap-3"><button onClick={()=>{setSelectedTask(null);setRulesAccepted(false);}} className="st-practical-back rounded-lg border px-4 py-3 text-sm font-semibold">Back to tasks</button><button disabled={!rulesAccepted||busy} onClick={()=>{const task=selectedTask;void start(task);}} className="rounded-lg bg-blue-400 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-40">{busy ? "Starting monitored exam…" : "Accept rules & start practical"}</button></div>
           </section>
         ) : (
           <div className="grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
@@ -496,13 +382,13 @@ export default function PracticalAssessmentPage() {
                   <p className="text-sm text-[#B8B8B2]">{task.software || "Trade-specific tools"} · {task.durationMinutes || 60} minutes allowed</p>
                   <p className="whitespace-pre-wrap text-sm">{task.instructions}</p>
                   <p className="text-xs text-[#A5A5A0]">Rubric: {task.rubric.map(item => `${item.criterion} (${item.points})`).join(" · ")}</p>
-                  <button disabled={busy} onClick={() => { setSelectedTask(task); setRulesAccepted(false); }} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/> Start supervised task</button>
+                  <button disabled={busy} onClick={() => { setSelectedTask(task); setRulesAccepted(false); }} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/> Start practical task</button>
                 </article>
               )) : <div className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-[#A5A5A0]">{tasks.length ? "You have already attempted all currently published practical tasks. Check My practical assessment results below for marking updates." : "No published practical tasks yet."}</div>}
             {myResults.length > 0 && <section className="mt-6 space-y-3 rounded-2xl border border-emerald-300/20 bg-emerald-300/5 p-5">
               <h2 className="flex items-center gap-2 text-lg font-semibold"><CheckCircle2 size={18}/> My practical assessment results</h2>
               {myResults.map(result => <article key={result._id} className="space-y-2 rounded-xl border border-white/10 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2"><b>{result.taskTitle}</b><span className="text-xs text-[#A5A5A0]">{result.status === "marked" ? "Teacher-approved result" : result.status === "awaiting-teacher-review" ? "Gemini provisional result · awaiting teacher approval" : result.status === "grading-failed" ? "Gemini marking needs teacher retry" : "Assessment processing"}</span></div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><b>{result.taskTitle}</b><span className="text-xs text-[#A5A5A0]">{result.status === "marked" ? "AI-marked and published result" : result.status === "awaiting-teacher-review" ? "AI marking in progress" : result.status === "grading-failed" ? "AI marking needs attention" : "Assessment processing"}</span></div>
                 {result.aiAssessment && <><div className="text-2xl font-bold text-emerald-200">{result.aiAssessment.totalScore}/100</div>
                   <p className="text-xs text-[#A5A5A0]">AI confidence: {result.aiAssessment.confidence || "Not provided"}</p>
                   {Array.isArray(result.aiAssessment.criterionScores) && <ul className="space-y-1 text-sm">{result.aiAssessment.criterionScores.map((item:any,index:number)=><li key={index}>{item.criterion}: <b>{item.score}/{item.maxScore}</b> — {item.feedback}</li>)}</ul>}
@@ -510,7 +396,7 @@ export default function PracticalAssessmentPage() {
                   {Array.isArray(result.aiAssessment.improvements) && <p className="text-sm"><b>Improve:</b> {result.aiAssessment.improvements.join(" · ")}</p>}
                   {result.aiAssessment.evidenceLimitations && <p className="text-xs text-amber-200"><b>Evidence limitations:</b> {Array.isArray(result.aiAssessment.evidenceLimitations)?result.aiAssessment.evidenceLimitations.join(" · "):result.aiAssessment.evidenceLimitations}</p>}
                 </>}
-                {result.finalScore !== undefined && <p className="text-lg font-semibold text-emerald-200">Final approved mark: {result.finalScore}/100</p>}
+                {result.finalScore !== undefined && <p className="text-lg font-semibold text-emerald-200">Published AI mark: {result.finalScore}/100</p>}
                 {result.teacherFeedback && <p className="text-sm"><b>Teacher feedback:</b> {result.teacherFeedback}</p>}
                 {result.gradingError && <p className="text-xs text-amber-200">{result.gradingError}</p>}
               </article>)}
@@ -518,13 +404,13 @@ export default function PracticalAssessmentPage() {
             </section>
             <aside className="space-y-4">
               <div className="space-y-3 rounded-2xl border border-white/10 p-5">
-                <h2 className="flex items-center gap-2 font-semibold"><Monitor size={18}/> Screen monitoring guide</h2>
-                <p className="text-sm text-[#B8B8B2]">Chrome or Edge asks you to choose what to share. Select Entire Screen (not just one window) so Gemini can assess the work visible across desktop apps. Keep sharing active until submission. Student screen recording is uploaded automatically for teacher playback; teachers do not need to upload a demonstration video.</p>
+                <h2 className="flex items-center gap-2 font-semibold"><Monitor size={18}/> How automatic marking works</h2>
+                <p className="text-sm text-[#B8B8B2]">Complete the practical task and upload the required work files or outputs before submitting. Gemini assesses only the work submitted against the teacher's instructions and rubric. No screen recording or screenshots are collected or saved.</p>
                 <ul className="space-y-2 text-xs text-[#A5A5A0]">
-                  <li>• Gemini reviews timestamped screen snapshots sampled across the full assessment; the student screen recording is retained separately for teacher playback.</li>
+                  <li>• Gemini reviews the student's submitted work files and written submission.</li>
                   <li>• Focus changes and page copy/paste are logged.</li>
-                  <li>• Timestamped screenshots and activity events are captured automatically; optional non-video work files may be added when the task requires them.</li>
-                  <li>• Gemini marks are provisional until teacher review.</li>
+                  <li>• Only student-submitted work files and written work are used as evidence.</li>
+                  <li>• Gemini marks are automatically published when marking finishes.</li>
                 </ul>
               </div>
 
@@ -618,7 +504,7 @@ export default function PracticalAssessmentPage() {
         )}
 
         {assessment && <section className="space-y-2 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5"><div className="flex items-center gap-2 font-semibold"><CheckCircle2 size={18}/> Gemini provisional assessment</div><pre className="whitespace-pre-wrap break-words text-xs text-[#C9D7CB]">{JSON.stringify(assessment, null, 2)}</pre></section>}
-        <footer className="border-t border-white/10 pt-4 text-xs text-[#777771]">Study Engine Practical Assessment · Screen recording requires consent. Teacher approval is required before marks become final.</footer>
+        <footer className="border-t border-white/10 pt-4 text-xs text-[#777771]">Study Engine Practical Assessment · Student work files are assessed automatically; marks publish when Gemini finishes.</footer>
       </div>
     </main>
   );
