@@ -223,7 +223,7 @@ export default function PracticalWorkspacePage() {
         ? await send({ action: "update-task", taskId: editingId, ...payload })
         : await send({ action: "create-task", ...payload });
       const taskId = editingId || result.task?._id;
-      const successMessage = (editingId ? "Examination updated." : "Examination draft saved.") + " Gemini will assess the student's submitted work files against the written instructions and rubric.";
+      const successMessage = (editingId ? "Examination updated." : "Examination draft saved.") + " Gemini will assess the student's screen recording against the written instructions and rubric, then delete the video after marking.";
       setMessage(successMessage);
       resetForm();
       // The database write is complete. Do not keep the Save button spinning
