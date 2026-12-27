@@ -417,7 +417,7 @@ export default function PracticalAssessmentPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#141416] px-4 py-8 text-[#EAEAE6] md:px-8">
+    <main className="st-practical-page min-h-screen bg-[#141416] px-4 py-8 text-[#EAEAE6] md:px-8">
       <div className="mx-auto max-w-6xl space-y-7">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
