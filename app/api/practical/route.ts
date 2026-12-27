@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { generateWithPracticalGemini } from "@/lib/server/practical-gemini";
-import { extractPracticalEvidence, extractPracticalScreenshots, selectPracticalScreenshotUploads } from "@/lib/server/practical-evidence";
+import { extractPracticalEvidence } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
 import { isTeacher, isPrimaryAdmin, requirePracticalUser, studentCookie, teacherCookie, canAccessTeacherAssignment } from "@/lib/server/practical-auth";
 
@@ -21,16 +21,16 @@ let lastScreenCaptureCleanupAt = 0;
 async function purgeScreenCaptureEvidence(db:any) {
  if(Date.now()-lastScreenCaptureCleanupAt<15*60*1000)return;
  lastScreenCaptureCleanupAt=Date.now();
- const legacy=await db.collection("practical_sessions").find({uploads:{$elemMatch:{kind:{$in:["recording","screenshot"]}}}}).limit(200).toArray();
+ const legacy=await db.collection("practical_sessions").find({uploads:{$elemMatch:{kind:"screenshot"}}}).limit(200).toArray();
  if(!legacy.length)return;
  const bucket=await recordingsBucket();
  for(const session of legacy){
   for(const upload of session.uploads||[]){
-   if(upload.kind==="recording"||upload.kind==="screenshot"){
+   if(upload.kind==="screenshot"){
     try{if(upload.fileId)await bucket.delete(upload.fileId instanceof ObjectId?upload.fileId:new ObjectId(String(upload.fileId)));}catch{/* already deleted */}
    }
   }
-  await db.collection("practical_sessions").updateOne({_id:session._id},{$pull:{uploads:{kind:{$in:["recording","screenshot"]}}}});
+  await db.collection("practical_sessions").updateOne({_id:session._id},{$pull:{uploads:{kind:"screenshot"}}});
  }
 }
 
@@ -51,10 +51,22 @@ async function gradePracticalSession(db: any, session: any, assessorUid: string)
  const task=await db.collection("practical_tasks").findOne({_id:session.taskId});
  if(!task) throw new Error("Task not found for this practical session");
  const submittedFiles=(session.uploads||[]).filter((item:any)=>item.kind==="evidence");
+ const recordings=(session.uploads||[]).filter((item:any)=>item.kind==="recording");
  const evidence=await extractPracticalEvidence(submittedFiles as any);
- if(!submittedFiles.length) throw new Error("Upload at least one completed work file or photo before submitting. Gemini marks the submitted work, not a screen recording.");
+ if(!submittedFiles.length&&!recordings.length) throw new Error("Submit a screen recording or completed work file before automatic marking.");
  if(!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
- const prompt=`You are the automatic assessor for Rwanda TVET practical examinations. Grade ONLY the student's submitted work files and written submission. No screen recording or screen snapshots are collected or stored. Do not infer actions that are not evidenced. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback,reasoning,evidence}], strengths, improvements, mistakes [{mistake,whyItMatters,howToCorrect,evidence}], nextSteps, markingConsiderations, integrityFlags, confidence, evidenceLimitations. Explain what was checked, evidence found, why marks were awarded or withheld, and how to improve. If a criterion cannot be verified from the submitted work, state that clearly and award only evidence-supported marks. Do not invent mistakes. Apply the teacher's task-specific instructions and rubric; ignore unrelated rubric criteria and explain any evidence limitations. Physical workmanship, safety, measurements or actions that cannot be demonstrated in submitted files must be marked "not verifiable from submitted evidence", not guessed; flag these for teacher follow-up without blocking publication of the evidence-based mark. Calculate criterion totals consistently and return one overall score out of 100.
+ const videoParts:any[]=[];
+ const bucket=await recordingsBucket();
+ for(const recording of recordings.slice(0,4)){
+  if(Number(recording.size||0)>14*1024*1024) throw new Error("Screen recording exceeds Gemini's 14 MB inline-video limit. Record a shorter assessment segment and submit again.");
+  const fileId=recording.fileId instanceof ObjectId?recording.fileId:new ObjectId(String(recording.fileId));
+  const chunks:Buffer[]=[];
+  await new Promise<void>((resolve,reject)=>{const stream=bucket.openDownloadStream(fileId);stream.on("data",(chunk:Buffer)=>chunks.push(Buffer.from(chunk)));stream.once("error",reject);stream.once("end",resolve);});
+  const videoBuffer=Buffer.concat(chunks);
+  const mimeType=String(recording.contentType||"video/webm").toLowerCase().startsWith("video/")?String(recording.contentType).split(";")[0]:"video/webm";
+  videoParts.push({inlineData:{mimeType,data:videoBuffer.toString("base64")}});
+ }
+ const prompt=`You are the automatic assessor for Rwanda TVET practical examinations. Assess the student's screen recording video as primary evidence of the practical process and finished result. Also consider any submitted work files and written notes. Review the visible sequence carefully: identify the actions and steps actually demonstrated, correctness, tool use, workflow, quality of the final result, errors, and compliance with teacher instructions. Never invent unseen actions or claim certainty when the screen is unclear. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback,reasoning,evidence}], strengths, improvements, mistakes [{mistake,whyItMatters,howToCorrect,evidence}], nextSteps, markingConsiderations, integrityFlags, confidence, evidenceLimitations. Explain what parts of the recording were checked and why marks were awarded or withheld. Apply the teacher's task-specific instructions and rubric, ignore unrelated criteria, calculate totals consistently, and return one overall score out of 100. If the recording does not show enough evidence for a criterion, clearly say so and award only evidence-supported marks.
 TASK: ${task.title}
 TRADE: ${task.trade}
 LEVEL: ${task.level}
@@ -64,9 +76,10 @@ TEACHER MARKING INSTRUCTIONS: ${task.markingInstructions||task.instructions}
 RUBRIC: ${JSON.stringify(task.rubric)}
 REQUIRED DELIVERABLES: ${JSON.stringify(task.requiredDeliverables||[])}
 STUDENT WRITTEN SUBMISSION: ${session.submissionNote||""}
-SUBMITTED WORK EVIDENCE: ${JSON.stringify(evidence)}
+SUBMITTED WORK FILE EVIDENCE: ${JSON.stringify(evidence)}
 Return JSON only.`;
- const { result: generated }=await generateWithPracticalGemini([{text:prompt}],{responseMimeType:"application/json",temperature:0.1});
+ const contentParts:any[]=[{text:prompt},...videoParts];
+ const { result: generated }=await generateWithPracticalGemini(contentParts,{responseMimeType:"application/json",temperature:0.1});
  const raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
  let assessment:any; try { assessment=JSON.parse(raw); } catch { throw new Error("Gemini returned invalid JSON; automatic marking will retry."); }
  const score=Number(assessment.totalScore);
@@ -76,16 +89,26 @@ Return JSON only.`;
  await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{
   aiAssessment:assessment,aiAssessedAt:markedAt,aiAssessedBy:assessorUid,
   status:"marked",finalScore:assessment.totalScore,
-  teacherFeedback:"Automatically assessed and published by Gemini from the student's submitted work.",
+  teacherFeedback:"Automatically assessed and published by Gemini from the student's screen recording and submitted work.",
   markedBy:"gemini-auto",markedAt,gradingError:null,updatedAt:markedAt
  }});
  return assessment;
 }
 
+async function deleteSessionRecordings(db:any,session:any) {
+ const recordings=(session.uploads||[]).filter((item:any)=>item.kind==="recording");
+ if(!recordings.length)return;
+ const bucket=await recordingsBucket();
+ for(const item of recordings){
+  try{if(item.fileId)await bucket.delete(item.fileId instanceof ObjectId?item.fileId:new ObjectId(String(item.fileId)));}catch(error){console.warn("[practical-video-retention] file deletion deferred",error);}
+ }
+ await db.collection("practical_sessions").updateOne({_id:session._id},{$pull:{uploads:{kind:"recording"}},$set:{videoDeletedAt:new Date(),updatedAt:new Date()}});
+}
+
 function queuePracticalGrade(db: any, session: any, assessorUid: string) {
- const submittedEvidence=(session.uploads||[]).some((item:any)=>item.kind==="evidence");
+ const submittedEvidence=(session.uploads||[]).some((item:any)=>item.kind==="evidence"||item.kind==="recording");
  if(!submittedEvidence){
-  void db.collection("practical_sessions").updateOne({_id:session._id,status:{$in:["grading","grading-failed"]}},{$set:{status:"grading-failed",gradingError:"No completed work file or photo was attached. Upload your saved work to resume automatic marking.",updatedAt:new Date()}}).catch((error:any)=>console.error("[practical-auto-grade] could not mark missing evidence",error));
+  void db.collection("practical_sessions").updateOne({_id:session._id,status:{$in:["grading","grading-failed"]}},{$set:{status:"grading-failed",gradingError:"No screen recording or completed work file was attached. Record your practical work and submit again.",updatedAt:new Date()}}).catch((error:any)=>console.error("[practical-auto-grade] could not mark missing evidence",error));
   return;
  }
  void (async()=>{
@@ -97,6 +120,7 @@ function queuePracticalGrade(db: any, session: any, assessorUid: string) {
   const gradingError=lastError instanceof Error?lastError.message:"Gemini automatic assessment failed";
   try { await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading-failed",gradingError,updatedAt:new Date()}}); }
   catch(updateError){ console.error("[practical-auto-grade] failed to persist error",updateError); }
+  finally { try { await deleteSessionRecordings(db,session); } catch(cleanupError) { console.error("[practical-video-retention] cleanup failed",cleanupError); } }
  })();
 }
 
@@ -222,7 +246,7 @@ export async function GET(request:Request){
    // Automatically recover failed Gemini submissions when a teacher opens or refreshes the workspace.
    // Claim each failed session atomically and wait two minutes between retry cycles.
    const retryCutoff=new Date(now.getTime()-2*60*1000);
-   const failedSessions=await db.collection("practical_sessions").find({...filter,status:"grading-failed",uploads:{$elemMatch:{kind:"evidence"}},updatedAt:{$lte:retryCutoff}}).limit(10).toArray();
+   const failedSessions=await db.collection("practical_sessions").find({...filter,status:"grading-failed",uploads:{$elemMatch:{kind:{$in:["evidence","recording"]}}},updatedAt:{$lte:retryCutoff}}).limit(10).toArray();
    for(const failed of failedSessions){
     const claimed=await db.collection("practical_sessions").updateOne({_id:failed._id,status:"grading-failed",updatedAt:{$lte:retryCutoff}},{$set:{status:"grading",gradingStartedAt:now,gradingError:null,updatedAt:now}});
     if(claimed.modifiedCount) queuePracticalGrade(db,{...failed,status:"grading",gradingStartedAt:now},failed.studentUid||"system-auto-retry");
@@ -437,7 +461,7 @@ Return JSON only.`;
     const now=new Date(),deadline=session.deadlineAt?new Date(session.deadlineAt):null,expired=Boolean(deadline&&now.getTime()>deadline.getTime());
     if(session.status!=="recording"&&session.status!=="submitted"&&session.status!=="grading-failed") throw new Error("This practical session is no longer accepting submissions.");
     const submissionNote=String(body.note||"").slice(0,3000);
-    if(!(session.uploads||[]).some((item:any)=>item.kind==="evidence")) throw new Error("Upload at least one completed work file or photo before submitting. Screen recordings are not collected.");
+    if(!(session.uploads||[]).some((item:any)=>item.kind==="evidence"||item.kind==="recording")) throw new Error("Your screen recording is missing. Record your screen and submit again.");
     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:now,gradingError:null,submittedAt:now,submissionNote,autoSubmitted:expired,updatedAt:now}});
     const readySession={...session,status:"grading",submittedAt:now,submissionNote};
     queuePracticalGrade(db,readySession,user.uid);
@@ -497,14 +521,14 @@ Return JSON only.`;
   if(!session||(session.studentUid!==user.uid&&!isTeacher(user,request)))throw new Error("Session not found");
   const file=form.get("file");if(!(file instanceof File))throw new Error("File is required");
   const isRecording=action==="recording-chunk",isSnapshot=action==="screen-snapshot",isEvidence=action==="evidence-file";
-  if(isRecording||isSnapshot) throw new Error("Screen recordings and screen snapshots are disabled. Submit your actual work files or written work for automatic AI marking.");
-  if(!isRecording&&!isSnapshot&&!isEvidence)throw new Error("Invalid practical evidence action.");
+  if(isSnapshot) throw new Error("Screen snapshots are not collected. Submit the screen recording instead.");
+  if(!isRecording&&!isEvidence)throw new Error("Invalid practical evidence action.");
   const filename=String(file.name||"screen-evidence").slice(0,180);
-  if(isEvidence&&(String(file.type||"").toLowerCase().startsWith("video/")||[".mp4",".mov",".webm",".mkv",".avi",".mpeg",".mpg"].some(ext=>filename.toLowerCase().endsWith(ext))))throw new Error("Video uploads are not accepted. Submit the actual completed work files, documents, code or photos required by the assessment.");
-  if(isRecording&&!String(file.type||"").toLowerCase().startsWith("video/")&&!filename.toLowerCase().endsWith(".webm"))throw new Error("Automatic student screen-recording segment must be a WebM video.");
-  const maxMb=20;
+  if(isEvidence&&(String(file.type||"").toLowerCase().startsWith("video/")||[".mp4",".mov",".webm",".mkv",".avi",".mpeg",".mpg"].some(ext=>filename.toLowerCase().endsWith(ext))))throw new Error("Upload work files here; screen recordings use the recording submission control.");
+  if(isRecording&&!String(file.type||"").toLowerCase().startsWith("video/")&&!filename.toLowerCase().endsWith(".webm"))throw new Error("Screen recording must be a WebM video.");
+  const maxMb=isRecording?14:20;
   if(file.size>maxMb*1024*1024)throw new Error(`Upload must be ${maxMb} MB or smaller`);
-  const kind="evidence";
+  const kind=isRecording?"recording":"evidence";
   const safeFilename=filename;
   const bucket=await recordingsBucket();
   const upload=bucket.openUploadStream(safeFilename,{metadata:{sessionId,studentUid:user.uid,kind,contentType:file.type||"application/octet-stream"}});
