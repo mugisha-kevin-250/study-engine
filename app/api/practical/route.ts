@@ -21,16 +21,26 @@ let lastScreenCaptureCleanupAt = 0;
 async function purgeScreenCaptureEvidence(db:any) {
  if(Date.now()-lastScreenCaptureCleanupAt<15*60*1000)return;
  lastScreenCaptureCleanupAt=Date.now();
- const legacy=await db.collection("practical_sessions").find({uploads:{$elemMatch:{kind:"screenshot"}}}).limit(200).toArray();
+ const legacy=await db.collection("practical_sessions").find({$or:[
+  {uploads:{$elemMatch:{kind:"screenshot"}}},
+  {status:{$in:["marked","grading-failed"]},uploads:{$elemMatch:{kind:"recording"}}}
+ ]}).limit(200).toArray();
  if(!legacy.length)return;
  const bucket=await recordingsBucket();
  for(const session of legacy){
   for(const upload of session.uploads||[]){
-   if(upload.kind==="screenshot"){
-    try{if(upload.fileId)await bucket.delete(upload.fileId instanceof ObjectId?upload.fileId:new ObjectId(String(upload.fileId)));}catch{/* already deleted */}
-   }
+   const shouldDelete=upload.kind==="screenshot"||(upload.kind==="recording"&&["marked","grading-failed"].includes(String(session.status)));
+   if(!shouldDelete||!upload.fileId)continue;
+   const fileId=upload.fileId instanceof ObjectId?upload.fileId:new ObjectId(String(upload.fileId));
+   try{
+    await bucket.delete(fileId);
+    await db.collection("practical_sessions").updateOne({_id:session._id},{$pull:{uploads:{fileId}}});
+   }catch(error){console.warn("[practical-video-retention] cleanup retry deferred",error);}
   }
-  await db.collection("practical_sessions").updateOne({_id:session._id},{$pull:{uploads:{kind:"screenshot"}}});
+  const remaining=await db.collection("practical_sessions").findOne({_id:session._id},{projection:{uploads:1}});
+  if(!(remaining?.uploads||[]).some((item:any)=>item.kind==="recording"||item.kind==="screenshot")){
+   await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{videoDeletedAt:new Date()}});
+  }
  }
 }
 
@@ -135,13 +145,19 @@ Return JSON only.`;
 }
 
 async function deleteSessionRecordings(db:any,session:any) {
- const recordings=(session.uploads||[]).filter((item:any)=>item.kind==="recording");
+ const recordings=(session.uploads||[]).filter((item:any)=>item.kind==="recording"&&item.fileId);
  if(!recordings.length)return;
  const bucket=await recordingsBucket();
+ let deleted=0;
  for(const item of recordings){
-  try{if(item.fileId)await bucket.delete(item.fileId instanceof ObjectId?item.fileId:new ObjectId(String(item.fileId)));}catch(error){console.warn("[practical-video-retention] file deletion deferred",error);}
+  try{
+   const fileId=item.fileId instanceof ObjectId?item.fileId:new ObjectId(String(item.fileId));
+   await bucket.delete(fileId);
+   await db.collection("practical_sessions").updateOne({_id:session._id},{$pull:{uploads:{fileId}}});
+   deleted++;
+  }catch(error){console.warn("[practical-video-retention] file deletion deferred for retry",error);}
  }
- await db.collection("practical_sessions").updateOne({_id:session._id},{$pull:{uploads:{kind:"recording"}},$set:{videoDeletedAt:new Date(),updatedAt:new Date()}});
+ if(deleted===recordings.length)await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{videoDeletedAt:new Date(),updatedAt:new Date()}});
 }
 
 function queuePracticalGrade(db: any, session: any, assessorUid: string) {
