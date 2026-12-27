@@ -3176,3 +3176,21 @@ html body .st-practical-page :is([class~="text-[#B8B8B2]"],[class~="text-[#C4C4B
 html body .st-practical-page [class~="text-[#777771]"] {color:#a8b4c5!important}
 html body .st-practical-page :is(button,a)[class*="bg-[#EAEAE6]"] {color:#141416!important}
 html body .st-practical-page :is(button,a)[class*="bg-blue-300"] {color:#0f172a!important}
+
+/* Keep deliberately light instruction and consent panels dark-text while the surrounding practical workspace stays bright. */
+html body .st-practical-page .st-practical-read-card [class~="text-[#A5A5A0]"],
+html body .st-practical-page .st-practical-read-card [class~="text-[#B8B8B2]"],
+html body .st-practical-page .st-practical-read-card [class~="text-[#C4C4BE]"] {color:#475569!important}
+html body .st-practical-page .st-practical-instructions [class~="text-[#A5A5A0]"],
+html body .st-practical-page .st-practical-instructions [class~="text-[#B8B8B2]"],
+html body .st-practical-page .st-practical-instructions [class~="text-[#C4C4BE]"] {color:#334155!important}
+html.dark body .st-practical-page .st-practical-instructions [class~="text-[#A5A5A0]"],
+html.dark body .st-practical-page .st-practical-instructions [class~="text-[#B8B8B2]"],
+html.dark body .st-practical-page .st-practical-instructions [class~="text-[#C4C4BE]"] {color:#cbd5e1!important}
+html body .st-practical-page .st-practical-rules [class~="text-[#A5A5A0]"],
+html body .st-practical-page .st-practical-rules [class~="text-[#B8B8B2]"],
+html body .st-practical-page .st-practical-rules [class~="text-[#C4C4BE]"] {color:#78350f!important}
+html.dark body .st-practical-page .st-practical-rules [class~="text-[#A5A5A0]"],
+html.dark body .st-practical-page .st-practical-rules [class~="text-[#B8B8B2]"],
+html.dark body .st-practical-page .st-practical-rules [class~="text-[#C4C4BE]"] {color:#fef3c7!important}
+html body .st-practical-page button:disabled {opacity:.78!important;cursor:not-allowed!important}
