@@ -3242,3 +3242,61 @@ html body .st-auth-login-page .st-auth-form-card .text-rose-400,
 html body .st-auth-login-page .st-auth-form-card .text-amber-400 {
   -webkit-text-fill-color:currentColor!important;
 }
+
+
+/* Admin curriculum workspace dark mode: restore dark surfaces without changing the blue feature banner. */
+html.dark, html.dark body {
+  background:#0b1220 !important;
+  color:#e5edf8 !important;
+  color-scheme:dark !important;
+}
+html.dark body .st-admin-dashboard-shell {
+  background:#0b1220 !important;
+  color:#e5edf8 !important;
+}
+html.dark body .st-admin-dashboard-shell > header,
+html.dark body .st-admin-dashboard-shell aside {
+  background:#111c2e !important;
+  border-color:#26364d !important;
+}
+html.dark body .st-admin-dashboard-shell main {
+  background:#0b1220 !important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace {
+  background:#111c2e !important;
+  color:#e5edf8 !important;
+  border:1px solid #26364d !important;
+  box-shadow:0 18px 42px rgba(0,0,0,.28) !important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace :is(h2,h3,p) {
+  color:#e5edf8 !important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-empty-state {
+  background:#0b1220 !important;
+  color:#cbd5e1 !important;
+  border-color:#33445d !important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-empty-state :is(p,svg) {
+  color:#cbd5e1 !important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-card {
+  background:#17243a !important;
+  color:#e5edf8 !important;
+  border-color:#33445d !important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-card :is(p,span) {
+  color:#cbd5e1 !important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-card .st-curriculum-card-title {
+  background:#0b1220 !important;
+  color:#f8fafc !important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-card .st-curriculum-card-title :is(h3,span) {
+  color:#f8fafc !important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-card .st-curriculum-card-actions {
+  border-color:#33445d !important;
+}
+html.dark body .st-admin-dashboard-shell .st-curriculum-workspace .st-curriculum-card :is(button,a) {
+  border-color:#40536f;
+}
