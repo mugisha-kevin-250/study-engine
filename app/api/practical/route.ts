@@ -35,7 +35,7 @@ async function gradePracticalSession(db: any, session: any, assessorUid: string)
  if(!task) throw new Error("Task not found for this practical session");
  const submittedFiles=(session.uploads||[]).filter((item:any)=>item.kind==="evidence");
  const evidence=await extractPracticalEvidence(submittedFiles as any);
- if(!submittedFiles.length&&!String(session.submissionNote||"").trim()) throw new Error("The student has not submitted any work files or written work for AI assessment.");
+ if(!submittedFiles.length) throw new Error("Upload at least one completed work file or photo before submitting. Gemini marks the submitted work, not a screen recording.");
  if(!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
  const prompt=`You are the automatic assessor for Rwanda TVET practical examinations. Grade ONLY the student's submitted work files and written submission. No screen recording or screen snapshots are collected or stored. Do not infer actions that are not evidenced. Return strict JSON with totalScore (0-100), maxScore (100), criterionScores [{criterion,score,maxScore,feedback,reasoning,evidence}], strengths, improvements, mistakes [{mistake,whyItMatters,howToCorrect,evidence}], nextSteps, markingConsiderations, integrityFlags, confidence, evidenceLimitations. Explain what was checked, evidence found, why marks were awarded or withheld, and how to improve. If a criterion cannot be verified from the submitted work, state that clearly and award only evidence-supported marks. Do not invent mistakes. Apply the teacher's task-specific instructions and rubric; ignore unrelated rubric criteria and explain any evidence limitations. Physical workmanship, safety, measurements or actions that cannot be demonstrated in submitted files must be marked "not verifiable from submitted evidence", not guessed; flag these for teacher follow-up without blocking publication of the evidence-based mark. Calculate criterion totals consistently and return one overall score out of 100.
 TASK: ${task.title}
@@ -402,7 +402,7 @@ Return JSON only.`;
     if(session.status==="grading") return NextResponse.json({submitted:true,gradingStatus:"in-progress",message:"Gemini is assessing the submitted evidence. Refresh the teacher workspace shortly."});
     const now=new Date(),deadline=session.deadlineAt?new Date(session.deadlineAt):null,expired=Boolean(deadline&&now.getTime()>deadline.getTime());
     if(session.status!=="recording"&&session.status!=="submitted"&&session.status!=="grading-failed") throw new Error("This practical session is no longer accepting submissions.");
-    const submissionNote=String(body.note||"").slice(0,3000);
+    const submissionNote=String(body.note||"").slice(0,3000);\n    if(!(session.uploads||[]).some((item:any)=>item.kind==="evidence")) throw new Error("Upload at least one completed work file or photo before submitting. Screen recordings are not collected.");
     await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{status:"grading",gradingStartedAt:now,gradingError:null,submittedAt:now,submissionNote,autoSubmitted:expired,updatedAt:now}});
     const readySession={...session,status:"grading",submittedAt:now,submissionNote};
     queuePracticalGrade(db,readySession,user.uid);
