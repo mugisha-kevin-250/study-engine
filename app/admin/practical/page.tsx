@@ -42,15 +42,15 @@ async function authHeaders(json = true) {
 async function send(body: unknown) {
   const controller = new AbortController();
   let timeoutId: number | undefined;
-  // Gemini generation can take longer than ordinary CRUD requests. Give AI
-  // drafts up to 90 seconds while keeping normal workspace requests bounded.
+  // Keep the AI draft request alive long enough for Gemini's occasional slow responses.
+  // The server route allows up to 300 seconds; leave a small margin below that limit.
   const isAiDraft = Boolean(body && typeof body === "object" && (body as any).action === "generate-task-draft");
-  const timeoutMs = isAiDraft ? 90000 : 30000;
+  const timeoutMs = isAiDraft ? 240000 : 30000;
   const timeout = new Promise<never>((_, reject) => {
     timeoutId = window.setTimeout(() => {
       controller.abort();
       reject(new Error(isAiDraft
-        ? "AI is taking longer than 90 seconds. Your topic and form data are safe; please try again. If this continues, check the Gemini API key and Render server logs."
+        ? "AI is taking longer than 4 minutes. Your topic and form data are safe. Gemini may be temporarily slow; please try again shortly."
         : "The request timed out after 30 seconds. Check the MongoDB Atlas connection and sign-in status; your form data has been kept."));
     }, timeoutMs);
   });
