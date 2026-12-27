@@ -3194,3 +3194,51 @@ html.dark body .st-practical-page .st-practical-rules [class~="text-[#A5A5A0]"],
 html.dark body .st-practical-page .st-practical-rules [class~="text-[#B8B8B2]"],
 html.dark body .st-practical-page .st-practical-rules [class~="text-[#C4C4BE]"] {color:#fef3c7!important}
 html body .st-practical-page button:disabled {opacity:.78!important;cursor:not-allowed!important}
+
+/* Student login: force strong, near-black text on the light form surface.
+   This is intentionally scoped to the student sign-in card so other portals
+   and their theme palettes are not changed. */
+html body .st-auth-login-page .st-auth-form-card {
+  background:#ffffff!important;
+  color:#14213d!important;
+  border-color:#c7d5e8!important;
+}
+html body .st-auth-login-page .st-auth-form-card :is(h1,h2,h3,h4,p,label,span,strong,b,small) {
+  color:#172b4d!important;
+  opacity:1!important;
+  -webkit-text-fill-color:#172b4d!important;
+}
+html body .st-auth-login-page .st-auth-form-card :is(input:not([type=checkbox]),textarea,select) {
+  background:#ffffff!important;
+  color:#101828!important;
+  -webkit-text-fill-color:#101828!important;
+  border:1px solid #9aacc4!important;
+  caret-color:#1748ad!important;
+}
+html body .st-auth-login-page .st-auth-form-card :is(input,textarea)::placeholder {
+  color:#596b83!important;
+  -webkit-text-fill-color:#596b83!important;
+  opacity:1!important;
+}
+html body .st-auth-login-page .st-auth-form-card a,
+html body .st-auth-login-page .st-auth-form-card button:not([type=submit]) {
+  color:#1748ad!important;
+  -webkit-text-fill-color:#1748ad!important;
+  font-weight:700!important;
+}
+html body .st-auth-login-page .st-auth-form-card button[type=submit] {
+  background:#059669!important;
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  font-weight:800!important;
+}
+html body .st-auth-login-page .st-auth-form-card input[type=checkbox] {
+  accent-color:#1748ad!important;
+}
+html body .st-auth-login-page .st-auth-form-card :is(.border-b,.border-t) {
+  border-color:#d5dfec!important;
+}
+html body .st-auth-login-page .st-auth-form-card .text-rose-400,
+html body .st-auth-login-page .st-auth-form-card .text-amber-400 {
+  -webkit-text-fill-color:currentColor!important;
+}
