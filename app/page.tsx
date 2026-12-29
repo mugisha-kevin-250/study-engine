@@ -761,7 +761,11 @@ export default function CatalogPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { if (currentUser) setStudentPortalTab("courses"); else router.push("/auth/login"); }}
+                    onClick={() => {
+                      if (!currentUser) { router.push("/auth/login"); return; }
+                      setStudentPortalTab("courses");
+                      window.setTimeout(() => document.getElementById("student-academic-standing")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+                    }}
                     style={{ position: "sticky", top: "44px", zIndex: 1 }}
                     className="study-stack-card group flex min-h-[112px] w-full items-center justify-between gap-4 rounded-[22px] border border-[#3A3A42] bg-[#202027] p-5 text-left text-[#EAEAE6] shadow-xl transition-colors duration-300 hover:border-blue-400"
                   >
@@ -778,11 +782,13 @@ export default function CatalogPage() {
 
           {/* STUDENT ACADEMIC STANDING SUMMARY */}
           {currentUser && currentUser.role === "student" && studentPortalTab === "courses" && (
-            <StudentAcademicStanding
-              currentUser={currentUser}
-              syllabi={syllabi}
-              onTabChange={setStudentPortalTab as any}
-            />
+            <div id="student-academic-standing" className="scroll-mt-6">
+              <StudentAcademicStanding
+                currentUser={currentUser}
+                syllabi={syllabi}
+                onTabChange={setStudentPortalTab as any}
+              />
+            </div>
           )}
 
           {/* LOWER EDITORIAL SHEET (OFF-WHITE SURFACE MATCHING Design.jpeg) */}
