@@ -711,84 +711,80 @@ export default function CatalogPage() {
                 )}
               </div>
 
-              <div className="lg:col-span-7">
-                <div className="mb-2 flex items-center justify-between px-1">
-                  <div>
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-[#A1A1AA]">Student workspace</span>
-                    <h3 className="mt-0.5 text-sm font-extrabold text-[#EAEAE6]">Learning Tools</h3>
-                  </div>
-                  <span className="rounded-full border border-[#2E2E34] bg-[#1C1C1F] px-3 py-1 text-[10px] font-mono text-[#A1A1AA]">4 categories</span>
-                </div>
-                <div
-                  className="study-notification-stack max-h-[390px] space-y-3 overflow-y-auto overscroll-contain rounded-[24px] pr-1 pb-2"
-                  aria-label="Learning tools categories. Scroll to cycle through categories."
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                <button
+                  type="button"
+                  onClick={() => setStudentPortalTab("courses")}
+                  className={`text-left rounded-[24px] p-5 border transition-all flex flex-col justify-between min-h-[140px] ${
+                    studentPortalTab === "courses"
+                      ? "bg-[#EAEAE6] text-[#141416] border-[#EAEAE6]"
+                      : "bg-[#141416] text-[#EAEAE6] border-[#2E2E34] hover:border-[#52525B]"
+                  }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setStudentPortalTab("courses")}
-                    style={{ position: "sticky", top: "8px", zIndex: 4 }}
-                    className={`study-stack-card group flex min-h-[112px] w-full items-center justify-between gap-4 rounded-[22px] border p-5 text-left shadow-xl transition-colors duration-300 ${studentPortalTab === "courses" ? "border-blue-400 bg-blue-600 text-white" : "border-[#3A3A42] bg-[#202027] text-[#EAEAE6] hover:border-blue-400"}`}
-                  >
-                    <div className="flex min-w-0 items-center gap-4">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10"><BookOpen className="h-6 w-6" /></span>
-                      <span className="min-w-0"><span className="block text-[10px] font-mono font-bold uppercase tracking-widest opacity-70">01 · Learning</span><span className="mt-1 block text-base font-extrabold">Course Syllabi</span><span className="mt-1 block text-xs opacity-75">Notes, modules &amp; learning outcomes</span></span>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-black/15 px-3 py-1 text-xs font-mono font-bold">{filtered.length}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { if (currentUser) setStudentPortalTab("assignments"); else router.push("/auth/login"); }}
-                    style={{ position: "sticky", top: "20px", zIndex: 3 }}
-                    className={`study-stack-card group flex min-h-[112px] w-full items-center justify-between gap-4 rounded-[22px] border p-5 text-left shadow-xl transition-colors duration-300 ${studentPortalTab === "assignments" ? "border-blue-400 bg-blue-600 text-white" : "border-[#3A3A42] bg-[#202027] text-[#EAEAE6] hover:border-blue-400"}`}
-                  >
-                    <div className="flex min-w-0 items-center gap-4">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10"><Award className="h-6 w-6" /></span>
-                      <span className="min-w-0"><span className="block text-[10px] font-mono font-bold uppercase tracking-widest opacity-70">02 · Coursework</span><span className="mt-1 block text-base font-extrabold">Assignments</span><span className="mt-1 block text-xs opacity-75">Class tasks, submissions &amp; projects</span></span>
-                    </div>
-                    <ArrowRight className="h-5 w-5 shrink-0 opacity-70" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { if (currentUser) setStudentPortalTab("groups"); else router.push("/auth/login"); }}
-                    style={{ position: "sticky", top: "32px", zIndex: 2 }}
-                    className={`study-stack-card group flex min-h-[112px] w-full items-center justify-between gap-4 rounded-[22px] border p-5 text-left shadow-xl transition-colors duration-300 ${studentPortalTab === "groups" || studentPortalTab === "exams" ? "border-blue-400 bg-blue-600 text-white" : "border-[#3A3A42] bg-[#202027] text-[#EAEAE6] hover:border-blue-400"}`}
-                  >
-                    <div className="flex min-w-0 items-center gap-4">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10"><Users className="h-6 w-6" /></span>
-                      <span className="min-w-0"><span className="block text-[10px] font-mono font-bold uppercase tracking-widest opacity-70">03 · Collaboration &amp; assessment</span><span className="mt-1 block text-base font-extrabold">Exams &amp; Groups</span><span className="mt-1 block text-xs opacity-75">Quizzes, study groups &amp; team projects</span></span>
-                    </div>
-                    <ArrowRight className="h-5 w-5 shrink-0 opacity-70" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!currentUser) { router.push("/auth/login"); return; }
-                      setStudentPortalTab("courses");
-                      window.setTimeout(() => document.getElementById("student-academic-standing")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
-                    }}
-                    style={{ position: "sticky", top: "44px", zIndex: 1 }}
-                    className="study-stack-card group flex min-h-[112px] w-full items-center justify-between gap-4 rounded-[22px] border border-[#3A3A42] bg-[#202027] p-5 text-left text-[#EAEAE6] shadow-xl transition-colors duration-300 hover:border-blue-400"
-                  >
-                    <div className="flex min-w-0 items-center gap-4">
-                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10"><Trophy className="h-6 w-6" /></span>
-                      <span className="min-w-0"><span className="block text-[10px] font-mono font-bold uppercase tracking-widest opacity-70">04 · Performance</span><span className="mt-1 block text-base font-extrabold">Results &amp; Report Card</span><span className="mt-1 block text-xs opacity-75">Academic standing, marks &amp; progress</span></span>
-                    </div>
-                    <ArrowRight className="h-5 w-5 shrink-0 opacity-70" />
-                  </button>
-                </div>
+                  <div className="flex items-center justify-between">
+                    <BookOpen className="h-5 w-5" />
+                    <span className="text-xs font-mono font-bold opacity-75">{filtered.length}</span>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-extrabold">Course Syllabi</h4>
+                    <p className="text-[11px] opacity-75 mt-0.5">Notes &amp; learning outcomes</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (currentUser) setStudentPortalTab("assignments");
+                    else router.push("/auth/login");
+                  }}
+                  className={`text-left rounded-[24px] p-5 border transition-all flex flex-col justify-between min-h-[140px] ${
+                    studentPortalTab === "assignments"
+                      ? "bg-[#EAEAE6] text-[#141416] border-[#EAEAE6]"
+                      : "bg-[#141416] text-[#EAEAE6] border-[#2E2E34] hover:border-[#52525B]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <Award className="h-5 w-5" />
+                    <ArrowRight className="h-4 w-4 opacity-75" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-extrabold">Class Assignments</h4>
+                    <p className="text-[11px] opacity-75 mt-0.5">Submit &amp; edit before due date</p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (currentUser) setStudentPortalTab("exams");
+                    else router.push("/auth/login");
+                  }}
+                  className={`text-left rounded-[24px] p-5 border transition-all flex flex-col justify-between min-h-[140px] ${
+                    studentPortalTab === "exams" || studentPortalTab === "groups"
+                      ? "bg-[#EAEAE6] text-[#141416] border-[#EAEAE6]"
+                      : "bg-[#141416] text-[#EAEAE6] border-[#2E2E34] hover:border-[#52525B]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <FileQuestion className="h-5 w-5" />
+                    <Users className="h-4 w-4 opacity-75" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-extrabold">Exams &amp; Groups</h4>
+                    <p className="text-[11px] opacity-75 mt-0.5">Assessments &amp; team projects</p>
+                  </div>
+                </button>
               </div>
             </div>
           </div>
 
           {/* STUDENT ACADEMIC STANDING SUMMARY */}
           {currentUser && currentUser.role === "student" && studentPortalTab === "courses" && (
-            <div id="student-academic-standing" className="scroll-mt-6">
-              <StudentAcademicStanding
-                currentUser={currentUser}
-                syllabi={syllabi}
-                onTabChange={setStudentPortalTab as any}
-              />
-            </div>
+            <StudentAcademicStanding
+              currentUser={currentUser}
+              syllabi={syllabi}
+              onTabChange={setStudentPortalTab as any}
+            />
           )}
 
           {/* LOWER EDITORIAL SHEET (OFF-WHITE SURFACE MATCHING Design.jpeg) */}
