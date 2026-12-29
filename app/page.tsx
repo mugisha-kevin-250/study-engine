@@ -691,36 +691,26 @@ export default function CatalogPage() {
                       <button type="button" aria-label="Scroll learning tools right" onClick={(e) => e.currentTarget.parentElement?.parentElement?.nextElementSibling?.scrollBy({left:260,behavior:"smooth"})} className="grid h-9 w-9 place-items-center rounded-full border border-blue-100 bg-white text-blue-700 shadow-sm hover:bg-blue-50">→</button>
                     </div>
                   </div>
-                  <div className="study-notification-stack max-h-[390px] space-y-3 overflow-y-auto overscroll-contain rounded-[24px] pr-1 pb-2" aria-label="Learning tools categories. Scroll to cycle through categories.">
-                    {[
-                      {title:"Course Syllabi",category:"01 · LEARNING",description:"Notes, modules & learning outcomes",action:"Explore courses",icon:BookOpen,selected:studentPortalTab==="courses",top:8,click:()=>setStudentPortalTab("courses")},
-                      {title:"Assignments",category:"02 · COURSEWORK",description:"Class tasks, submissions & practical work",action:"View assignments",icon:Award,selected:studentPortalTab==="assignments",top:20,click:()=>currentUser?setStudentPortalTab("assignments"):router.push("/auth/login")},
-                      {title:"Exams & Groups",category:"03 · COLLABORATION & ASSESSMENT",description:"Timed assessments, study groups & team projects",action:"Open workspace",icon:FileQuestion,selected:studentPortalTab==="exams"||studentPortalTab==="groups",top:32,click:()=>currentUser?setStudentPortalTab("exams"):router.push("/auth/login")},
-                      {title:"Results",category:"04 · PERFORMANCE",description:"Marks, academic standing & report card",action:"View results",icon:Trophy,selected:studentPortalTab==="results",top:44,click:()=>currentUser?setStudentPortalTab("results"):router.push("/auth/login")}
-                    ].map((item,index) => {
-                      const Icon=item.icon;
-                      return (
-                        <button
-                          key={item.title}
-                          type="button"
-                          onClick={item.click}
-                          style={{position:"sticky",top:`${item.top}px`,zIndex:4-index}}
-                          className={`study-stack-card group flex min-h-[112px] w-full items-center justify-between gap-4 rounded-[22px] border p-5 text-left shadow-xl transition-all duration-300 ${item.selected?"border-blue-400 bg-blue-700 text-white shadow-blue-950/20":"border-slate-200 bg-white text-slate-900 hover:border-blue-400 hover:bg-blue-50"}`}
-                          aria-label={item.action}
-                          aria-current={item.selected?"page":undefined}
-                        >
-                          <div className="flex min-w-0 items-center gap-4">
-                            <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${item.selected?"bg-white/15":"bg-blue-50 text-blue-700"}`}><Icon className="h-6 w-6"/></span>
-                            <span className="min-w-0">
-                              <span className="block text-[10px] font-mono font-bold uppercase tracking-widest opacity-70">{item.category}</span>
-                              <span className="mt-1 block text-base font-extrabold">{item.title}</span>
-                              <span className="mt-1 block text-xs opacity-75">{item.description}</span>
-                            </span>
-                          </div>
-                          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold"><span className="hidden sm:inline">{item.action}</span><ArrowRight className="h-4 w-4"/></span>
-                        </button>
-                      );
-                    })}
+                  <div className="st-teacher-tools-viewport">
+                    <div className="st-teacher-tools-track">
+                      {[0,1].map((copy) => (
+                        <div key={copy} className="st-teacher-tools-group">
+                          {[
+                            {title:"Course syllabi",description:"Notes, modules and learning outcomes",action:"Explore courses",icon:BookOpen,selected:studentPortalTab==="courses",click:()=>setStudentPortalTab("courses")},
+                            {title:"Assignments",description:"Tasks, submissions and practical work",action:"View assignments",icon:Award,selected:studentPortalTab==="assignments",click:()=>currentUser?setStudentPortalTab("assignments"):router.push("/auth/login")},
+                            {title:"Exams & groups",description:"Timed assessments and team projects",action:"Open workspace",icon:FileQuestion,selected:studentPortalTab==="exams"||studentPortalTab==="groups",click:()=>currentUser?setStudentPortalTab("exams"):router.push("/auth/login")},
+                            {title:"Results",description:"View your marks and academic performance",action:"View results",icon:Trophy,selected:studentPortalTab==="results",click:()=>currentUser?setStudentPortalTab("results"):router.push("/auth/login")}
+                          ].map((item,index) => {
+                            const Icon=item.icon;
+                            return <button key={item.title} type="button" onClick={item.click} className={`st-home-feature-tile st-teacher-tool-cycle group ${item.selected?"is-selected":""}`} aria-label={item.action}>
+                              <div className="flex w-full items-center justify-center"><span className="st-home-tile-icon"><Icon className="h-5 w-5"/></span></div>
+                              <div className="mt-4 min-w-0 w-full text-center"><h4 className="break-words text-sm font-extrabold leading-tight text-slate-900">{item.title}</h4><p className="mt-2 break-words text-xs leading-[1.35rem] text-slate-500">{item.description}</p></div>
+                              <span className="mt-3 inline-flex w-full min-w-0 flex-wrap items-center justify-center gap-1 text-center text-xs font-extrabold leading-4 text-blue-900">{item.action}<ArrowRight className="h-3.5 w-3.5 shrink-0"/></span>
+                            </button>;
+                          })}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
