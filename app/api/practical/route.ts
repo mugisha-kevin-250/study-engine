@@ -344,17 +344,25 @@ export async function GET(request:Request){
    if(!student) return NextResponse.json({tasks:[]},{headers:{"Cache-Control":"no-store, max-age=0"}});
    const rawTradeValues=[student.tradeId,student.trade,student.tradeName,student.classId,student.class,student.className]
     .map((value:any)=>String(value||"").trim()).filter(Boolean);
-   const tradeDocs=rawTradeValues.length?await db.collection("academic_trades").find({
-    $or:[{id:{$in:rawTradeValues}},{name:{$in:rawTradeValues}}]
-   },{projection:{_id:0,id:1,name:1}}).toArray():[];
-   const tradeValues=[...new Set([...rawTradeValues,...tradeDocs.flatMap((item:any)=>[String(item.id||""),String(item.name||"")]).filter(Boolean)])];
+   const normalizeTrade=(value:any)=>String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"");
+   const normalizeLevel=(value:any)=>String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"").replace(/^level/,"").replace(/^l(?=\\d)/,"");
+   const rawTradeKeys=new Set(rawTradeValues.map(normalizeTrade).filter(Boolean));
+   // Resolve profile IDs and display names against the academic trade catalogue,
+   // without depending on case-sensitive or legacy field spelling.
+   const tradeDocs=await db.collection("academic_trades").find({},{projection:{_id:0,id:1,name:1}}).limit(1000).toArray();
+   const matchedTradeDocs=tradeDocs.filter((item:any)=>rawTradeKeys.has(normalizeTrade(item.id))||rawTradeKeys.has(normalizeTrade(item.name)));
+   const tradeKeys=new Set([...rawTradeKeys,...matchedTradeDocs.flatMap((item:any)=>[normalizeTrade(item.id),normalizeTrade(item.name)])].filter(Boolean));
    const level=String(student.level||student.studyLevel||student.classLevel||"").trim();
-   if(!tradeValues.length||!level) return NextResponse.json({tasks:[]},{headers:{"Cache-Control":"no-store, max-age=0"}});
-   const tasks=await db.collection("practical_tasks").find({
-    status:{ $regex:/^\\s*published\\s*$/i },trade:{$in:tradeValues},level
-   }).sort({createdAt:-1}).limit(100).toArray();
+   const levelKey=normalizeLevel(level);
+   if(!tradeKeys.size||!levelKey) return NextResponse.json({tasks:[]},{headers:{"Cache-Control":"no-store, max-age=0"}});
+   // Fetch published tasks first, then compare normalized trade/level values so
+   // legacy profile IDs, case differences and "Level 3"/"3" formats all match.
+   const publishedTasks=await db.collection("practical_tasks").find({
+    status:{ $regex:/^\\s*published\\s*$/i }
+   }).sort({createdAt:-1}).limit(1000).toArray();
+   const tasks=publishedTasks.filter((task:any)=>tradeKeys.has(normalizeTrade(task.trade))&&normalizeLevel(task.level)===levelKey);
    const studentTasks=tasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
-   console.info("[practical-student-feed]",{uid:user.uid,tradeValues,level,taskCount:studentTasks.length});
+   console.info("[practical-student-feed]",{uid:user.uid,tradeValues:rawTradeValues,level,taskCount:studentTasks.length});
    return NextResponse.json({tasks:studentTasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
   }
   const tasks=await db.collection("practical_tasks").find({status:{ $regex:/^\s*published\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
@@ -552,8 +560,19 @@ Return JSON only.`;
     const verifiedEmail=String(studentProfile.email||user.email||"").trim().toLowerCase();
     const attemptIdentity:any[]=[{studentUid:user.uid}];
     if(verifiedEmail) attemptIdentity.push({$expr:{$eq:[{$toLower:{$trim:{input:{$ifNull:["$studentEmail",""]}}}},verifiedEmail]}});
-    const previousAttempt=await db.collection("practical_sessions").findOne({taskId:task._id,$or:attemptIdentity},{projection:{_id:1,status:1}});
-    if(previousAttempt)throw new Error(previousAttempt.status==="marked"?"You have already completed this practical and your mark has been approved. View it in My practical results.":"You have already started or submitted this practical. Check My practical results or contact your teacher if marking is still processing.");
+    const previousAttempt=await db.collection("practical_sessions").findOne({taskId:task._id,$or:attemptIdentity});
+    if(previousAttempt){
+     if(previousAttempt.status==="marked")throw new Error("You have already completed this practical and your mark has been approved. View it in My practical results.");
+     // A browser may lose its screen-share track or close unexpectedly after
+     // creating a session. Let the same student resume that still-open attempt
+     // instead of trapping them behind a duplicate-attempt error.
+     if(previousAttempt.status==="recording"&&previousAttempt.deadlineAt&&new Date(previousAttempt.deadlineAt).getTime()>Date.now()){
+      const resumedTask={_id:task._id,title:task.title,trade:task.trade,level:task.level,software:task.software,instructions:task.instructions,durationMinutes:task.durationMinutes,rubric:task.rubric,rules:task.rules,requiredDeliverables:task.requiredDeliverables,aiPolicy:task.aiPolicy};
+      await db.collection("practical_sessions").updateOne({_id:previousAttempt._id},{$push:{events:{type:"session-resumed",at:new Date(),detail:"Student resumed an existing practical session after reconnecting screen sharing."}}});
+      return NextResponse.json({sessionId:String(previousAttempt._id),task:resumedTask,startedAt:previousAttempt.startedAt,deadlineAt:previousAttempt.deadlineAt,durationMinutes:previousAttempt.durationMinutes||task.durationMinutes,resumed:true});
+     }
+     throw new Error(previousAttempt.status==="grading"||previousAttempt.status==="submitted"?"Your practical submission is already being processed. Check My practical results.":"You have already started or submitted this practical. Contact your teacher if you need the attempt reopened.");
+    }
     if(task.dueAt && new Date(task.dueAt).getTime()<Date.now())throw new Error("This practical task deadline has passed.");
     const startedAt=new Date(),durationMinutes=Math.max(1,Math.min(480,Number(task.durationMinutes)||60)),deadlineAt=new Date(startedAt.getTime()+durationMinutes*60000);
     const result=await db.collection("practical_sessions").insertOne({taskId:task._id,taskTitle:task.title,studentUid:user.uid,studentEmail:verifiedEmail,trade:task.trade,status:"recording",monitorSource:body.monitorSource==="desktop"?"desktop":"browser",monitorPlatform:["win32","darwin","linux"].includes(String(body.monitorPlatform))?String(body.monitorPlatform):null,startedAt,deadlineAt,durationMinutes,rulesAcknowledgedAt:new Date(),rulesSnapshot:task.rules||[],events:[],uploads:[],createdAt:new Date()});
