@@ -504,7 +504,7 @@ export default function SubtopicView({
                 {loadingExplanation ? (
                   <div className="flex items-center space-x-3 py-4 text-indigo-300">
                     <div className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
-                    <span className="text-xs font-semibold">Gemini is synthesizing key concepts, exam tips, and real-world analogies...</span>
+                    <span className="text-xs font-semibold">Study Engine AI is synthesizing key concepts, exam tips, and real-world analogies...</span>
                   </div>
                 ) : explanation ? (
                   <div className="space-y-3.5 text-xs sm:text-sm">
