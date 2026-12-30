@@ -17,13 +17,13 @@ function errorText(error: unknown) {
 }
 
 function isTemporaryCapacityError(error: unknown) {
-  return /\\b(408|425|429|500|502|503|504)\\b|high demand|overloaded|temporarily unavailable|resource exhausted|rate.?limit|fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|UND_ERR_CONNECT_TIMEOUT|network error/i.test(errorText(error));
+  return /\b(408|425|429|500|502|503|504)\b|high demand|overloaded|temporarily unavailable|resource exhausted|rate.?limit|fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|UND_ERR_CONNECT_TIMEOUT|network error/i.test(errorText(error));
 }
 
 function isProviderUnavailableError(error: unknown) {
   const message = errorText(error);
   return isTemporaryCapacityError(error) ||
-    /\\b(401|403|404)\\b|api.?key|unauthorized|permission denied|model[^\\n]*(not found|not supported|does not exist)/i.test(message);
+    /\b(401|403|404)\b|api.?key|unauthorized|permission denied|model[^\n]*(not found|not supported|does not exist)/i.test(message);
 }
 
 function delay(ms: number) {
@@ -47,7 +47,7 @@ function textOnlyPrompt(contents: any): string | null {
     // Gemini-hosted video or other binary evidence it cannot access.
     return null;
   }
-  return parts.join("\\n\\n").trim() || null;
+  return parts.join("\n\n").trim() || null;
 }
 
 async function generateWithOpenAI(
