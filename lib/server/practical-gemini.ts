@@ -182,6 +182,7 @@ export async function generateWithPracticalGemini(
 ) {
   const geminiApiKey = process.env.GEMINI_API_KEY;
   let lastError: unknown = null;
+  const providerHandoffs: string[] = [];
   const primary = practicalGeminiModelName();
   const configuredFallbacks = (process.env.GEMINI_FALLBACK_MODELS || "")
     .split(",").map(value => value.trim()).filter(Boolean);
@@ -204,6 +205,7 @@ export async function generateWithPracticalGemini(
           return { result, model: modelName, provider: "gemini" };
         } catch (error) {
           lastError = error;
+          providerHandoffs.push("Gemini model " + modelName + " failed: " + errorText(error).slice(0, 700));
           if (!isProviderUnavailableError(error)) throw error;
           if (attempt + 1 < maxAttempts && isTemporaryCapacityError(error)) await delay(700 * (attempt + 1));
           else break;
@@ -227,11 +229,20 @@ export async function generateWithPracticalGemini(
       : Boolean(process.env[provider === "openrouter" ? "OPENROUTER_API_KEY" : provider === "groq" ? "GROQ_API_KEY" : "OPENAI_API_KEY"]);
     if (!configured) continue;
     try {
-      if (provider === "cloudflare") return await generateWithCloudflare(contents, generationConfig, systemInstruction);
-      return await generateOpenAICompatible(provider, contents, generationConfig, systemInstruction);
+      // Each backup receives the original task plus a concise handoff of what
+      // earlier providers failed on, so the next AI can adapt rather than repeat blindly.
+      const handoffInstruction = [
+        systemInstruction || "",
+        providerHandoffs.length
+          ? "STUDY ENGINE AI TEAM HANDOFF: Earlier providers could not complete this task. Continue the original task independently and follow its output format. Previous attempts: " + providerHandoffs.join(" | ")
+          : "",
+      ].filter(Boolean).join("\n\n");
+      if (provider === "cloudflare") return await generateWithCloudflare(contents, generationConfig, handoffInstruction);
+      return await generateOpenAICompatible(provider, contents, generationConfig, handoffInstruction);
     } catch (error) {
       lastError = error;
-      console.warn("[study-engine-ai] provider failed; trying next provider", {
+      providerHandoffs.push(provider + " failed: " + errorText(error).slice(0, 700));
+      console.warn("[study-engine-ai] provider failed; handing task to next AI", {
         provider,
         message: error instanceof Error ? error.message : String(error),
       });
