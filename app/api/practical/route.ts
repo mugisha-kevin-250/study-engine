@@ -566,10 +566,11 @@ Return JSON only.`;
      // A browser may lose its screen-share track or close unexpectedly after
      // creating a session. Let the same student resume that still-open attempt
      // instead of trapping them behind a duplicate-attempt error.
-     if(previousAttempt.status==="recording"&&previousAttempt.deadlineAt&&new Date(previousAttempt.deadlineAt).getTime()>Date.now()){
+     const previousDeadline=previousAttempt.deadlineAt?new Date(previousAttempt.deadlineAt):new Date(new Date(previousAttempt.startedAt||Date.now()).getTime()+Math.max(1,Math.min(480,Number(previousAttempt.durationMinutes||task.durationMinutes)||60))*60000);
+     if(previousAttempt.status==="recording"&&previousDeadline.getTime()>Date.now()){
       const resumedTask={_id:task._id,title:task.title,trade:task.trade,level:task.level,software:task.software,instructions:task.instructions,durationMinutes:task.durationMinutes,rubric:task.rubric,rules:task.rules,requiredDeliverables:task.requiredDeliverables,aiPolicy:task.aiPolicy};
-      await db.collection("practical_sessions").updateOne({_id:previousAttempt._id},{$push:{events:{type:"session-resumed",at:new Date(),detail:"Student resumed an existing practical session after reconnecting screen sharing."}}});
-      return NextResponse.json({sessionId:String(previousAttempt._id),task:resumedTask,startedAt:previousAttempt.startedAt,deadlineAt:previousAttempt.deadlineAt,durationMinutes:previousAttempt.durationMinutes||task.durationMinutes,resumed:true});
+      await db.collection("practical_sessions").updateOne({_id:previousAttempt._id},{$set:{deadlineAt:previousDeadline,updatedAt:new Date()},$push:{events:{type:"session-resumed",at:new Date(),detail:"Student resumed an existing practical session after reconnecting screen sharing."}}});
+      return NextResponse.json({sessionId:String(previousAttempt._id),task:resumedTask,startedAt:previousAttempt.startedAt,deadlineAt:previousDeadline,durationMinutes:previousAttempt.durationMinutes||task.durationMinutes,resumed:true});
      }
      throw new Error(previousAttempt.status==="grading"||previousAttempt.status==="submitted"?"Your practical submission is already being processed. Check My practical results.":"You have already started or submitted this practical. Contact your teacher if you need the attempt reopened.");
     }
