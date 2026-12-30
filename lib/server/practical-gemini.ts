@@ -97,13 +97,13 @@ async function generateWithOpenAI(
 
 /**
  * Uses Gemini first, tries distinct Gemini fallback models for temporary outages,
- * then uses OpenAI for text-only practical assessment draft generation.
+ * then uses OpenAI for text-only practical assessment generation. Video evidence is never represented as reviewed by OpenAI.
  */
 export async function generateWithPracticalGemini(
   contents: any,
   generationConfig?: Record<string, unknown>,
   systemInstruction?: string,
-  options: { models?: string[]; attempts?: number } = {}
+  options: { models?: string[]; attempts?: number; skipGemini?: boolean } = {}
 ) {
   const geminiApiKey = process.env.GEMINI_API_KEY;
   let lastError: unknown = null;
@@ -115,7 +115,7 @@ export async function generateWithPracticalGemini(
     : [primary, ...configuredFallbacks, ...DEFAULT_GEMINI_FALLBACKS])];
   const maxAttempts = Math.max(1, Math.min(3, options.attempts ?? 2));
 
-  if (geminiApiKey) {
+  if (geminiApiKey && !options.skipGemini) {
     const client = new GoogleGenerativeAI(geminiApiKey);
     for (const modelName of candidates) {
       const model = client.getGenerativeModel({
