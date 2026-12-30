@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Syllabus, LearningOutcome, IndicativeContent, Topic, Subtopic } from "@/types/syllabus";
-import { parseSyllabusWithGemini, parseAmsCurriculumOrSessionPlan } from "@/lib/gemini";
+import { parseSyllabusWithStudy Engine AI, parseAmsCurriculumOrSessionPlan } from "@/lib/gemini";
 import { saveSyllabus, getAllTrades } from "@/lib/db";
 import { uploadFileToStorage } from "@/lib/storage";
 import MarkdownEditor from "./MarkdownEditor";
@@ -302,7 +302,7 @@ export default function SyllabusBuilder({ initialSyllabus }: Props) {
         return;
       }
 
-      const result = await parseSyllabusWithGemini(textToProcess);
+      const result = await parseSyllabusWithStudy Engine AI(textToProcess);
       setSyllabus(prev => ({
         ...result.syllabus,
         id: prev.id || result.syllabus.id,
@@ -592,7 +592,7 @@ export default function SyllabusBuilder({ initialSyllabus }: Props) {
           }`}
         >
           <Sparkles className="h-4 w-4" />
-          <span>Path 2: AI Document Extractor (Gemini 2.5 Pro)</span>
+          <span>Path 2: AI Document Extractor (Study Engine AI)</span>
         </button>
       </div>
 
@@ -608,7 +608,7 @@ export default function SyllabusBuilder({ initialSyllabus }: Props) {
               Upload or Paste Course Syllabus Document
             </h3>
             <p className="mt-1 text-xs text-[#A1A1AA]">
-              Gemini 2.5 Pro will parse raw document text into the 5-level hierarchy, auto-extract technical terms into citations, and generate code runner snippets.
+              Study Engine AI will parse raw document text into the 5-level hierarchy, auto-extract technical terms into citations, and generate code runner snippets.
             </p>
 
             {/* AI Metadata Inputs */}
