@@ -23,10 +23,19 @@ export async function GET(request: Request) {
     }
     return NextResponse.json({
       adminDiagnostics: true,
-      gemini: {
-        configured: Boolean(process.env.GEMINI_API_KEY),
-        model: practicalGeminiModelName(),
-        provider: "Google Gemini",
+      studyEngineAI: {
+        configured: Boolean(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENROUTER_API_KEY || (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN) || process.env.OPENAI_API_KEY),
+        videoConfigured: Boolean(process.env.GEMINI_API_KEY),
+        model: "Collaborative multi-provider routing",
+        primaryModel: practicalGeminiModelName(),
+        provider: "Study Engine AI",
+        providers: [
+          ...(process.env.GEMINI_API_KEY ? ["Gemini"] : []),
+          ...(process.env.GROQ_API_KEY ? ["Groq"] : []),
+          ...(process.env.OPENROUTER_API_KEY ? ["OpenRouter"] : []),
+          ...(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN ? ["Cloudflare Workers AI"] : []),
+          ...(process.env.OPENAI_API_KEY ? ["OpenAI"] : []),
+        ],
       },
       storage: { ...database, provider: "MongoDB Atlas + GridFS" },
     });
