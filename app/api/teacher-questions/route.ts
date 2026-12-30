@@ -124,7 +124,6 @@ export async function POST(request: Request) {
       const attachmentText = (await Promise.all(attachments.map(readTeacherAttachment))).join("\n");
       const createFile = body.createFile === true;
       if (!message) return NextResponse.json({ error: "Enter a message for the AI assistant." }, { status: 400 });
-      if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: "GEMINI_API_KEY is not configured." }, { status: 503 });
       const history = Array.isArray(body.history) ? body.history.slice(-8).map((item: any) => ({
         role: item.role === "model" ? "model" : "user",
         parts: [{ text: String(item.text || "").slice(0, 4000) }]
@@ -141,8 +140,8 @@ export async function POST(request: Request) {
         attachmentText ? "Read and use these uploaded files:\n" + attachmentText : "",
         createFile ? "Return the complete requested document content, ready to save as a Markdown file." : ""
       ].filter(Boolean).join("\n\n");
-      const { result, model } = await generateWithPracticalGemini(currentPrompt, { maxOutputTokens: 1400 }, systemInstruction, { models: ["gemini-3.5-flash-lite", "gemini-3.8-flash"], attempts: 1 });
-      console.info("[teacher-ai] response generated", { model, historyMessages: history.length, attachmentCount: attachments.length });
+      const { result, model, provider } = await generateWithPracticalGemini(currentPrompt, { maxOutputTokens: 1400 }, systemInstruction, { attempts: 1 });
+      console.info("[teacher-ai] response generated", { provider, model, historyMessages: history.length, attachmentCount: attachments.length });
       const reply = result.response.text();
       const chatId = String(body.chatId || "").slice(0, 100);
       const transcript = [...history, { role: "user", parts: [{ text: message }] }, { role: "model", parts: [{ text: reply }] }].slice(-30);
@@ -163,7 +162,6 @@ export async function POST(request: Request) {
       if (!topic) return NextResponse.json({ error: "Enter a topic for assessment generation." }, { status: 400 });
       if (!requestedClasses.length || requestedClasses.some((name: string) => !permitted(teacher, name, level))) return NextResponse.json({ error: "Select only classes assigned to your teacher account." }, { status: 403 });
       if (!questionTypes.some((type: string) => ["multiple_choice", "open_ended"].includes(type))) return NextResponse.json({ error: "Choose multiple-choice questions, open-ended questions, or both." }, { status: 400 });
-      if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: "GEMINI_API_KEY is not configured." }, { status: 503 });
       const tradeDocs = await db.collection("academic_trades").find({ id: { $in: requestedClasses } }, { projection: { _id: 0, id: 1, name: 1 } }).toArray();
       const tradeNames = new Map(tradeDocs.map((trade: any) => [String(trade.id), String(trade.name || trade.id)]));
       const classContext = requestedClasses.map((id: string) => tradeNames.get(id) || id).join(", ");
@@ -176,7 +174,7 @@ export async function POST(request: Request) {
         "Return JSON object only with shape {questions:[{question:string,type:'multiple_choice'|'open_ended',options:string[],answer:string,explanation:string,marks:number}],practicalTasks:[{title:string,instructions:string,expectedEvidence:string,rubric:string,marks:number}]}",
         "Questions must be clear, curriculum-relevant, non-duplicative, age-appropriate, and factually sound. Do not invent official syllabus claims."
       ].join("\\n");
-      const { result, model } = await generateWithPracticalGemini(prompt, { responseMimeType: "application/json", temperature: 0.35 });
+      const { result, model, provider } = await generateWithPracticalGemini(prompt, { responseMimeType: "application/json", temperature: 0.35 });
       const raw = result.response.text().trim().replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "");
       const parsed = JSON.parse(raw);
       const generatedQuestions = Array.isArray(parsed) ? parsed : parsed.questions;
@@ -215,11 +213,11 @@ export async function POST(request: Request) {
         title: String(body.title || topic).slice(0, 180), topic: topic.slice(0, 180), className: targetClass,
         classLabel: tradeNames.get(targetClass) || targetClass, level, questions, practicalTasks: practicalTasks.slice(0, 3),
         practicalTaskIds: practicalTaskIdsByClass.get(targetClass) || [],
-        generationModel: model, status: "draft", createdBy: user.uid, createdAt: now, updatedAt: now
+        generationModel: model, generationProvider: provider, status: "draft", createdBy: user.uid, createdAt: now, updatedAt: now
       }));
       const saved = await db.collection("teacher_questions").insertMany(docs);
       const drafts = docs.map((doc: any, index: number) => ({ ...doc, _id: saved.insertedIds[index] }));
-      return NextResponse.json({ draft: drafts[0], drafts, generatedFor: requestedClasses, model }, { status: 201 });
+      return NextResponse.json({ draft: drafts[0], drafts, generatedFor: requestedClasses, model, provider }, { status: 201 });
     }
     if (action === "publish") {
       const ids = (Array.isArray(body.ids) ? body.ids : [body.id]).map((value: unknown) => String(value || "")).filter(ObjectId.isValid).map((value: string) => new ObjectId(value));
