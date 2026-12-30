@@ -50,26 +50,47 @@ function textOnlyPrompt(contents: any): string | null {
   return parts.join("\n\n").trim() || null;
 }
 
-async function generateWithOpenAI(
+async function generateOpenAICompatible(
+  provider: "groq" | "openrouter" | "openai",
   contents: any,
   generationConfig?: Record<string, unknown>,
   systemInstruction?: string
 ) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("OPENAI_API_KEY is not configured; no external AI fallback is available.");
   const prompt = textOnlyPrompt(contents);
-  if (!prompt) throw new Error("The OpenAI fallback supports text-only practical draft generation. Video and other binary evidence still require a compatible Gemini model.");
-  const model = (process.env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL).trim() || DEFAULT_OPENAI_MODEL;
+  if (!prompt) throw new Error("This provider supports text-only requests; video and binary evidence require a video-capable provider.");
+  const configs = {
+    groq: {
+      key: process.env.GROQ_API_KEY,
+      model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+      url: "https://api.groq.com/openai/v1/chat/completions",
+    },
+    openrouter: {
+      key: process.env.OPENROUTER_API_KEY,
+      model: process.env.OPENROUTER_MODEL || "openrouter/free",
+      url: "https://openrouter.ai/api/v1/chat/completions",
+    },
+    openai: {
+      key: process.env.OPENAI_API_KEY,
+      model: process.env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL,
+      url: "https://api.openai.com/v1/chat/completions",
+    },
+  } as const;
+  const config = configs[provider];
+  if (!config.key) throw new Error(provider.toUpperCase() + "_API_KEY is not configured.");
   const temperature = typeof generationConfig?.temperature === "number" ? generationConfig.temperature : 0.2;
   const responseMimeType = generationConfig?.responseMimeType;
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await fetch(config.url, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: "Bearer " + config.key,
       "Content-Type": "application/json",
+      ...(provider === "openrouter" ? {
+        "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://study-engine-w4fq.onrender.com",
+        "X-Title": "Study Engine",
+      } : {}),
     },
     body: JSON.stringify({
-      model,
+      model: config.model,
       temperature,
       ...(responseMimeType === "application/json" ? { response_format: { type: "json_object" } } : {}),
       messages: [
@@ -77,27 +98,57 @@ async function generateWithOpenAI(
         { role: "user", content: prompt },
       ],
     }),
-    signal: AbortSignal.timeout(90000),
+    signal: AbortSignal.timeout(35000),
   });
   const payload = await response.json().catch(() => ({} as any));
   if (!response.ok) {
-    const message = payload?.error?.message || `OpenAI request failed with HTTP ${response.status}`;
-    const error = new Error(message);
+    const error = new Error(payload?.error?.message || provider + " request failed with HTTP " + response.status);
     (error as any).status = response.status;
     throw error;
   }
   const output = payload?.choices?.[0]?.message?.content;
-  if (typeof output !== "string" || !output.trim()) throw new Error("OpenAI returned an empty practical assessment response.");
-  return {
-    result: { response: { text: () => output } },
-    model,
-    provider: "openai",
-  };
+  if (typeof output !== "string" || !output.trim()) throw new Error(provider + " returned an empty response.");
+  return { result: { response: { text: () => output } }, model: config.model, provider };
+}
+
+async function generateWithCloudflare(
+  contents: any,
+  generationConfig?: Record<string, unknown>,
+  systemInstruction?: string
+) {
+  const prompt = textOnlyPrompt(contents);
+  if (!prompt) throw new Error("Cloudflare Workers AI fallback supports text-only requests; video and binary evidence require a video-capable provider.");
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !apiToken) throw new Error("CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is not configured.");
+  const model = process.env.CLOUDFLARE_AI_MODEL || "@cf/meta/llama-3.1-8b-instruct";
+  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + encodeURIComponent(model), {
+    method: "POST",
+    headers: { Authorization: "Bearer " + apiToken, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      messages: [
+        ...(systemInstruction ? [{ role: "system", content: systemInstruction }] : []),
+        { role: "user", content: prompt },
+      ],
+      temperature: typeof generationConfig?.temperature === "number" ? generationConfig.temperature : 0.2,
+      max_tokens: typeof generationConfig?.maxOutputTokens === "number" ? generationConfig.maxOutputTokens : 1800,
+    }),
+    signal: AbortSignal.timeout(35000),
+  });
+  const payload = await response.json().catch(() => ({} as any));
+  if (!response.ok || payload?.success === false) {
+    throw new Error(payload?.errors?.[0]?.message || "Cloudflare Workers AI request failed with HTTP " + response.status);
+  }
+  const output = payload?.result?.response || payload?.result?.output || payload?.result?.choices?.[0]?.message?.content;
+  if (typeof output !== "string" || !output.trim()) throw new Error("Cloudflare Workers AI returned an empty response.");
+  return { result: { response: { text: () => output } }, model, provider: "cloudflare" };
 }
 
 /**
- * Uses Gemini first, tries distinct Gemini fallback models for temporary outages,
- * then uses OpenAI for text-only practical assessment generation. Video evidence is never represented as reviewed by OpenAI.
+ * Study Engine AI provider router.
+ * Gemini is preferred for multimodal work. Text-only tasks automatically fail over
+ * to Groq, OpenRouter, Cloudflare Workers AI, then the optional OpenAI provider.
+ * Providers are attempted sequentially to avoid multiplying latency, cost and rate-limit usage.
  */
 export async function generateWithPracticalGemini(
   contents: any,
@@ -113,7 +164,7 @@ export async function generateWithPracticalGemini(
   const candidates = [...new Set(options.models?.length
     ? options.models
     : [primary, ...configuredFallbacks, ...DEFAULT_GEMINI_FALLBACKS])];
-  const maxAttempts = Math.max(1, Math.min(3, options.attempts ?? 2));
+  const maxAttempts = Math.max(1, Math.min(2, options.attempts ?? 1));
 
   if (geminiApiKey && !options.skipGemini) {
     const client = new GoogleGenerativeAI(geminiApiKey);
@@ -130,31 +181,45 @@ export async function generateWithPracticalGemini(
         } catch (error) {
           lastError = error;
           if (!isProviderUnavailableError(error)) throw error;
-          if (attempt + 1 < maxAttempts && isTemporaryCapacityError(error)) {
-            await delay(Math.min(6000, 1500 * (2 ** attempt)));
-          } else {
-            break;
-          }
+          if (attempt + 1 < maxAttempts && isTemporaryCapacityError(error)) await delay(700 * (attempt + 1));
+          else break;
         }
       }
     }
-  } else {
+  } else if (!options.skipGemini) {
     lastError = new Error("GEMINI_API_KEY is not configured.");
   }
 
-  // OpenAI can safely take over teacher draft generation (text-only prompts).
-  // It is intentionally not used for screen-recording/video marking.
-  if (textOnlyPrompt(contents) && process.env.OPENAI_API_KEY) {
+  if (!textOnlyPrompt(contents)) {
+    throw lastError instanceof Error ? lastError : new Error("All configured multimodal AI providers are unavailable. Screen recordings require a working Gemini model.");
+  }
+
+  const providers: Array<"groq" | "openrouter" | "cloudflare" | "openai"> = [
+    "groq", "openrouter", "cloudflare", "openai",
+  ];
+  for (const provider of providers) {
+    const configured = provider === "cloudflare"
+      ? Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN)
+      : Boolean(process.env[provider === "openrouter" ? "OPENROUTER_API_KEY" : provider === "groq" ? "GROQ_API_KEY" : "OPENAI_API_KEY"]);
+    if (!configured) continue;
     try {
-      return await generateWithOpenAI(contents, generationConfig, systemInstruction);
+      if (provider === "cloudflare") return await generateWithCloudflare(contents, generationConfig, systemInstruction);
+      return await generateOpenAICompatible(provider, contents, generationConfig, systemInstruction);
     } catch (error) {
       lastError = error;
+      console.warn("[study-engine-ai] provider failed; trying next provider", {
+        provider,
+        message: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 
-  if (!process.env.OPENAI_API_KEY && textOnlyPrompt(contents)) {
-    throw new Error("Gemini is temporarily unavailable and OPENAI_API_KEY is not configured. Add an OpenAI API key to enable automatic AI fallback; your assessment details have not been lost.");
+  const configuredCount = providers.filter(provider => provider === "cloudflare"
+    ? Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN)
+    : Boolean(process.env[provider === "openrouter" ? "OPENROUTER_API_KEY" : provider === "groq" ? "GROQ_API_KEY" : "OPENAI_API_KEY"])).length;
+  if (!configuredCount && textOnlyPrompt(contents)) {
+    throw new Error("Gemini is unavailable and no text fallback providers are configured. Add Groq, OpenRouter or Cloudflare Workers AI credentials in Render Environment.");
   }
   if (lastError instanceof Error) throw lastError;
-  throw new Error("All configured AI providers are temporarily unavailable. Please retry shortly.");
+  throw new Error("All configured Study Engine AI providers are temporarily unavailable. Please retry shortly.");
 }
