@@ -44,7 +44,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
       const data = await response.json();
       const tasks = Array.isArray(data.tasks) ? data.tasks : [];
       const next = tasks.map((task: any) => ({
-        id: String(task.id || task._id || ""),
+        id: String(task._id || task.id || ""),
         title: String(task.title || task.name || "New practical assessment"),
         trade: String(task.trade || ""),
         level: String(task.level || ""),
@@ -91,9 +91,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
     setReadIds(next);
     try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch {}
     setIsOpen(false);
-    window.location.href = item.destination === "assessment"
-      ? `/assessments?taskId=${encodeURIComponent(item.id)}`
-      : `/practical?taskId=${encodeURIComponent(item.id)}`;
+    window.location.href = `/practical?taskId=${encodeURIComponent(item.id)}`;
   };
 
   return (
