@@ -118,11 +118,12 @@ async function generateWithCloudflare(
 ) {
   const prompt = textOnlyPrompt(contents);
   if (!prompt) throw new Error("Cloudflare Workers AI fallback supports text-only requests; video and binary evidence require a video-capable provider.");
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  const accountId = (process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+  const apiToken = (process.env.CLOUDFLARE_API_TOKEN || "").trim();
   if (!accountId || !apiToken) throw new Error("CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is not configured.");
-  const model = process.env.CLOUDFLARE_AI_MODEL || "@cf/meta/llama-3.1-8b-instruct";
-  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + encodeURIComponent(model), {
+  const model = (process.env.CLOUDFLARE_AI_MODEL || "@cf/meta/llama-3.1-8b-instruct").trim();
+  // Keep the model path separators intact: Cloudflare expects /ai/run/@cf/meta/...
+  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model, {
     method: "POST",
     headers: { Authorization: "Bearer " + apiToken, "Content-Type": "application/json" },
     body: JSON.stringify({
