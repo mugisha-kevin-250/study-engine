@@ -18,6 +18,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const previousIdsRef = useRef<Set<string> | null>(null);
   const storageKey = `study_engine_read_assessments_${userId}`;
 
   useEffect(() => {
@@ -51,6 +52,23 @@ export default function NotificationBell({ userId }: { userId: string }) {
         createdAt: task.createdAt ? String(task.createdAt) : "",
         destination: task.destination === "assessment" ? "assessment" : "examquiz"
       })).filter((task: AssessmentNotice) => task.id && task.title);
+      const previousIds = previousIdsRef.current;
+      if (previousIds) {
+        next.filter((item: AssessmentNotice) => !previousIds.has(item.id)).forEach((item: AssessmentNotice) => {
+          const body = item.title + (item.trade || item.level ? "\\n" + [item.trade, item.level].filter(Boolean).join(" · ") : "");
+          try {
+            const desktopBridge = (window as any).studyMonitor;
+            if (desktopBridge && desktopBridge.notify) {
+              void desktopBridge.notify({ title: "New Study Engine assessment", body, id: item.id });
+            } else if ("Notification" in window && Notification.permission === "granted") {
+              new Notification("New Study Engine assessment", { body, tag: "study-engine-" + item.id });
+            }
+          } catch (notificationError) {
+            console.warn("[student-notifications] desktop notification unavailable:", notificationError);
+          }
+        });
+      }
+      previousIdsRef.current = new Set(next.map((item: AssessmentNotice) => item.id));
       setItems(next);
     } catch (error) {
       console.warn("[student-notifications] assessment refresh failed:", error);
@@ -98,7 +116,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
     <div className="relative" ref={dropdownRef}>
       <button
         type="button"
-        onClick={() => { setIsOpen((open) => !open); if (!isOpen) void loadAssessments(); }}
+        onClick={() => { setIsOpen((open) => !open); if (!isOpen) { if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission(); void loadAssessments(); } }}
         aria-label={unreadCount ? `Notifications, ${unreadCount} new assessments` : "Notifications"}
         aria-expanded={isOpen}
         title="Published assessments and notifications"
