@@ -133,10 +133,11 @@ Return JSON only.`;
   } catch(geminiError) {
    // OpenAI cannot inspect Gemini-hosted video. It may only grade explicit work-file
    // evidence, and the generated feedback must disclose that the recording was not reviewed.
-   if(!submittedFiles.length||!process.env.OPENAI_API_KEY)throw geminiError;
+   const hasTextFallback=Boolean(process.env.GROQ_API_KEY||process.env.OPENROUTER_API_KEY||(process.env.CLOUDFLARE_ACCOUNT_ID&&process.env.CLOUDFLARE_API_TOKEN)||process.env.OPENAI_API_KEY);
+   if(!submittedFiles.length||!hasTextFallback)throw geminiError;
    const fallbackPrompt=prompt+"\n\nIMPORTANT FALLBACK LIMITATION: The video recording could not be analyzed by the fallback provider. Do NOT claim to have watched or reviewed any screen recording, do NOT infer unseen steps, and grade ONLY the extracted submitted work-file evidence and written submission above. For criteria that require visual/process evidence, award no unsupported marks and explain this limitation in evidenceLimitations and markingConsiderations.";
    const response=await generateWithPracticalGemini([{text:fallbackPrompt}],{responseMimeType:"application/json",temperature:0.1},undefined,{skipGemini:true});
-   generated=response.result; aiProvider=response.provider||"openai"; aiModel=response.model||"gpt-4.1-mini"; usedTextOnlyFallback=true;
+   generated=response.result; aiProvider=response.provider||"unknown"; aiModel=response.model||"unknown"; usedTextOnlyFallback=true;
    console.warn("[practical-auto-grade] used text-only AI fallback; screen recording was not assessed");
   }
  } finally {
