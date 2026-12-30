@@ -15,18 +15,18 @@ type CourseOption = { id:string; courseCode:string; title:string; tradeId:string
 
 function AiMarkingFeedback({ assessment, sessionId }: { assessment: any; sessionId: string }) {
   if (!assessment) return null;
-  const hasFeedback = Boolean(assessment.criterionScores?.length || assessment.strengths?.length || assessment.improvements?.length || assessment.mistakes?.length || assessment.nextSteps?.length || assessment.markingConsiderations?.length || assessment.evidenceLimitations?.length);
+  const hasFeedback = Boolean(Array.isArray(assessment.criterionScores) && assessment.criterionScores.length || Array.isArray(assessment.strengths) && assessment.strengths.length || Array.isArray(assessment.improvements) && assessment.improvements.length || Array.isArray(assessment.mistakes) && assessment.mistakes.length || Array.isArray(assessment.nextSteps) && assessment.nextSteps.length || Array.isArray(assessment.markingConsiderations) && assessment.markingConsiderations.length || Array.isArray(assessment.evidenceLimitations) && assessment.evidenceLimitations.length);
   if (!hasFeedback) return <p className="mt-2 text-xs text-slate-500">No detailed AI feedback is stored for this older assessment. New AI markings include student learning guidance.</p>;
   return <details className="mt-3 rounded-xl border border-violet-100 bg-violet-50 p-3">
     <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold text-violet-800">View marking feedback</summary>
     <div className="mt-3 space-y-3 text-sm text-slate-700">
-      {assessment.markingConsiderations?.length ? <div><b className="text-violet-100">What AI considered</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.markingConsiderations.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div> : null}
-      {assessment.criterionScores?.length ? <div><b className="text-violet-100">Criterion-by-criterion marking</b><div className="mt-2 space-y-2">{assessment.criterionScores.map((item:any,i:number)=><div key={i} className="rounded-lg border border-slate-200 bg-slate-50 p-3"><div className="flex flex-wrap justify-between gap-2"><b>{item.criterion || `Criterion ${i+1}`}</b><span className="font-bold text-blue-800">{item.score ?? "—"} / {item.maxScore ?? "—"}</span></div>{item.reasoning && <p className="mt-1">{item.reasoning}</p>}{item.feedback && <p className="mt-1">{item.feedback}</p>}{item.evidence && <p className="mt-1 text-xs text-slate-500">Evidence: {item.evidence}</p>}</div>)}</div></div> : null}
-      {assessment.mistakes?.length ? <div><b className="text-rose-700">Mistakes to correct</b><div className="mt-2 space-y-2">{assessment.mistakes.map((item:any,i:number)=><div key={i} className="rounded-lg border border-rose-300/15 bg-rose-300/[.04] p-3"><b>{item.mistake || `Improvement ${i+1}`}</b>{item.whyItMatters && <p className="mt-1">{item.whyItMatters}</p>}{item.evidence && <p className="mt-1 text-xs text-slate-500">Evidence: {item.evidence}</p>}{item.howToCorrect && <p className="mt-2 text-emerald-800"><b>How to correct it:</b> {item.howToCorrect}</p>}</div>)}</div></div> : null}
-      {assessment.strengths?.length ? <div><b className="text-emerald-700">What the student did well</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.strengths.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div> : null}
-      {assessment.improvements?.length ? <div><b className="text-amber-800">Areas to improve</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.improvements.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div> : null}
-      {assessment.nextSteps?.length ? <div><b className="text-blue-800">Practice next</b><ol className="mt-1 list-decimal space-y-1 pl-5">{assessment.nextSteps.map((item:string,i:number)=><li key={i}>{item}</li>)}</ol></div> : null}
-      {assessment.evidenceLimitations?.length ? <div><b className="text-amber-800">Evidence limitations</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.evidenceLimitations.map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div> : null}
+      {Array.isArray(assessment.markingConsiderations) && assessment.markingConsiderations.length ? <div><b className="text-violet-100">What AI considered</b><ul className="mt-1 list-disc space-y-1 pl-5">{(Array.isArray(assessment.markingConsiderations) ? assessment.markingConsiderations : []).map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div> : null}
+      {Array.isArray(assessment.criterionScores) && assessment.criterionScores.length ? <div><b className="text-violet-100">Criterion-by-criterion marking</b><div className="mt-2 space-y-2">{(Array.isArray(assessment.criterionScores) ? assessment.criterionScores : []).map((item:any,i:number)=><div key={i} className="rounded-lg border border-slate-200 bg-slate-50 p-3"><div className="flex flex-wrap justify-between gap-2"><b>{item.criterion || `Criterion ${i+1}`}</b><span className="font-bold text-blue-800">{item.score ?? "—"} / {item.maxScore ?? "—"}</span></div>{item.reasoning && <p className="mt-1">{item.reasoning}</p>}{item.feedback && <p className="mt-1">{item.feedback}</p>}{item.evidence && <p className="mt-1 text-xs text-slate-500">Evidence: {item.evidence}</p>}</div>)}</div></div> : null}
+      {Array.isArray(assessment.mistakes) && assessment.mistakes.length ? <div><b className="text-rose-700">Mistakes to correct</b><div className="mt-2 space-y-2">{(Array.isArray(assessment.mistakes) ? assessment.mistakes : []).map((item:any,i:number)=><div key={i} className="rounded-lg border border-rose-300/15 bg-rose-300/[.04] p-3"><b>{item.mistake || `Improvement ${i+1}`}</b>{item.whyItMatters && <p className="mt-1">{item.whyItMatters}</p>}{item.evidence && <p className="mt-1 text-xs text-slate-500">Evidence: {item.evidence}</p>}{item.howToCorrect && <p className="mt-2 text-emerald-800"><b>How to correct it:</b> {item.howToCorrect}</p>}</div>)}</div></div> : null}
+      {Array.isArray(assessment.strengths) && assessment.strengths.length ? <div><b className="text-emerald-700">What the student did well</b><ul className="mt-1 list-disc space-y-1 pl-5">{(Array.isArray(assessment.strengths) ? assessment.strengths : []).map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div> : null}
+      {Array.isArray(assessment.improvements) && assessment.improvements.length ? <div><b className="text-amber-800">Areas to improve</b><ul className="mt-1 list-disc space-y-1 pl-5">{(Array.isArray(assessment.improvements) ? assessment.improvements : []).map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div> : null}
+      {Array.isArray(assessment.nextSteps) && assessment.nextSteps.length ? <div><b className="text-blue-800">Practice next</b><ol className="mt-1 list-decimal space-y-1 pl-5">{(Array.isArray(assessment.nextSteps) ? assessment.nextSteps : []).map((item:string,i:number)=><li key={i}>{item}</li>)}</ol></div> : null}
+      {Array.isArray(assessment.evidenceLimitations) && assessment.evidenceLimitations.length ? <div><b className="text-amber-800">Evidence limitations</b><ul className="mt-1 list-disc space-y-1 pl-5">{(Array.isArray(assessment.evidenceLimitations) ? assessment.evidenceLimitations : []).map((item:string,i:number)=><li key={i}>{item}</li>)}</ul></div> : null}
     </div>
   </details>;
 }
@@ -126,20 +126,26 @@ export default function PracticalWorkspacePage() {
     const staffRes = await fetch("/api/staff", { headers, credentials: "include", cache: "no-store" });
     if (staffRes.ok) {
       const staffData = await staffRes.json();
-      const assignedTrades: TradeOption[] = (staffData.teacher?.classOptions || []).map((item: any) => ({ id: String(item.id), name: String(item.name || item.id), description: item.description || "" }));
-      const assignedCourses: CourseOption[] = staffData.teacher?.courseOptions || [];
+      const assignedTrades: TradeOption[] = (Array.isArray(staffData.teacher?.classOptions) ? staffData.teacher.classOptions : []).map((item: any) => ({ id: String(item.id), name: String(item.name || item.id), description: item.description || "" }));
+      const assignedCourses: CourseOption[] = Array.isArray(staffData.teacher?.courseOptions) ? staffData.teacher.courseOptions : [];
       setTrades(assignedTrades);
       setCourseOptions(assignedCourses);
       setTrade(current => assignedTrades.some(item => item.id === current || item.name === current) ? current : (assignedTrades[0]?.id || ""));
-      setLevel(current => { const assignedLevels: string[] = (staffData.teacher?.assignments || []).map((item: any) => String(item.level || "")); return assignedLevels.includes(current) ? current : (assignedLevels[0] || current); });
+      setLevel(current => { const assignedLevels: string[] = (Array.isArray(staffData.teacher?.assignments) ? staffData.teacher.assignments : []).map((item: any) => String(item.level || "")); return assignedLevels.includes(current) ? current : (assignedLevels[0] || current); });
       setCourseId(current => assignedCourses.some(course => course.id === current) ? current : (assignedCourses[0]?.id || ""));
     }
     const [tasksRes, sessionsRes] = await Promise.all([
       fetch("/api/practical?view=teacher-tasks", { headers }),
       fetch("/api/practical?view=sessions", { headers }),
     ]);
-    if (tasksRes.ok) setExams((await tasksRes.json()).tasks || []);
-    if (sessionsRes.ok) setSessions((await sessionsRes.json()).sessions || []);
+    if (tasksRes.ok) {
+      const tasksData = await tasksRes.json();
+      setExams(Array.isArray(tasksData.tasks) ? tasksData.tasks : []);
+    }
+    if (sessionsRes.ok) {
+      const sessionsData = await sessionsRes.json();
+      setSessions(Array.isArray(sessionsData.sessions) ? sessionsData.sessions : []);
+    }
   }, []);
 
   useEffect(() => {
