@@ -216,7 +216,7 @@ export default function PracticalAssessmentPage() {
       const started = await post({ action: "start-session", taskId: task._id, rulesAcknowledged: true, monitorSource: "browser-screen-recording" });
       sessionRef.current = started.sessionId;
       const deadlineAt = String(started.deadlineAt || new Date(Date.now() + (Number(task.durationMinutes) || 60) * 60000).toISOString());
-      const currentActive = { id: started.sessionId, task, deadlineAt };
+      const currentActive = { id: started.sessionId, task: started.task || task, deadlineAt };
       activeRef.current = currentActive; setActive(currentActive); setSelectedTask(null); setRulesAccepted(false);
       screenRef.current = stream;
       recordedChunks.current = [];
@@ -241,7 +241,7 @@ export default function PracticalAssessmentPage() {
       const remainingMs = Math.max(0, new Date(deadlineAt).getTime() - Date.now());
       if (deadlineTimer.current !== null) window.clearTimeout(deadlineTimer.current);
       deadlineTimer.current = window.setTimeout(() => { setMessage("Time is up. Your screen recording is being submitted for Gemini marking."); void submit(true); }, remainingMs);
-      setMessage("Screen recording is active. Complete the practical task; your recording will be submitted to Gemini when you press Stop & submit or time expires.");
+      setMessage(started.resumed ? "Your previous practical session has been restored. Screen sharing is active again; continue your work and submit when finished." : "Screen recording is active. Complete the practical task; your recording will be submitted when you press Stop & submit or time expires.");
     } catch(error) {
       stream?.getTracks().forEach(track => track.stop());
       setMessage(error instanceof Error ? error.message : "Unable to start screen recording");
@@ -437,6 +437,7 @@ export default function PracticalAssessmentPage() {
             <p className="whitespace-pre-wrap text-sm text-[#C4C4BE]">{active.task.instructions}</p>
             <p className="text-xs text-[#A5A5A0]">Your screen is being recorded after you grant browser permission. Gemini will assess the recording against the teacher’s written instructions and rubric. The video is deleted from the database after marking finishes. Time limit: {active.task.durationMinutes || 60} minutes · Deadline: {new Date(active.deadlineAt).toLocaleTimeString()}.</p>
             <div className="flex flex-wrap gap-3">
+              {!recording && <button disabled={busy} onClick={() => void start(active.task)} className="inline-flex items-center gap-2 rounded-lg bg-blue-300 px-4 py-3 text-sm font-semibold text-slate-950"><Monitor size={15}/> Resume screen sharing</button>}
               <button disabled={busy} onClick={() => void submit(false)} className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-3 text-sm font-semibold"><Square size={15}/> Stop recording & submit</button>
             </div>
           </section>
@@ -452,13 +453,13 @@ export default function PracticalAssessmentPage() {
           <div className="grid gap-6 lg:grid-cols-[1.3fr_.7fr]">
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-lg font-semibold"><BookOpen size={18}/> Published practical tasks</h2><button type="button" onClick={() => void load()} disabled={busy} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-[#EAEAE6] disabled:opacity-40">Refresh exams</button></div>
-              {tasks.filter(task => !myResults.some(result => result.taskId === task._id && ["recording","grading","awaiting-teacher-review","marked","submitted","grading-failed"].includes(result.status))).length ? tasks.filter(task => !myResults.some(result => result.taskId === task._id && ["recording","grading","awaiting-teacher-review","marked","submitted","grading-failed"].includes(result.status))).map(task => (
+              {tasks.filter(task => !myResults.some(result => result.taskId === task._id && ["grading","awaiting-teacher-review","marked","submitted","grading-failed"].includes(result.status))).length ? tasks.filter(task => !myResults.some(result => result.taskId === task._id && ["grading","awaiting-teacher-review","marked","submitted","grading-failed"].includes(result.status))).map(task => (
                 <article key={task._id} className="space-y-3 rounded-2xl border border-white/10 bg-white/[.035] p-5">
                   <div className="flex flex-wrap justify-between gap-2"><h3 className="font-semibold">{task.title}</h3><span className="text-xs text-[#A5A5A0]">{trades.find(trade => trade.id === task.trade)?.name || task.trade} · {task.level}</span></div>
                   <p className="text-sm text-[#B8B8B2]">{task.software || "Trade-specific tools"} · {task.durationMinutes || 60} minutes allowed</p>
                   <p className="whitespace-pre-wrap text-sm">{task.instructions}</p>
                   <p className="text-xs text-[#A5A5A0]">Rubric: {task.rubric.map(item => `${item.criterion} (${item.points})`).join(" · ")}</p>
-                  <button disabled={busy} onClick={() => { setSelectedTask(task); setRulesAccepted(false); }} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/> Start practical task</button>
+                  <button disabled={busy} onClick={() => { const previous=myResults.find(result=>result.taskId===task._id&&result.status==="recording"); if(previous){void start(task);}else{setSelectedTask(task);setRulesAccepted(false);} }} className="inline-flex items-center gap-2 rounded-lg bg-[#EAEAE6] px-4 py-2.5 text-sm font-semibold text-[#141416]"><Monitor size={16}/>{myResults.some(result=>result.taskId===task._id&&result.status==="recording")?"Resume practical task":"Start practical task"}</button>
                 </article>
               )) : <div className="rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-[#A5A5A0]">{tasks.length ? "You have already attempted all currently published practical tasks. Check My practical assessment results below for marking updates." : "No published practical tasks yet."}</div>}
             {myResults.length > 0 && <section className="mt-6 space-y-3 rounded-2xl border border-emerald-300/20 bg-emerald-300/5 p-5">
