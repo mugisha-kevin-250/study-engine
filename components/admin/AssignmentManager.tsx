@@ -494,12 +494,12 @@ export default function AssignmentManager({ syllabi, trades, adminEmail }: Assig
         }
 
         setPastedRawText(extractedText);
-        setParseStatus("Structuring with Gemini 2.5 Pro...");
+        setParseStatus("Structuring with Study Engine AI...");
         await processRawTextWithGemini(extractedText);
       } else {
         const text = await file.text();
         setPastedRawText(text);
-        setParseStatus("Structuring with Gemini 2.5 Pro...");
+        setParseStatus("Structuring with Study Engine AI...");
         await processRawTextWithGemini(text);
       }
     } catch (err: any) {
@@ -2663,7 +2663,7 @@ export default function AssignmentManager({ syllabi, trades, adminEmail }: Assig
                 <span>AI Assignment Extractor</span>
               </div>
               <p className="text-xs text-[#EAEAE6] mb-4 leading-relaxed">
-                Upload an existing <strong>PDF document</strong> or <strong>text document</strong>. Our client-side parser &amp; Gemini 2.5 Pro will automatically extract instructions, due date, course code, and questions directly into the form!
+                Upload an existing <strong>PDF document</strong> or <strong>text document</strong>. Our client-side parser &amp; Study Engine AI will automatically extract instructions, due date, course code, and questions directly into the form!
               </p>
 
               <label 
@@ -2731,7 +2731,7 @@ export default function AssignmentManager({ syllabi, trades, adminEmail }: Assig
                   className="w-full inline-flex items-center justify-center space-x-1.5 rounded-xl border border-[#EAEAE6]/40 bg-emerald-500/10 py-2 text-xs font-bold text-[#EAEAE6] hover:bg-emerald-500 hover:text-[#141416] transition-all disabled:opacity-50"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>Parse With Gemini 2.5 Pro</span>
+                  <span>Parse With Study Engine AI</span>
                 </button>
               </div>
             </div>
@@ -3540,7 +3540,7 @@ export default function AssignmentManager({ syllabi, trades, adminEmail }: Assig
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-white flex items-center space-x-1.5">
-                      <span>Gemini AI Auto-Correction</span>
+                      <span>Study Engine AI Auto-Correction</span>
                       <span className="rounded-full bg-amber-500/20 px-2 py-0.2 text-[9px] font-mono text-amber-300 border border-amber-500/40">
                         Multimodal
                       </span>
@@ -3688,7 +3688,7 @@ export default function AssignmentManager({ syllabi, trades, adminEmail }: Assig
                     </span>
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Gemini AI evaluates each submission and prepares scores &amp; feedback for bulk approval.
+                    Study Engine AI evaluates each submission and prepares scores &amp; feedback for bulk approval.
                   </p>
                 </div>
               </div>
