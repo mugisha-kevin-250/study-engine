@@ -39,6 +39,13 @@ type PracticalResult = {
   gradingError?: string | null;
 };
 
+function formatPracticalDate(value: string | Date | null | undefined) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Kigali" }).format(date);
+}
+
 function safeFeedbackArray(value: unknown): any[] {
   if (Array.isArray(value)) return value;
   // Older Gemini records sometimes stored a single string/object instead of
@@ -162,7 +169,7 @@ export default function StudentPracticalTasks({ destination }: { destination: "e
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="font-semibold text-[#EAEAE6]">{result.taskTitle}</h4>
-                  <p className="mt-1 text-[11px] text-[#A5A5A0]">{result.trade || "Practical assessment"} · {new Date(result.startedAt).toLocaleDateString()}</p>
+                  <p className="mt-1 text-[11px] text-[#A5A5A0]">{result.trade || "Practical assessment"} · {formatPracticalDate(result.startedAt)}</p>
                 </div>
                 <span className="rounded-full border border-cyan-300/30 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-cyan-100">Practical assessment</span>
               </div>
