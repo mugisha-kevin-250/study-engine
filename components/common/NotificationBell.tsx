@@ -1,204 +1,164 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { StudentNotification } from "@/types/notification";
-import { 
-  subscribeToStudentNotifications, 
-  markNotificationAsRead, 
-  deleteStudentNotification, 
-  clearAllReadStudentNotifications 
-} from "@/lib/db";
-import { Bell, Check, CheckCheck, Trash2 } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Bell, ClipboardList, CheckCheck, ExternalLink } from "lucide-react";
 
-interface NotificationBellProps {
-  userId: string;
-}
+type AssessmentNotice = {
+  id: string;
+  title: string;
+  trade?: string;
+  level?: string;
+  createdAt?: string;
+  destination?: string;
+};
 
 export default function NotificationBell({ userId }: { userId: string }) {
-  const [notifications, setNotifications] = useState<StudentNotification[]>([]);
+  const [items, setItems] = useState<AssessmentNotice[]>([]);
+  const [readIds, setReadIds] = useState<string[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const storageKey = `study_engine_read_assessments_${userId}`;
 
   useEffect(() => {
     if (!userId) return;
-    const unsubscribe = subscribeToStudentNotifications(userId, (list) => {
-      setNotifications(list);
-    });
-    return () => unsubscribe();
-  }, [userId]);
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
+    try {
+      const saved = localStorage.getItem(storageKey);
+      setReadIds(saved ? JSON.parse(saved) : []);
+    } catch {
+      setReadIds([]);
     }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [storageKey, userId]);
+
+  const loadAssessments = useCallback(async () => {
+    if (!userId) return;
+    setLoading((previous) => previous || items.length === 0);
+    try {
+      const response = await fetch("/api/practical", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        headers: { "Cache-Control": "no-cache" }
+      });
+      if (!response.ok) throw new Error("Could not load published assessments.");
+      const data = await response.json();
+      const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+      const next = tasks.map((task: any) => ({
+        id: String(task.id || task._id || ""),
+        title: String(task.title || task.name || "New practical assessment"),
+        trade: String(task.trade || ""),
+        level: String(task.level || ""),
+        createdAt: task.createdAt ? String(task.createdAt) : "",
+        destination: task.destination === "assessment" ? "assessment" : "examquiz"
+      })).filter((task: AssessmentNotice) => task.id && task.title);
+      setItems(next);
+    } catch (error) {
+      console.warn("[student-notifications] assessment refresh failed:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [userId, items.length]);
+
+  useEffect(() => {
+    if (!userId) return;
+    void loadAssessments();
+    const interval = window.setInterval(() => void loadAssessments(), 30000);
+    const handleFocus = () => void loadAssessments();
+    window.addEventListener("focus", handleFocus);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [userId, loadAssessments]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
   }, [isOpen]);
 
-  const unreadList = notifications.filter((n) => !n.read && !(n as any).isRead);
-  const unreadCount = unreadList.length;
-
-  const handleMarkAsRead = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true, isRead: true } : n));
-      await markNotificationAsRead(id);
-    } catch (err) {
-      console.error("Error marking notification read:", err);
-    }
+  const unreadCount = items.filter((item) => !readIds.includes(item.id)).length;
+  const markAllRead = () => {
+    const ids = items.map((item) => item.id);
+    setReadIds(ids);
+    try { localStorage.setItem(storageKey, JSON.stringify(ids)); } catch {}
   };
-
-  const handleMarkAllRead = async () => {
-    try {
-      setNotifications(prev => prev.map(n => ({ ...n, read: true, isRead: true })));
-      await Promise.all(unreadList.map((n) => markNotificationAsRead(n.id)));
-    } catch (err) {
-      console.error("Error marking all read:", err);
-    }
-  };
-
-  const handleDeleteNotification = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      setNotifications(prev => prev.filter(n => n.id !== id));
-      await deleteStudentNotification(id);
-    } catch (err) {
-      console.error("Error deleting notification:", err);
-    }
-  };
-
-  const handleClearRead = async () => {
-    try {
-      setNotifications(prev => prev.filter(n => !n.read && !(n as any).isRead));
-      await clearAllReadStudentNotifications(userId);
-    } catch (err) {
-      console.error("Error clearing read notifications:", err);
-    }
+  const openAssessment = (item: AssessmentNotice) => {
+    const next = [...new Set([...readIds, item.id])];
+    setReadIds(next);
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch {}
+    setIsOpen(false);
+    window.location.href = item.destination === "assessment"
+      ? `/assessments?taskId=${encodeURIComponent(item.id)}`
+      : `/practical?taskId=${encodeURIComponent(item.id)}`;
   };
 
   return (
     <div className="relative" ref={dropdownRef}>
-      {/* Bell Button */}
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#2E2E34] bg-[#1C1C1F] text-[#A1A1AA] hover:border-[#EAEAE6] hover:text-white transition-all shadow-sm"
-        title="Notifications"
+        onClick={() => { setIsOpen((open) => !open); if (!isOpen) void loadAssessments(); }}
+        aria-label={unreadCount ? `Notifications, ${unreadCount} new assessments` : "Notifications"}
+        aria-expanded={isOpen}
+        title="Published assessments and notifications"
+        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#2E2E34] bg-[#1C1C1F] text-[#EAEAE6] hover:border-white hover:text-white transition-all shadow-sm"
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white shadow-md animate-pulse">
+          <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-black text-white shadow-md">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
 
-      {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[#2E2E34]/70 bg-[#1C1C1F]/90 backdrop-blur-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-[#2E2E34]/70 bg-[#141416]/50 backdrop-blur-md px-4 py-3">
-            <div className="flex items-center space-x-2">
-              <Bell className="h-4 w-4 text-[#EAEAE6]" />
-              <span className="text-xs font-bold text-white">Notifications</span>
-              {unreadCount > 0 && (
-                <span className="rounded-full bg-[#EAEAE6]/20 px-2 py-0.2 text-[10px] font-bold text-[#EAEAE6] border border-[#EAEAE6]/30">
-                  {unreadCount} new
-                </span>
-              )}
+        <div className="absolute right-0 mt-2 w-[min(92vw,24rem)] rounded-2xl border border-[#3f3f46] bg-[#18181b] text-white shadow-2xl z-[100] overflow-hidden">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-blue-300" />
+              <span className="text-sm font-bold">Assessments & notifications</span>
+              {unreadCount > 0 && <span className="rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">{unreadCount} new</span>}
             </div>
-
-            <div className="flex items-center space-x-2.5">
-              {unreadCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleMarkAllRead}
-                  className="text-[11px] font-semibold text-[#EAEAE6] hover:text-[#EAEAE6] flex items-center space-x-1"
-                >
-                  <CheckCheck className="h-3.5 w-3.5" />
-                  <span>Mark all read</span>
-                </button>
-              )}
-              {notifications.some(n => n.read || (n as any).isRead) && (
-                <button
-                  type="button"
-                  onClick={handleClearRead}
-                  className="text-[11px] font-semibold text-[#A1A1AA] hover:text-rose-400 flex items-center space-x-1 transition-colors"
-                  title="Remove all read notifications"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  <span>Clear read</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* List */}
-          <div className="max-h-80 overflow-y-auto p-2 space-y-1.5 custom-scrollbar">
-            {notifications.length === 0 ? (
-              <div className="py-8 text-center text-xs text-[#A1A1AA]">
-                <Bell className="h-8 w-8 text-[#71717A] mx-auto mb-2 opacity-50" />
-                No notifications.
-              </div>
-            ) : (
-              notifications.slice(0, 15).map((n) => {
-                const isUnread = !n.read && !(n as any).isRead;
-                const sender = (!n.senderName || n.senderName === "Teacher Admin") ? "Josef Marie" : n.senderName;
-
-                return (
-                  <div
-                    key={n.id}
-                    className={`rounded-xl border p-3 transition-all ${
-                      isUnread
-                        ? "border-[#EAEAE6]/40 bg-[#EAEAE6]/10 text-white backdrop-blur-sm"
-                        : "border-[#2E2E34]/60 bg-[#141416]/50 backdrop-blur-sm text-[#A1A1AA]"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="space-y-1 flex-1 pr-1">
-                        <div className="flex items-center space-x-2">
-                          <span className="text-xs font-bold text-white">
-                            {sender}
-                          </span>
-                          <span className="text-[10px] text-[#71717A]">
-                            {new Date(n.createdAt).toLocaleDateString([], { month: "short", day: "numeric" })}
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#EAEAE6] leading-relaxed">
-                          {n.message}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center space-x-1 shrink-0 pt-0.5">
-                        {isUnread && (
-                          <button
-                            type="button"
-                            onClick={(e) => handleMarkAsRead(n.id, e)}
-                            title="Mark as read"
-                            className="rounded-lg p-1 text-[#EAEAE6] hover:text-[#EAEAE6] hover:bg-[#EAEAE6]/10 transition-colors"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={(e) => handleDeleteNotification(n.id, e)}
-                          title="Delete notification"
-                          className="rounded-lg p-1 text-[#71717A] hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
+            {unreadCount > 0 && (
+              <button type="button" onClick={markAllRead} className="flex items-center gap-1 text-[11px] text-blue-300 hover:text-white">
+                <CheckCheck className="h-3.5 w-3.5" /> Mark all read
+              </button>
             )}
+          </div>
+          <div className="max-h-[min(70vh,26rem)] overflow-y-auto p-2">
+            {items.length === 0 ? (
+              <div className="px-4 py-8 text-center text-xs text-zinc-400">
+                <ClipboardList className="mx-auto mb-2 h-7 w-7 opacity-50" />
+                {loading ? "Checking for published assessments…" : "No published assessments yet."}
+              </div>
+            ) : items.map((item) => {
+              const isNew = !readIds.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => openAssessment(item)}
+                  className={`mb-1 flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-white/10 ${isNew ? "border-blue-400/40 bg-blue-500/10" : "border-white/5 bg-white/[0.03]"}`}
+                >
+                  <span className="mt-0.5 rounded-lg bg-blue-500/15 p-2 text-blue-300"><ClipboardList className="h-4 w-4" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-white">{item.title}</span>
+                      {isNew && <span className="shrink-0 rounded-full bg-blue-400/20 px-1.5 py-0.5 text-[9px] font-bold text-blue-200">NEW</span>}
+                    </span>
+                    <span className="mt-1 block text-[10px] text-zinc-400">{[item.trade, item.level].filter(Boolean).join(" · ") || "Published assessment"}</span>
+                    {item.createdAt && <span className="mt-1 block text-[10px] text-zinc-500">{new Date(item.createdAt).toLocaleDateString()}</span>}
+                  </span>
+                  <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                </button>
+              );
+            })}
+          </div>
+          <div className="border-t border-white/10 px-4 py-2 text-[10px] text-zinc-500">
+            Published assessments refresh automatically while this portal is open.
           </div>
         </div>
       )}
