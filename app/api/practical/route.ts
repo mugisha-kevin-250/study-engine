@@ -412,10 +412,31 @@ Return JSON only.`;
     }
     const raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
     let draft:any;try{draft=JSON.parse(raw);}catch{throw new Error("AI returned an invalid draft. Please try again.");}
-    const rubric=Array.isArray(draft.rubric)?draft.rubric.slice(0,15).map((item:any)=>({criterion:String(item.criterion||"").trim().slice(0,300),points:Math.max(0,Math.min(100,Math.round(Number(item.points)||0)))})).filter((item:any)=>item.criterion&&item.points>0):[];
-    const total=rubric.reduce((sum:number,item:any)=>sum+item.points,0);
-    if(!String(draft.title||"").trim()||!String(draft.instructions||"").trim()||!String(draft.markingInstructions||"").trim()||!rubric.length||total!==100)throw new Error("AI draft was incomplete or its rubric did not total 100. Try a more specific topic.");
-    return NextResponse.json({draft:{title:String(draft.title).slice(0,180),software:String(draft.software||"Any").slice(0,180),instructions:String(draft.instructions).slice(0,12000),markingInstructions:String(draft.markingInstructions).slice(0,16000),rules:Array.isArray(draft.rules)?draft.rules.map((v:any)=>String(v).slice(0,500)).slice(0,20):[],requiredDeliverables:Array.isArray(draft.requiredDeliverables)?draft.requiredDeliverables.map((v:any)=>String(v).slice(0,300)).slice(0,20):[],rubric}});
+    const rawRubric=Array.isArray(draft.rubric)?draft.rubric.slice(0,15):[];
+    const rubricItems=rawRubric.map((item:any)=>({
+     criterion:String(typeof item==="string"?item:item?.criterion||item?.name||item?.description||"").trim().slice(0,300),
+     rawPoints:Number(typeof item==="object"?(item.points??item.marks??item.maxScore??item.score):0)
+    })).filter((item:any)=>item.criterion);
+    // Normalize AI-provided weights instead of rejecting an otherwise useful
+    // assessment just because the model returned 95, 105, decimal, or alternate
+    // mark-field values. Largest-remainder allocation guarantees an exact 100.
+    if(rubricItems.length){
+     const positiveTotal=rubricItems.reduce((sum:number,item:any)=>sum+(Number.isFinite(item.rawPoints)&&item.rawPoints>0?item.rawPoints:0),0);
+     const weights=rubricItems.map((item:any)=>positiveTotal>0&&Number.isFinite(item.rawPoints)&&item.rawPoints>0?item.rawPoints:positiveTotal>0?0:1);
+     const weightTotal=weights.reduce((sum:number,value:number)=>sum+value,0);
+     const allocations=weights.map((value:number,index:number)=>({index,base:Math.floor(value/weightTotal*100),fraction:value/weightTotal*100-Math.floor(value/weightTotal*100)}));
+     let remaining=100-allocations.reduce((sum:number,item:any)=>sum+item.base,0);
+     allocations.sort((a:any,b:any)=>b.fraction-a.fraction);
+     for(let i=0;i<remaining;i++)allocations[i%allocations.length].base++;
+     allocations.sort((a:any,b:any)=>a.index-b.index);
+     const rubric=rubricItems.map((item:any,index:number)=>({criterion:item.criterion,points:allocations[index].base})).filter((item:any)=>item.points>0);
+     const title=String(draft.title||topic).trim();
+     const instructions=String(draft.instructions||"").trim();
+     const markingInstructions=String(draft.markingInstructions||draft.instructions||"").trim();
+     if(!instructions||!markingInstructions)throw new Error("AI could not produce complete student and marking instructions. Please retry or enter the instructions manually.");
+     return NextResponse.json({draft:{title:title.slice(0,180),software:String(draft.software||"Any").slice(0,180),instructions:instructions.slice(0,12000),markingInstructions:markingInstructions.slice(0,16000),rules:Array.isArray(draft.rules)?draft.rules.map((v:any)=>String(v).slice(0,500)).slice(0,20):[],requiredDeliverables:Array.isArray(draft.requiredDeliverables)?draft.requiredDeliverables.map((v:any)=>String(v).slice(0,300)).slice(0,20):[],rubric}});
+    }
+    throw new Error("AI did not return any usable marking criteria. Please retry with a clearer practical topic.");
    }
    if(body.action==="create-task"){
     if(!isTeacher(user,request))throw new Error("TEACHER_REQUIRED");
