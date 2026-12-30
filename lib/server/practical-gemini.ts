@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 const DEFAULT_GEMINI_FALLBACKS = ["gemini-2.0-flash"];
 const DEFAULT_OPENAI_MODEL = "gpt-4.1-mini";
+const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 
 export function practicalGeminiModelName() {
   return (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
@@ -61,7 +62,7 @@ async function generateOpenAICompatible(
   const configs = {
     groq: {
       key: process.env.GROQ_API_KEY,
-      model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+      model: (() => { const configured = (process.env.GROQ_MODEL || "").trim(); return !configured || configured === "llama-3.3-70b-versatile" ? DEFAULT_GROQ_MODEL : configured; })(),
       url: "https://api.groq.com/openai/v1/chat/completions",
     },
     openrouter: {
@@ -123,26 +124,48 @@ async function generateWithCloudflare(
   if (!accountId || !apiToken) throw new Error("CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is not configured.");
   const model = (process.env.CLOUDFLARE_AI_MODEL || "@cf/meta/llama-3.1-8b-instruct").trim();
   // Keep the model path separators intact: Cloudflare expects /ai/run/@cf/meta/...
-  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model, {
-    method: "POST",
-    headers: { Authorization: "Bearer " + apiToken, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      messages: [
-        ...(systemInstruction ? [{ role: "system", content: systemInstruction }] : []),
-        { role: "user", content: prompt },
-      ],
-      temperature: typeof generationConfig?.temperature === "number" ? generationConfig.temperature : 0.2,
-      max_tokens: typeof generationConfig?.maxOutputTokens === "number" ? generationConfig.maxOutputTokens : 1800,
-    }),
-    signal: AbortSignal.timeout(35000),
-  });
-  const payload = await response.json().catch(() => ({} as any));
-  if (!response.ok || payload?.success === false) {
-    throw new Error(payload?.errors?.[0]?.message || "Cloudflare Workers AI request failed with HTTP " + response.status);
+  const requestBody = {
+    messages: [
+      ...(systemInstruction ? [{ role: "system", content: systemInstruction }] : []),
+      { role: "user", content: prompt },
+    ],
+    temperature: typeof generationConfig?.temperature === "number" ? generationConfig.temperature : 0.2,
+    max_tokens: typeof generationConfig?.maxOutputTokens === "number" ? generationConfig.maxOutputTokens : 2400,
+  };
+  let lastEmptyShape = "";
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(accountId) + "/ai/run/" + model, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + apiToken, "Content-Type": "application/json" },
+      body: JSON.stringify(requestBody),
+      signal: AbortSignal.timeout(35000),
+    });
+    const payload = await response.json().catch(() => ({} as any));
+    if (!response.ok || payload?.success === false) {
+      throw new Error(payload?.errors?.[0]?.message || "Cloudflare Workers AI request failed with HTTP " + response.status);
+    }
+    const result = payload?.result;
+    const candidates = [
+      result?.response,
+      result?.output,
+      result?.generated_text,
+      result?.text,
+      result?.choices?.[0]?.message?.content,
+      result?.choices?.[0]?.text,
+    ];
+    const output = candidates.find((value: unknown) => typeof value === "string" && value.trim());
+    if (typeof output === "string" && output.trim()) {
+      return { result: { response: { text: () => output.trim() } }, model, provider: "cloudflare" };
+    }
+    lastEmptyShape = JSON.stringify({
+      resultType: Array.isArray(result) ? "array" : typeof result,
+      resultKeys: result && typeof result === "object" ? Object.keys(result).slice(0, 12) : [],
+      success: payload?.success,
+      errors: Array.isArray(payload?.errors) ? payload.errors.slice(0, 2) : [],
+    });
+    if (attempt === 0) await delay(500);
   }
-  const output = payload?.result?.response || payload?.result?.output || payload?.result?.choices?.[0]?.message?.content;
-  if (typeof output !== "string" || !output.trim()) throw new Error("Cloudflare Workers AI returned an empty response.");
-  return { result: { response: { text: () => output } }, model, provider: "cloudflare" };
+  throw new Error("Cloudflare Workers AI returned no text after 2 attempts. Response metadata: " + lastEmptyShape);
 }
 
 /**
