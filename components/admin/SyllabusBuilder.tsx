@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Syllabus, LearningOutcome, IndicativeContent, Topic, Subtopic } from "@/types/syllabus";
-import { parseSyllabusWithStudy Engine AI, parseAmsCurriculumOrSessionPlan } from "@/lib/gemini";
+import { parseSyllabusWithGemini, parseAmsCurriculumOrSessionPlan } from "@/lib/gemini";
 import { saveSyllabus, getAllTrades } from "@/lib/db";
 import { uploadFileToStorage } from "@/lib/storage";
 import MarkdownEditor from "./MarkdownEditor";
@@ -302,7 +302,7 @@ export default function SyllabusBuilder({ initialSyllabus }: Props) {
         return;
       }
 
-      const result = await parseSyllabusWithStudy Engine AI(textToProcess);
+      const result = await parseSyllabusWithGemini(textToProcess);
       setSyllabus(prev => ({
         ...result.syllabus,
         id: prev.id || result.syllabus.id,
