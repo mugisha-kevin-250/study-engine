@@ -150,7 +150,7 @@ export async function POST(request: Request) {
         { $set: { chatId, userUid: user.uid, title: String(body.title || message).slice(0, 100), messages: transcript, updatedAt: new Date(), className, level }, $setOnInsert: { createdAt: new Date() } },
         { upsert: true }
       );
-      return NextResponse.json({ reply, chatId, artifact: createFile ? { filename: (String(body.fileName || "teacher-resource").replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "").slice(0, 60) || "teacher-resource") + ".md", content: reply, mimeType: "text/markdown;charset=utf-8" } : null });
+      return NextResponse.json({ reply, chatId, provider, model, artifact: createFile ? { filename: (String(body.fileName || "teacher-resource").replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "").slice(0, 60) || "teacher-resource") + ".md", content: reply, mimeType: "text/markdown;charset=utf-8" } : null });
     }
     if (action === "generate") {
       const topic = String(body.topic || "").trim();
