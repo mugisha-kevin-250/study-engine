@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, desktopCapturer, session, shell, Menu, dialog, screen } = require("electron");
+const { app, BrowserWindow, ipcMain, desktopCapturer, session, shell, Menu, dialog, screen, Notification } = require("electron");
 const path = require("node:path");
 const { execFile } = require("node:child_process");
 
@@ -78,6 +78,7 @@ function createWindow() {
     title: "SkillTrack Rwanda · Study Engine", backgroundColor: "#141416",
     autoHideMenuBar: false,
     webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true, nodeIntegration: false, sandbox: true
     }
   });
@@ -195,6 +196,15 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
+ipcMain.handle("monitor:notify", async (_event, payload) => {
+  const title = String(payload?.title || "Study Engine").slice(0, 120);
+  const body = String(payload?.body || "You have a new update.").slice(0, 500);
+  if (!Notification.isSupported()) return false;
+  const notification = new Notification({ title, body, silent: false });
+  notification.on("click", () => { if (mainWindow && !mainWindow.isDestroyed()) { mainWindow.show(); mainWindow.focus(); } });
+  notification.show();
+  return true;
+});
 ipcMain.handle("monitor:login", async (_event, credentials) => {
   sessionCookie = "";
   return apiRequest("/api/practical/desktop", {
