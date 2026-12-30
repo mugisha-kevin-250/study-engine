@@ -95,14 +95,14 @@ async function gradePracticalSession(db: any, session: any, assessorUid: string)
  const recordings=(session.uploads||[]).filter((item:any)=>item.kind==="recording");
  const evidence=await extractPracticalEvidence(submittedFiles as any);
  if(!submittedFiles.length&&!recordings.length) throw new Error("Submit a screen recording or completed work file before automatic marking.");
- const apiKey=process.env.GEMINI_API_KEY;
- if(!apiKey) throw new Error("GEMINI_API_KEY is not configured");
- const bucket=await recordingsBucket(),videoParts:any[]=[];
+ const apiKey=process.env.GEMINI_API_KEY||"";
+ if(recordings.length&&!apiKey) throw new Error("A Gemini API key is required to analyze screen recordings. Submitted work files can still be assessed using the configured text AI providers.");
+ const bucket=recordings.length?await recordingsBucket():null,videoParts:any[]=[];
  for(const recording of recordings.slice(0,4)){
   if(Number(recording.size||0)>80*1024*1024) throw new Error("Screen recording exceeds the 80 MB upload limit. Record a shorter assessment segment and submit again.");
   const fileId=recording.fileId instanceof ObjectId?recording.fileId:new ObjectId(String(recording.fileId));
   const chunks:Buffer[]=[];
-  await new Promise<void>((resolve,reject)=>{const stream=bucket.openDownloadStream(fileId);stream.on("data",(chunk:Buffer)=>chunks.push(Buffer.from(chunk)));stream.once("error",reject);stream.once("end",resolve);});
+  await new Promise<void>((resolve,reject)=>{const stream=bucket!.openDownloadStream(fileId);stream.on("data",(chunk:Buffer)=>chunks.push(Buffer.from(chunk)));stream.once("error",reject);stream.once("end",resolve);});
   const videoBuffer=Buffer.concat(chunks);
   const mimeType=String(recording.contentType||"video/webm").toLowerCase().startsWith("video/")?String(recording.contentType).split(";")[0]:"video/webm";
   videoParts.push({buffer:videoBuffer,filename:String(recording.filename||"practical-screen-recording.webm"),mimeType});
@@ -128,7 +128,7 @@ Return JSON only.`;
   for(const video of videoParts)remoteVideos.push(await uploadVideoForGemini(video.buffer,video.filename,video.mimeType,apiKey));
   const contentParts:any[]=[{text:prompt},...remoteVideos.map(file=>({fileData:{mimeType:file.mimeType,fileUri:file.uri}}))];
   try {
-   const response=await generateWithPracticalGemini(contentParts,{responseMimeType:"application/json",temperature:0.1});
+   const response=await generateWithPracticalGemini(contentParts,{responseMimeType:"application/json",temperature:0.1},undefined,{skipGemini:!apiKey});
    generated=response.result; aiProvider=response.provider||"gemini"; aiModel=response.model||aiModel;
   } catch(geminiError) {
    // OpenAI cannot inspect Gemini-hosted video. It may only grade explicit work-file
@@ -140,7 +140,7 @@ Return JSON only.`;
    console.warn("[practical-auto-grade] used text-only AI fallback; screen recording was not assessed");
   }
  } finally {
-  for(const remote of remoteVideos){try{await deleteGeminiVideo(remote.name,apiKey);}catch(error){console.warn("[practical-video-retention] could not delete Gemini temporary file",error);}}
+  for(const remote of remoteVideos){try{if(apiKey)await deleteGeminiVideo(remote.name,apiKey);}catch(error){console.warn("[practical-video-retention] could not delete Gemini temporary file",error);}}
  }
  const raw=generated.response.text();
  let assessment:any; try { assessment=JSON.parse(raw); } catch { throw new Error("Gemini returned invalid JSON; automatic marking will retry."); }
