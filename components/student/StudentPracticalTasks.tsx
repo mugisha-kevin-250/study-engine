@@ -39,19 +39,42 @@ type PracticalResult = {
   gradingError?: string | null;
 };
 
+function safeFeedbackArray(value: unknown): any[] {
+  if (Array.isArray(value)) return value;
+  // Older Gemini records sometimes stored a single string/object instead of
+  // an array. Keep that feedback visible without allowing .map() to crash.
+  if (typeof value === "string" && value.trim()) return [value];
+  if (value && typeof value === "object") return [value];
+  return [];
+}
+
+function feedbackText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value == null) return "";
+  try { return JSON.stringify(value); } catch { return String(value); }
+}
+
 function AiMarkingFeedback({ assessment }: { assessment: NonNullable<PracticalResult["aiAssessment"]> }) {
-  const hasFeedback = Boolean(assessment.criterionScores?.length || assessment.strengths?.length || assessment.improvements?.length || assessment.mistakes?.length || assessment.nextSteps?.length || assessment.markingConsiderations?.length || assessment.evidenceLimitations?.length);
+  if (!assessment || typeof assessment !== "object") return null;
+  const markingConsiderations = safeFeedbackArray(assessment.markingConsiderations);
+  const criterionScores = safeFeedbackArray(assessment.criterionScores);
+  const mistakes = safeFeedbackArray(assessment.mistakes);
+  const strengths = safeFeedbackArray(assessment.strengths);
+  const improvements = safeFeedbackArray(assessment.improvements);
+  const nextSteps = safeFeedbackArray(assessment.nextSteps);
+  const evidenceLimitations = safeFeedbackArray(assessment.evidenceLimitations);
+  const hasFeedback = Boolean(markingConsiderations.length || criterionScores.length || mistakes.length || strengths.length || improvements.length || nextSteps.length || evidenceLimitations.length);
   if (!hasFeedback) return <p className="text-xs text-[#A5A5A0]">Detailed learning feedback is not available for this older assessment. New AI markings will include criterion explanations and correction guidance.</p>;
   return <details className="mt-3 rounded-xl border border-violet-300/25 bg-violet-300/[.06] p-3">
     <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-bold text-violet-100">View marking feedback</summary>
     <div className="mt-3 space-y-3 text-sm text-[#D8D8D2]">
-      {assessment.markingConsiderations?.length ? <div><b className="text-violet-100">Marking considerations</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.markingConsiderations.map((item,i)=><li key={i}>{item}</li>)}</ul></div> : null}
-      {assessment.criterionScores?.length ? <div><b className="text-violet-100">Criterion-by-criterion marking</b><div className="mt-2 space-y-2">{assessment.criterionScores.map((item,i)=><div key={i} className="rounded-lg border border-white/10 bg-black/20 p-3"><div className="flex flex-wrap justify-between gap-2"><b>{item.criterion || `Criterion ${i+1}`}</b><span className="font-bold text-cyan-100">{item.score ?? "—"} / {item.maxScore ?? "—"}</span></div>{item.reasoning && <p className="mt-1">{item.reasoning}</p>}{item.feedback && <p className="mt-1">{item.feedback}</p>}{item.evidence && <p className="mt-1 text-xs text-[#A5A5A0]">Evidence: {item.evidence}</p>}</div>)}</div></div> : null}
-      {assessment.mistakes?.length ? <div><b className="text-rose-200">Mistakes to correct</b><div className="mt-2 space-y-2">{assessment.mistakes.map((item,i)=><div key={i} className="rounded-lg border border-rose-300/15 bg-rose-300/[.04] p-3"><b>{item.mistake || `Improvement ${i+1}`}</b>{item.whyItMatters && <p className="mt-1">{item.whyItMatters}</p>}{item.evidence && <p className="mt-1 text-xs text-[#A5A5A0]">Evidence: {item.evidence}</p>}{item.howToCorrect && <p className="mt-2 text-emerald-100"><b>How to correct it:</b> {item.howToCorrect}</p>}</div>)}</div></div> : null}
-      {assessment.strengths?.length ? <div><b className="text-emerald-200">What you did well</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.strengths.map((item,i)=><li key={i}>{item}</li>)}</ul></div> : null}
-      {assessment.improvements?.length ? <div><b className="text-amber-100">Areas to improve</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.improvements.map((item,i)=><li key={i}>{item}</li>)}</ul></div> : null}
-      {assessment.nextSteps?.length ? <div><b className="text-cyan-100">What to practise next</b><ol className="mt-1 list-decimal space-y-1 pl-5">{assessment.nextSteps.map((item,i)=><li key={i}>{item}</li>)}</ol></div> : null}
-      {assessment.evidenceLimitations?.length ? <div><b className="text-amber-100">Evidence not verified</b><ul className="mt-1 list-disc space-y-1 pl-5">{assessment.evidenceLimitations.map((item,i)=><li key={i}>{item}</li>)}</ul></div> : null}
+      {markingConsiderations.length ? <div><b className="text-violet-100">Marking considerations</b><ul className="mt-1 list-disc space-y-1 pl-5">{markingConsiderations.map((item,i)=><li key={i}>{feedbackText(item)}</li>)}</ul></div> : null}
+      {criterionScores.length ? <div><b className="text-violet-100">Criterion-by-criterion marking</b><div className="mt-2 space-y-2">{criterionScores.map((item,i)=><div key={i} className="rounded-lg border border-white/10 bg-black/20 p-3"><div className="flex flex-wrap justify-between gap-2"><b>{item?.criterion || `Criterion ${i+1}`}</b><span className="font-bold text-cyan-100">{item?.score ?? "—"} / {item?.maxScore ?? "—"}</span></div>{item?.reasoning && <p className="mt-1">{feedbackText(item.reasoning)}</p>}{item?.feedback && <p className="mt-1">{feedbackText(item.feedback)}</p>}{item?.evidence && <p className="mt-1 text-xs text-[#A5A5A0]">Evidence: {feedbackText(item.evidence)}</p>}</div>)}</div></div> : null}
+      {mistakes.length ? <div><b className="text-rose-200">Mistakes to correct</b><div className="mt-2 space-y-2">{mistakes.map((item,i)=><div key={i} className="rounded-lg border border-rose-300/15 bg-rose-300/[.04] p-3"><b>{item?.mistake || `Improvement ${i+1}`}</b>{item?.whyItMatters && <p className="mt-1">{feedbackText(item.whyItMatters)}</p>}{item?.evidence && <p className="mt-1 text-xs text-[#A5A5A0]">Evidence: {feedbackText(item.evidence)}</p>}{item?.howToCorrect && <p className="mt-2 text-emerald-100"><b>How to correct it:</b> {feedbackText(item.howToCorrect)}</p>}</div>)}</div></div> : null}
+      {strengths.length ? <div><b className="text-emerald-200">What you did well</b><ul className="mt-1 list-disc space-y-1 pl-5">{strengths.map((item,i)=><li key={i}>{feedbackText(item)}</li>)}</ul></div> : null}
+      {improvements.length ? <div><b className="text-amber-100">Areas to improve</b><ul className="mt-1 list-disc space-y-1 pl-5">{improvements.map((item,i)=><li key={i}>{feedbackText(item)}</li>)}</ul></div> : null}
+      {nextSteps.length ? <div><b className="text-cyan-100">What to practise next</b><ol className="mt-1 list-decimal space-y-1 pl-5">{nextSteps.map((item,i)=><li key={i}>{feedbackText(item)}</li>)}</ol></div> : null}
+      {evidenceLimitations.length ? <div><b className="text-amber-100">Evidence not verified</b><ul className="mt-1 list-disc space-y-1 pl-5">{evidenceLimitations.map((item,i)=><li key={i}>{feedbackText(item)}</li>)}</ul></div> : null}
     </div>
   </details>;
 }
