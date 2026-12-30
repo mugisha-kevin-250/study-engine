@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { getAuth } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import { getAllTrades, saveTrade } from "@/lib/db";
 import { Edit3, Trash2, X, Briefcase } from "lucide-react";
 import { ArrowLeft, BookOpen, CheckCircle2, CircleAlert, FileVideo, Loader2, Plus, ShieldCheck, Sparkles, UploadCloud, Video } from "lucide-react";
@@ -15,10 +15,18 @@ type TradeOption = { id: string; name: string; description?: string };
 async function authHeaders(json = true) {
   const headers: Record<string, string> = {};
   if (json) headers["Content-Type"] = "application/json";
-  const auth = getAuth();
+  // Use the app's single initialized Firebase Auth instance. Calling getAuth()
+  // here can throw when Firebase is not configured, before the workspace can
+  // show a useful in-page error.
+  if (!auth) {
+    throw new Error("Firebase Authentication is not configured. Check the NEXT_PUBLIC_FIREBASE_* environment variables in Render.");
+  }
   await auth.authStateReady();
   const user = auth.currentUser;
-  if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
+  if (!user) {
+    throw new Error("Your teacher sign-in has expired. Sign in again, then reopen Practical Assessments.");
+  }
+  headers.Authorization = `Bearer ${await user.getIdToken()}`;
   return headers;
 }
 async function send(body: unknown) {
