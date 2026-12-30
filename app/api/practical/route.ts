@@ -337,16 +337,24 @@ export async function GET(request:Request){
    const sessions=await db.collection("practical_sessions").find(filter).sort({startedAt:-1}).limit(100).toArray();
    return NextResponse.json({sessions});
   }
-  // Student task feeds must be scoped to the authenticated student's trade and level.
+  // Student task feeds are scoped using supported current and legacy profile fields.
+  // Older approved profiles may store trade as trade/class/classId rather than tradeId.
   if (!isTeacher(user,request)) {
-   const student=await db.collection("users").findOne({uid:user.uid,role:"student",status:"approved"},{projection:{_id:0,tradeId:1,level:1}});
+   const student=await db.collection("users").findOne({uid:user.uid,role:"student",status:"approved"});
    if(!student) return NextResponse.json({tasks:[]},{headers:{"Cache-Control":"no-store, max-age=0"}});
-   const trade=await db.collection("academic_trades").findOne({id:String(student.tradeId||"")},{projection:{_id:0,name:1}});
-   const tradeValues=[String(student.tradeId||""),String(trade?.name||"")].filter(Boolean);
+   const rawTradeValues=[student.tradeId,student.trade,student.tradeName,student.classId,student.class,student.className]
+    .map((value:any)=>String(value||"").trim()).filter(Boolean);
+   const tradeDocs=rawTradeValues.length?await db.collection("academic_trades").find({
+    $or:[{id:{$in:rawTradeValues}},{name:{$in:rawTradeValues}}]
+   },{projection:{_id:0,id:1,name:1}}).toArray():[];
+   const tradeValues=[...new Set([...rawTradeValues,...tradeDocs.flatMap((item:any)=>[String(item.id||""),String(item.name||"")]).filter(Boolean)])];
+   const level=String(student.level||student.studyLevel||student.classLevel||"").trim();
+   if(!tradeValues.length||!level) return NextResponse.json({tasks:[]},{headers:{"Cache-Control":"no-store, max-age=0"}});
    const tasks=await db.collection("practical_tasks").find({
-    status:{ $regex:/^\s*published\s*$/i },trade:{$in:tradeValues},level:String(student.level||"")
+    status:{ $regex:/^\\s*published\\s*$/i },trade:{$in:tradeValues},level
    }).sort({createdAt:-1}).limit(100).toArray();
    const studentTasks=tasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
+   console.info("[practical-student-feed]",{uid:user.uid,tradeValues,level,taskCount:studentTasks.length});
    return NextResponse.json({tasks:studentTasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
   }
   const tasks=await db.collection("practical_tasks").find({status:{ $regex:/^\s*published\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
