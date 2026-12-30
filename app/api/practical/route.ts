@@ -344,8 +344,8 @@ export async function GET(request:Request){
    if(!student) return NextResponse.json({tasks:[]},{headers:{"Cache-Control":"no-store, max-age=0"}});
    const rawTradeValues=[student.tradeId,student.trade,student.tradeName,student.classId,student.class,student.className]
     .map((value:any)=>String(value||"").trim()).filter(Boolean);
-   const normalizeTrade=(value:any)=>String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"");
-   const normalizeLevel=(value:any)=>String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"").replace(/^level/,"").replace(/^l(?=\\d)/,"");
+   const normalizeTrade=(value:any)=>String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"");
+   const normalizeLevel=(value:any)=>String(value||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"").replace(/^level/,"").replace(/^l(?=\d)/,"");
    const rawTradeKeys=new Set(rawTradeValues.map(normalizeTrade).filter(Boolean));
    // Resolve profile IDs and display names against the academic trade catalogue,
    // without depending on case-sensitive or legacy field spelling.
