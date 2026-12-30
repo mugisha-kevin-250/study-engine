@@ -121,11 +121,24 @@ SUBMITTED WORK FILE EVIDENCE: ${JSON.stringify(evidence)}
 Return JSON only.`;
  const remoteVideos:any[]=[];
  let generated:any;
+ let aiProvider="gemini";
+ let aiModel=process.env.GEMINI_MODEL||"gemini-2.5-flash";
+ let usedTextOnlyFallback=false;
  try {
   for(const video of videoParts)remoteVideos.push(await uploadVideoForGemini(video.buffer,video.filename,video.mimeType,apiKey));
   const contentParts:any[]=[{text:prompt},...remoteVideos.map(file=>({fileData:{mimeType:file.mimeType,fileUri:file.uri}}))];
-  const response=await generateWithPracticalGemini(contentParts,{responseMimeType:"application/json",temperature:0.1});
-  generated=response.result;
+  try {
+   const response=await generateWithPracticalGemini(contentParts,{responseMimeType:"application/json",temperature:0.1});
+   generated=response.result; aiProvider=response.provider||"gemini"; aiModel=response.model||aiModel;
+  } catch(geminiError) {
+   // OpenAI cannot inspect Gemini-hosted video. It may only grade explicit work-file
+   // evidence, and the generated feedback must disclose that the recording was not reviewed.
+   if(!submittedFiles.length||!process.env.OPENAI_API_KEY)throw geminiError;
+   const fallbackPrompt=prompt+"\n\nIMPORTANT FALLBACK LIMITATION: The video recording could not be analyzed by the fallback provider. Do NOT claim to have watched or reviewed any screen recording, do NOT infer unseen steps, and grade ONLY the extracted submitted work-file evidence and written submission above. For criteria that require visual/process evidence, award no unsupported marks and explain this limitation in evidenceLimitations and markingConsiderations.";
+   const response=await generateWithPracticalGemini([{text:fallbackPrompt}],{responseMimeType:"application/json",temperature:0.1},undefined,{skipGemini:true});
+   generated=response.result; aiProvider=response.provider||"openai"; aiModel=response.model||"gpt-4.1-mini"; usedTextOnlyFallback=true;
+   console.warn("[practical-auto-grade] used text-only AI fallback; screen recording was not assessed");
+  }
  } finally {
   for(const remote of remoteVideos){try{await deleteGeminiVideo(remote.name,apiKey);}catch(error){console.warn("[practical-video-retention] could not delete Gemini temporary file",error);}}
  }
@@ -136,9 +149,9 @@ Return JSON only.`;
  assessment.totalScore=Math.max(0,Math.min(100,score));
  const markedAt=new Date();
  await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{
-  aiAssessment:assessment,aiAssessedAt:markedAt,aiAssessedBy:assessorUid,
+  aiAssessment:assessment,aiAssessedAt:markedAt,aiAssessedBy:assessorUid,aiProvider,aiModel,
   status:"marked",finalScore:assessment.totalScore,
-  teacherFeedback:"Automatically assessed and published by Gemini from the student's screen recording and submitted work.",
+  teacherFeedback:usedTextOnlyFallback?"Automatically assessed using the submitted work files and written submission only. The screen recording was not reviewed because Gemini was unavailable.":"Automatically assessed and published by Gemini from the student's screen recording and submitted work.",
   markedBy:"gemini-auto",markedAt,gradingError:null,updatedAt:markedAt
  }});
  return assessment;
