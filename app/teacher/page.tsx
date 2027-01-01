@@ -32,8 +32,8 @@ const router=useRouter();
 useEffect(()=>{try{setDarkTheme(localStorage.getItem("study-engine-teacher-theme")==="dark");}catch{}},[]);
 useEffect(()=>{
   const handleWorkspaceNavigation=(event:Event)=>{
-    const cycle=(event as CustomEvent<{cycle?:TeacherCycleId}>).detail?.cycle;
-    if(cycle)setActiveCycle(cycle);
+    const detail=(event as CustomEvent<{cycle?:TeacherCycleId|null}>).detail;
+    if(detail && Object.prototype.hasOwnProperty.call(detail,"cycle"))setActiveCycle(detail.cycle??null);
   };
   window.addEventListener("study_engine_teacher_navigate",handleWorkspaceNavigation);
   return ()=>window.removeEventListener("study_engine_teacher_navigate",handleWorkspaceNavigation);
