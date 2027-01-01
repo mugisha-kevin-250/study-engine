@@ -79,7 +79,7 @@ export default function SyllabusBuilder({ initialSyllabus, onSaved, allowedTrade
             ? current.tradeId
             : (visibleTrades[0]?.id || ""),
           level: allowedLevels?.length && !allowedLevels.includes((current.level || "Level 4") as StudentLevel)
-            ? allowedLevels[0]
+            ? (allowedLevels[0] || "Level 4")
             : (current.level || "Level 4"),
         }));
       }
