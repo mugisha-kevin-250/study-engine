@@ -271,7 +271,7 @@ export async function generateWithPracticalGemini(
  */
 export async function generateCollaborativePracticalAI(prompt: string) {
   const tasks: Array<{ provider: string; run: (input: string) => Promise<any> }> = [];
-  if (process.env.GEMINI_API_KEY) tasks.push({ provider: "gemini", run: async () => {
+  if (process.env.GEMINI_API_KEY) tasks.push({ provider: "gemini", run: async (input: string) => {
     const client = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
     const model = client.getGenerativeModel({ model: practicalGeminiModelName(), generationConfig: { temperature: 0.25 } });
     const result = await model.generateContent(input);
