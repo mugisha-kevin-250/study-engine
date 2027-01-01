@@ -5,6 +5,7 @@ import { findActiveTeacherRecord, findTeacherForRequest, requirePracticalUser } 
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
 async function access(user: any, db: any, request: Request) {
   const email = String(user.email || "").toLowerCase();
