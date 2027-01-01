@@ -891,6 +891,11 @@ export async function recordStudentUnfocusedIncident(userId: string): Promise<{ 
     body: JSON.stringify({ action: "record-unfocused", uid: userId }),
   });
   const result = await response.json().catch(() => ({}));
+  if (response.status === 401) {
+    try { localStorage.removeItem(CURRENT_USER_KEY); } catch {}
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("study_engine_session_expired"));
+    return { suspended: false };
+  }
   if (!response.ok) throw new Error(result.error || "Could not record focus incident.");
   return { suspended: Boolean(result.suspended), unfocusedCount: result.unfocusedCount };
 }
@@ -932,6 +937,17 @@ export function subscribeToUserProfile(
         credentials: "include",
         cache: "no-store",
       });
+      if (response.status === 401) {
+        // The browser may still have an old local profile after its HttpOnly
+        // server session has expired or been cleared. Stop polling and clear
+        // that stale profile instead of issuing unauthenticated requests every
+        // few seconds.
+        stopped = true;
+        if (timer) clearInterval(timer);
+        try { localStorage.removeItem(CURRENT_USER_KEY); } catch {}
+        window.dispatchEvent(new CustomEvent("study_engine_session_expired"));
+        return;
+      }
       if (!response.ok) return;
       const payload = await response.json();
       const profile = (payload.user || null) as UserProfile | null;
