@@ -41,17 +41,21 @@ function toDateKey(d: Date): string {
 }
 
 export default function LiveDateTimeCalendarPill({ currentUser }: LiveDateTimeCalendarPillProps) {
-  const [now, setNow] = useState<Date>(() => new Date());
+  const [now, setNow] = useState<Date>(() => new Date(0));
   const [isOpen, setIsOpen] = useState(false);
-  const [events, setEvents] = useState<CalendarEvent[]>(() => getLocalCalendarEvents());
-  const [viewMonth, setViewMonth] = useState<Date>(() => {
-    const d = new Date();
-    return new Date(d.getFullYear(), d.getMonth(), 1);
-  });
-  const [selectedDateKey, setSelectedDateKey] = useState<string>(() => toDateKey(new Date()));
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  // Deterministic initial values keep server and first client render identical.
+  // The real local date/time is applied only after hydration.
+  const [viewMonth, setViewMonth] = useState<Date>(() => new Date(0));
+  const [selectedDateKey, setSelectedDateKey] = useState<string>("1970-01-01");
 
-  // Live 1-second clock
+  // Start the local clock and calendar after hydration.
   useEffect(() => {
+    const initial = new Date();
+    setNow(initial);
+    setViewMonth(new Date(initial.getFullYear(), initial.getMonth(), 1));
+    setSelectedDateKey(toDateKey(initial));
+    try { setEvents(getLocalCalendarEvents()); } catch { /* local cache is optional */ }
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
