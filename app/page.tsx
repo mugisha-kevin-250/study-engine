@@ -56,7 +56,7 @@ import AcademicResults from "@/components/AcademicResults";
 import StudentFeedbackView from "@/components/student/StudentFeedbackView";
 import StudentInternshipView from "@/components/student/StudentInternshipView";
 import SuggestionBoxModal from "@/components/common/SuggestionBoxModal";
-import StudentAIPage from "@/app/student/ai/page";
+import StudentAIPage from "@/components/student/StudentAI";
 
 export default function CatalogPage() {
   const router = useRouter();
@@ -768,7 +768,7 @@ export default function CatalogPage() {
               </div>
             ) : currentUser && currentUser.role === "student" && studentPortalTab === "ai" ? (
               <div className="rounded-2xl bg-[#141416] p-2 text-[#EAEAE6] sm:p-4">
-                <StudentAIPage embedded />
+                <StudentAIPage />
               </div>
             ) : (
               <>
