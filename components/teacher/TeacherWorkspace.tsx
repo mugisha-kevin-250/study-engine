@@ -20,7 +20,7 @@ const TeacherClassesPage = dynamic(() => import("@/components/teacher/TeacherCla
 const TeacherQuestionsPage = dynamic(() => import("@/components/teacher/TeacherQuestions"), { ssr: false, loading: LoadingPanel });
 const TeacherStudentAIPage = dynamic(() => import("@/components/teacher/TeacherStudentAI"), { ssr: false, loading: LoadingPanel });
 const TeacherResultsPage = dynamic(() => import("@/components/teacher/TeacherResults"), { ssr: false, loading: LoadingPanel });
-const PracticalWorkspacePage = dynamic(() => import("@/app/admin/practical/page"), { ssr: false, loading: LoadingPanel });
+const PracticalWorkspacePage = dynamic(() => import("@/components/teacher/PracticalWorkspace"), { ssr: false, loading: LoadingPanel });
 
 export type TeacherCycleId = "syllabus" | "assignments" | "exams" | "classes" | "progress" | "groups" | "practical" | "ai" | "student-ai" | "calendar" | "internships" | "feedback" | "results";
 
