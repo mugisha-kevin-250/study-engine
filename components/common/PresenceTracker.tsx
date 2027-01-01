@@ -585,7 +585,7 @@ export default function PresenceTracker({
                 <span>Multiple Windows Active</span>
               </h4>
               <p className="mt-1 text-[#A1A1AA] leading-relaxed">
-                We noticed another session window open for your account. Please keep only your primary syllabus window active for accurate progress tracking.
+                We noticed another Study Engine window open for your account. Please keep only your primary Study Engine window active so your learning progress is tracked accurately.
               </p>
             </div>
           </div>
