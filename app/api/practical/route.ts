@@ -271,7 +271,7 @@ export async function GET(request:Request){
    try{await requirePracticalUser(request);}
    catch(error){
     if(error instanceof Error&&error.message==="AUTH_REQUIRED"){
-     const publicTasks=await db.collection("practical_tasks").find({status:{ $regex:/^\\s*published\\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
+     const publicTasks=await db.collection("practical_tasks").find({status:{ $regex:/^\s*published\s*$/i }}).sort({createdAt:-1}).limit(100).toArray();
      const safeTasks=publicTasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
      return NextResponse.json({tasks:safeTasks},{headers:{"Cache-Control":"no-store, max-age=0"}});
     }
@@ -358,7 +358,7 @@ export async function GET(request:Request){
    // Fetch published tasks first, then compare normalized trade/level values so
    // legacy profile IDs, case differences and "Level 3"/"3" formats all match.
    const publishedTasks=await db.collection("practical_tasks").find({
-    status:{ $regex:/^\\s*published\\s*$/i }
+    status:{ $regex:/^\s*published\s*$/i }
    }).sort({createdAt:-1}).limit(1000).toArray();
    const tasks=publishedTasks.filter((task:any)=>tradeKeys.has(normalizeTrade(task.trade))&&normalizeLevel(task.level)===levelKey);
    const studentTasks=tasks.map((task:any)=>{const {markingInstructions,aiMarkingGuide,teacherDemo,...visible}=task;return visible;});
