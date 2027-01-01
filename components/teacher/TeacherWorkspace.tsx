@@ -19,9 +19,10 @@ const InternshipManager = dynamic(() => import("@/components/admin/InternshipMan
 const TeacherClassesPage = dynamic(() => import("@/app/teacher/classes/page"), { ssr: false, loading: LoadingPanel });
 const TeacherQuestionsPage = dynamic(() => import("@/app/teacher/questions/page"), { ssr: false, loading: LoadingPanel });
 const TeacherStudentAIPage = dynamic(() => import("@/app/teacher/student-ai/page"), { ssr: false, loading: LoadingPanel });
+const TeacherResultsPage = dynamic(() => import("@/app/teacher/results/page"), { ssr: false, loading: LoadingPanel });
 const PracticalWorkspacePage = dynamic(() => import("@/app/admin/practical/page"), { ssr: false, loading: LoadingPanel });
 
-export type TeacherCycleId = "syllabus" | "assignments" | "exams" | "classes" | "progress" | "groups" | "practical" | "ai" | "student-ai" | "calendar" | "internships" | "feedback";
+export type TeacherCycleId = "syllabus" | "assignments" | "exams" | "classes" | "progress" | "groups" | "practical" | "ai" | "student-ai" | "calendar" | "internships" | "feedback" | "results";
 
 export default function TeacherWorkspace({ cycle }: { cycle: TeacherCycleId }) {
   const [adminUser, setAdminUser] = useState<UserProfile | null>(null);
@@ -49,6 +50,7 @@ export default function TeacherWorkspace({ cycle }: { cycle: TeacherCycleId }) {
     case "practical": return <PracticalWorkspacePage />;
     case "ai": return <TeacherQuestionsPage />;
     case "student-ai": return <TeacherStudentAIPage />;
+    case "results": return <TeacherResultsPage />;
     case "calendar": return <CalendarManager adminUser={adminUser} syllabi={syllabi} />;
     case "internships": return <InternshipManager adminUser={adminUser} trades={trades} />;
     case "feedback": return <SuggestionsInbox adminUser={adminUser} />;
