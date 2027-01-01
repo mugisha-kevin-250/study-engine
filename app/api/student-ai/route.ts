@@ -67,11 +67,11 @@ export async function POST(request: Request) {
       if (message.length < 2) return NextResponse.json({ error: "Enter a question or research topic." }, { status: 400 });
       const recent = await db.collection("student_ai_usage").findOne({ studentUid: user.uid, createdAt: { $gt: new Date(Date.now() - 2500) } });
       if (recent) return NextResponse.json({ error: "Please wait a moment before sending another question." }, { status: 429 });
-      await db.collection("student_ai_usage").insertOne({ studentUid: user.uid, className: setting.className, level: context.level, prompt: message, createdAt: new Date() });
+      const usage = await db.collection("student_ai_usage").insertOne({ studentUid: user.uid, className: setting.className, level: context.level, prompt: message, createdAt: new Date() });
       const result = await generateCollaborativePracticalAI(
         "You are Student Engine AI, a responsible learning and research assistant for Rwanda TVET students. Teach rather than simply do assessed work for the student. Explain concepts clearly, show learning steps, encourage original work and cite sources only when you can provide real verifiable URLs. If uncertain, say so.\nSTUDENT CLASS: " + setting.className + "\nLEVEL: " + context.level + "\nQUESTION: " + message
       );
-      await db.collection("student_ai_usage").updateOne({ studentUid: user.uid, createdAt: { $exists: true } }, { $set: { providers: result.providers, collaborative: result.consensus, completedAt: new Date() } }, { sort: { createdAt: -1 } } as any);
+      await db.collection("student_ai_usage").updateOne({ _id: usage.insertedId }, { $set: { providers: result.providers, collaborative: result.consensus, completedAt: new Date() } });
       return NextResponse.json({ answer: result.answer, providers: result.providers, collaborative: result.consensus }, { headers: { "Cache-Control": "no-store" } });
     }
     return NextResponse.json({ error: "Unsupported Student AI action." }, { status: 400 });
