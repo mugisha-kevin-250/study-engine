@@ -287,11 +287,11 @@ export async function generateCollaborativePracticalAI(prompt: string) {
     ? [item.value]
     : (console.warn("[student-ai] provider unavailable", tasks[index].provider, item.reason), []));
   if (!responses.length) throw new Error("All configured AI providers are temporarily unavailable. Please try again.");
-  if (responses.length === 1) return { answer: responses[0].text, providers: responses.map(item => item.provider), consensus: false };
+  if (responses.length === 1) return { answer: responses[0].text, providers: responses.map(item => item.provider), reviews: responses, consensus: false };
   const synthesisPrompt = "You are the Study Engine AI collaboration coordinator. Combine the independent research answers below into one accurate, clear, student-friendly answer. Resolve disagreements cautiously, do not invent facts, mention meaningful uncertainty, and cite no fake sources.\n\nQUESTION:\n" + prompt + "\n\nINDEPENDENT AI REVIEWS:\n" + responses.map((item, i) => "REVIEW " + (i + 1) + " (" + item.provider + "):\n" + item.text.slice(0, 7000)).join("\n\n");
   const coordinator = tasks.find(task => task.provider === "gemini") || tasks[0];
   let finalAnswer = "";
   try { finalAnswer = await coordinator.run(synthesisPrompt); }
   catch { finalAnswer = responses.map(item => "**" + item.provider + "**\n" + item.text).join("\n\n"); }
-  return { answer: finalAnswer, providers: responses.map(item => item.provider), consensus: responses.length > 1 };
+  return { answer: finalAnswer, providers: responses.map(item => item.provider), reviews: responses, consensus: responses.length > 1 };
 }
