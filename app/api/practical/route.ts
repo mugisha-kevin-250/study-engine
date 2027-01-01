@@ -434,17 +434,17 @@ COURSE: ${String(courseDoc.title||"")}
 COURSE CODE: ${String(courseDoc.courseCode||"")}
 Return JSON only.`;
     const aiStartedAt=Date.now();
-    console.info("[practical-ai-draft] Gemini generation started", {model:process.env.GEMINI_MODEL||"default"});
-    let generated:any;
+    console.info("[practical-ai-draft] collaborative AI generation started");
+    let generatedText="";
     try {
-     const response=await generateWithPracticalGemini([{text:prompt}],{responseMimeType:"application/json",temperature:0.25});
-     generated=response.result;
-     console.info("[practical-ai-draft] Gemini generation completed", {durationMs:Date.now()-aiStartedAt,model:response.model});
+     const team=await generateCollaborativePracticalAI(prompt+"\\n\\nIMPORTANT: Preserve the requested JSON schema exactly. Return valid JSON only, without markdown fences or commentary.");
+     generatedText=team.answer;
+     console.info("[practical-ai-draft] collaborative AI generation completed", {durationMs:Date.now()-aiStartedAt,providers:team.providers});
     } catch(error) {
-     console.error("[practical-ai-draft] Gemini generation failed", {durationMs:Date.now()-aiStartedAt,error:error instanceof Error?error.message:String(error)});
+     console.error("[practical-ai-draft] collaborative AI generation failed", {durationMs:Date.now()-aiStartedAt,error:error instanceof Error?error.message:String(error)});
      throw error;
     }
-    const raw=generated.response.text().replace(/^```json\s*/i,"").replace(/\s*```$/,"");
+    const raw=generatedText.replace(/^```json\\s*/i,"").replace(/\\s*```$/,"");
     let draft:any;try{draft=JSON.parse(raw);}catch{throw new Error("AI returned an invalid draft. Please try again.");}
     const rawRubric=Array.isArray(draft.rubric)?draft.rubric.slice(0,15):[];
     const rubricItems=rawRubric.map((item:any)=>({
