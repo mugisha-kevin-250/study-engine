@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { practicalDb } from "@/lib/server/practical-db";
-import { findActiveTeacherRecord, findTeacherForRequest, requirePracticalUser } from "@/lib/server/practical-auth";
+import { findActiveTeacherRecord, findTeacherForRequest, isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -139,24 +139,33 @@ export async function GET(request: Request) {
       }, { headers: { "Cache-Control": "no-store" } });
     }
     let teacher = await findTeacherForRequest(db, user, request);
-    // A valid teacher login must reach the workspace even before an admin has
-    // assigned classes, levels or courses. Build a minimal profile from the
-    // authenticated MongoDB account when no staff assignment exists yet.
+    // Authentication has already validated this teacher through the signed
+    // teacher session and either the staff or users collection. Do not reject
+    // the teacher merely because an older staff record uses a different ID or
+    // the assignment profile has not been provisioned yet.
     if (!teacher) {
       const email = String(user.email || "").trim().toLowerCase();
-      const account = await db.collection("users").findOne({
-        $or: [{ uid: String(user.uid || "") }, ...(email ? [{ email }] : [])]
-      }, { projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, role: 1, status: 1 } });
-      const isTeacherAccount = String((user as any).role || "").toLowerCase() === "teacher" ||
-        String(account?.role || "").toLowerCase() === "teacher";
-      if (!account || !isTeacherAccount || ["deleted", "suspended", "rejected"].includes(String(account.status || "").toLowerCase())) {
+      const identities: any[] = [];
+      if (String(user.uid || "").trim()) identities.push({ uid: String(user.uid).trim() });
+      if (email) identities.push({ $expr: { $eq: [{ $toLower: "$email" }, email] } });
+      const account = identities.length ? await db.collection("users").findOne({ $or: identities }, {
+        projection: { _id: 0, uid: 1, email: 1, fullName: 1, name: 1, displayName: 1, role: 1, status: 1 }
+      }) : null;
+      const authenticatedTeacher = isTeacher(user, request) || ["teacher", "instructor"].includes(String(account?.role || "").toLowerCase());
+      const blocked = ["deleted", "suspended", "rejected", "disabled"].includes(String(account?.status || "").toLowerCase());
+      if (!authenticatedTeacher || blocked) {
         return NextResponse.json({ error: "TEACHER_ACCESS_REQUIRED" }, { status: 403 });
       }
       teacher = {
-        uid: String(account.uid || user.uid || ""),
-        email: String(account.email || user.email || ""),
-        fullName: String(account.fullName || account.name || account.displayName || ""),
-        role: "teacher", status: "active", classes: [], tradeIds: [], levels: [], courseIds: []
+        uid: String(account?.uid || user.uid || ""),
+        email: String(account?.email || user.email || ""),
+        fullName: String(account?.fullName || account?.name || account?.displayName || ""),
+        role: "teacher", status: "active",
+        classes: user.staffAssignments?.classes || [],
+        tradeIds: user.staffAssignments?.tradeIds || user.staffAssignments?.classes || [],
+        levels: user.staffAssignments?.levels || [],
+        courseIds: user.staffAssignments?.courseIds || [],
+        assignments: user.staffAssignments?.assignments || []
       } as any;
     }
     const { classOptions } = await catalogue(db);
