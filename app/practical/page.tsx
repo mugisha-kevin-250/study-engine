@@ -172,6 +172,10 @@ export default function PracticalAssessmentPage() {
   useEffect(() => {
     if (!recording) return;
     document.documentElement.dataset.examFocusMode = "active";
+    const watermark = document.createElement("style");
+    watermark.dataset.studyExamFocus = "true";
+    watermark.textContent = "html[data-exam-focus-mode=active]::after{content:'STUDY ENGINE  •  EXAM IN PROGRESS';position:fixed;inset:48% auto auto 50%;transform:translate(-50%,-50%) rotate(-24deg);z-index:2147483000;pointer-events:none;white-space:nowrap;font:900 clamp(18px,3vw,42px)/1 system-ui,sans-serif;letter-spacing:.16em;color:rgba(120,190,220,.16);text-shadow:0 1px 1px rgba(0,0,0,.08)}@media print{html[data-exam-focus-mode=active] body{display:none!important}}";
+    document.head.appendChild(watermark);
     const onVisibility = () => {
       if (document.hidden) {
         void sendEvent("tab-hidden", "Focus Mode warning: assessment tab became hidden.");
@@ -217,6 +221,7 @@ export default function PracticalAssessmentPage() {
     document.addEventListener("fullscreenchange", onFullscreen);
     return () => {
       delete document.documentElement.dataset.examFocusMode;
+      watermark.remove();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("copy", onCopy, true);
