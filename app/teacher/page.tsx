@@ -1,9 +1,8 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
-import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {logoutAdmin} from "@/lib/auth";
-import {ArrowRight,BookOpen,CalendarDays,ChartNoAxesCombined,ClipboardList,FileQuestion,GraduationCap,MessageSquare,RefreshCw,Search,ShieldCheck,Sparkles,Users,BriefcaseBusiness,UserRound,Settings,Sun,Moon,LogOut,ChevronDown} from "lucide-react";
+import {ArrowRight,BookOpen,CalendarDays,ChartNoAxesCombined,ClipboardList,FileQuestion,GraduationCap,MessageSquare,RefreshCw,Search,Sparkles,Users,BriefcaseBusiness,UserRound,Sun,Moon,LogOut} from "lucide-react";
 import SiteFooter from "@/components/common/SiteFooter";
 import TeacherWorkspace, { type TeacherCycleId } from "@/components/teacher/TeacherWorkspace";
 import LiveDateTimeCalendarPill from "@/components/common/LiveDateTimeCalendarPill";
