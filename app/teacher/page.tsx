@@ -14,6 +14,7 @@ const tools:Array<{id:TeacherCycleId;title:string;description:string;action:stri
 {id:"assignments",title:"Manage Assignments",description:"Prepare class tasks, review submissions and manage coursework.",action:"Manage assignments",icon:ClipboardList},
 {id:"exams",title:"Exams & Quizzes",description:"Prepare assessments, manage exams and review student responses.",action:"Manage exams",icon:FileQuestion},
 {id:"classes",title:"Class Performance",description:"Explore class results, marks and academic performance.",action:"Explore your class",icon:ChartNoAxesCombined},
+{id:"results",title:"Academic Results",description:"Review academic reports, student marks and result summaries.",action:"View academic results",icon:ChartNoAxesCombined},
 {id:"progress",title:"Student Progress",description:"Follow learning progress and identify where students need support.",action:"View student progress",icon:GraduationCap},
 {id:"groups",title:"Student Groups",description:"Organise collaborative learning and class group activities.",action:"Manage groups",icon:Users},
 {id:"practical",title:"Practical Assessments",description:"Prepare practical tasks and review AI-assisted assessment results.",action:"Open practical workspace",icon:Sparkles},
