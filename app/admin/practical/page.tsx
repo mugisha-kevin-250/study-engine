@@ -304,7 +304,7 @@ export default function PracticalWorkspacePage() {
   return <main className="min-h-screen bg-[#f7faff] text-slate-900">
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-4">
-        <div className="flex items-center gap-3"><Link href="/teacher" className="rounded-full border border-slate-200 bg-white p-2 text-blue-700 shadow-sm hover:bg-blue-50" title="Back to teacher welcome page"><ArrowLeft size={18}/></Link><div><p className="text-xs uppercase tracking-[.2em] text-blue-700">Study Engine</p><h1 className="text-lg font-bold">Practical Examination Workspace</h1></div></div>
+        <div className="flex items-center gap-3"><span className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-blue-700">Teacher workspace</span><div><p className="text-xs uppercase tracking-[.2em] text-blue-700">Study Engine</p><h1 className="text-lg font-bold">Practical Examination Workspace</h1></div></div>
         <div className="flex items-center gap-2"><a href="https://github.com/mugisha-kevin-250/study-engine/releases/latest/download/SkillTrack-Rwanda-Desktop-Setup.exe" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-sm hover:bg-emerald-400"><UploadCloud size={14}/> Download Installer</a><span className="hidden sm:flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800"><ShieldCheck size={14}/> Teacher workspace</span></div>
       </div>
     </header>
