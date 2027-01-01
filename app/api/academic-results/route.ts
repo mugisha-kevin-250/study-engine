@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { practicalDb, ObjectId } from "@/lib/server/practical-db";
-import { isPrimaryAdmin, isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
+import { findTeacherForRequest, isPrimaryAdmin, isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,16 +16,15 @@ export async function GET(request:Request){
   const requestedStudentUid=new URL(request.url).searchParams.get("studentUid");
   if(!teacher && requestedStudentUid && requestedStudentUid!==user.uid) return NextResponse.json({error:"You can only view your own academic results."},{status:403});
   const studentUid=teacher?requestedStudentUid:user.uid;
-  let staff:any=null;
-  if(teacher&&!admin){
-   staff=await mongo.collection("staff").findOne({uid:user.uid,role:"teacher",status:/^(active|approved)$/i});
-   if(!staff) staff=await mongo.collection("staff").findOne({email:new RegExp("^"+asText(user.email).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"$","i"),role:"teacher",status:/^(active|approved)$/i});
-   if(!staff)return NextResponse.json({error:"Active teacher assignment not found."},{status:403});
-  }
-  const allowedTrades=[...new Set([...(staff?.classes||[]),...(staff?.tradeIds||[]),...(Array.isArray(staff?.assignments)?staff.assignments.flatMap((a:any)=>[a.tradeId,a.classId]):[])].map(asText).filter(Boolean))];
-  const allowedLevels=[...new Set([...(staff?.levels||[]),...(Array.isArray(staff?.assignments)?staff.assignments.map((a:any)=>a.level):[])].map(asText).filter(Boolean))];
-  const allowedCourses=[...new Set((staff?.courseIds||[]).map(asText).filter(Boolean))];
-  const allowedAssignments=Array.isArray(staff?.assignments)?staff.assignments:[];
+  // Resolve teacher assignments using the same signed-session and legacy
+  // identity logic as /api/staff. Exact UID matching here previously hid
+  // marks when a valid teacher record used an older UID or email identity.
+  const staff:any=teacher&&!admin?await findTeacherForRequest(mongo,user,request):null;
+  const assignmentSource=staff||user.staffAssignments||{};
+  const allowedTrades=[...new Set([...(assignmentSource.classes||[]),...(assignmentSource.tradeIds||[]),...(Array.isArray(assignmentSource.assignments)?assignmentSource.assignments.flatMap((a:any)=>[a.tradeId,a.classId]):[])].map(asText).filter(Boolean))];
+  const allowedLevels=[...new Set([...(assignmentSource.levels||[]),...(Array.isArray(assignmentSource.assignments)?assignmentSource.assignments.map((a:any)=>a.level):[])].map(asText).filter(Boolean))];
+  const allowedCourses=[...new Set((assignmentSource.courseIds||[]).map(asText).filter(Boolean))];
+  const allowedAssignments=Array.isArray(assignmentSource.assignments)?assignmentSource.assignments:[];
   const assignedPair=(trade:string,level:string)=>allowedAssignments.length
     ? allowedAssignments.some((a:any)=>canonicalTrade(a.tradeId||a.classId)===canonicalTrade(trade)&&asText(a.level)===level)
     : allowedTrades.some((value:string)=>canonicalTrade(value)===canonicalTrade(trade))&&allowedLevels.includes(level);
