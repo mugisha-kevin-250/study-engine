@@ -143,6 +143,12 @@ export default function CatalogPage() {
     }
     loadData();
 
+    const handleStudentSessionExpired = () => {
+      saveStoredSession(null);
+      setCurrentUser(null);
+    };
+    window.addEventListener("study_engine_session_expired", handleStudentSessionExpired);
+
     const handlePresenceUpdate = () => {
       const u = getStoredSession();
       if (!u) return;
@@ -207,6 +213,7 @@ export default function CatalogPage() {
     }
 
     return () => {
+      window.removeEventListener("study_engine_session_expired", handleStudentSessionExpired);
       window.removeEventListener("syllabus_presence_updated", handlePresenceUpdate);
       window.removeEventListener("focus", handlePresenceUpdate);
       window.clearInterval(liveCatalogRefresh);
