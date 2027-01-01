@@ -95,12 +95,7 @@ export async function POST(request: Request) {
         : classAliases.some(value => normalize(value) === normalize(className)) && levelAliases.some(value => normalize(value) === normalize(level));
       if (!admin && (!teacher || !allowed)) return NextResponse.json({ error: "You are not assigned to control AI access for this class and level." }, { status: 403 });
       const trade = await db.collection("academic_trades").findOne({
-        $or: [{ id: className }, { name: { $regex: "^" + className.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\      if (!admin && !canAccessTeacherAssignment(user, className, level)) return NextResponse.json({ error: "You are not assigned to control AI access for this class and level." }, { status: 403 });
-      await db.collection("class_ai_access").updateOne(
-        { className, level },
-        { $set: { className, level, enabled: body.enabled, updatedAt: new Date(), updatedBy: user.uid }, $setOnInsert: { createdAt: new Date() } },
-        { upsert: true }
-      );") + "$", $options: "i" } }]
+        $or: [{ id: className }, { name: className }]
       }, { projection: { _id: 0, id: 1, name: 1 } });
       const aliases = [...new Set([className, String(trade?.id || ""), String(trade?.name || "")].filter(Boolean))];
       await db.collection("class_ai_access").updateOne(
