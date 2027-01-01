@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { getAllTrades, saveTrade } from "@/lib/db";
 import { Edit3, Trash2, X, Briefcase } from "lucide-react";
 import { ArrowLeft, BookOpen, CheckCircle2, CircleAlert, Plus, ShieldCheck, Sparkles, UploadCloud, Video } from "lucide-react";
