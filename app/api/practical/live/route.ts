@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { generateWithPracticalGemini } from "@/lib/server/practical-gemini";
+import { generateWithPracticalGemini, generateCollaborativePracticalAI } from "@/lib/server/practical-gemini";
 import { practicalDb, ObjectId } from "@/lib/server/practical-db";
 import { requirePracticalUser } from "@/lib/server/practical-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 function fail(error: unknown) {
   const message = error instanceof Error ? error.message : "Unexpected live-assessment error";
@@ -28,10 +28,20 @@ export async function POST(request: Request) {
     if (!task) throw new Error("Assessment instructions were not found.");
 
     if (body.action === "finish") {
-      const assessment = session.liveAssessment;
-      if (!assessment || !Number.isFinite(Number(assessment.totalScore))) {
+      const assessment = { ...(session.liveAssessment || {}) };
+      if (!Number.isFinite(Number(assessment.totalScore))) {
         throw new Error("Gemini has not produced a mark yet. Keep monitoring active and try again.");
       }
+      let collaborativeReview:any={enabled:true,providers:[],consensus:false,disputed:false,source:"text review of Gemini live visual assessment and timestamped observations"};
+      try {
+        const reviewPrompt="You are an independent second-stage TVET practical assessment reviewer. You did NOT see the live screen frames. Review only the primary Gemini assessment and its text-only timestamped observations below. Do not claim to have watched the recording or frames. Check score and criterion feedback against the task rubric. Return JSON only: {\"score\":number,\"agrees\":boolean,\"reasoning\":string,\"evidenceConcerns\":string[]}. Score 0-100. Do not invent evidence.\\nTASK: "+task.title+"\\nRUBRIC: "+JSON.stringify(task.rubric||[])+"\\nPRIMARY LIVE ASSESSMENT: "+JSON.stringify(assessment)+"\\nTIMESTAMPED TEXT OBSERVATIONS: "+JSON.stringify((session.liveObservations||[]).slice(-60));
+        const team=await generateCollaborativePracticalAI(reviewPrompt);
+        const reviews=team.reviews.map((review:any)=>{try{const raw=String(review.text||"").trim().replace(/^\`\`\`(?:json)?/i,"").replace(/\`\`\`$/,"").trim();const item=JSON.parse(raw);const score=Number(item.score);return Number.isFinite(score)?{provider:review.provider,score:Math.max(0,Math.min(100,score)),agrees:item.agrees===true,reasoning:String(item.reasoning||"").slice(0,1500),evidenceConcerns:Array.isArray(item.evidenceConcerns)?item.evidenceConcerns.map((v:any)=>String(v).slice(0,400)).slice(0,8):[]}:null;}catch{return null;}}).filter(Boolean) as any[];
+        collaborativeReview={enabled:true,providers:team.providers,consensus:reviews.length>=2,disputed:false,source:"text review of Gemini live visual assessment and timestamped observations",reviews,summary:String(team.answer||"").slice(0,4000)};
+        if(reviews.length>=2){const values=reviews.map((item:any)=>item.score).sort((a:number,b:number)=>a-b);const spread=values[values.length-1]-values[0];if(spread<=15){const mid=Math.floor(values.length/2);assessment.primaryMarkerScore=assessment.totalScore;assessment.totalScore=Math.round((values.length%2?values[mid]:(values[mid-1]+values[mid])/2)*10)/10;collaborativeReview.agreedScore=assessment.totalScore;}else{collaborativeReview.disputed=true;collaborativeReview.scoreSpread=spread;assessment.markingConsiderations=[...(assessment.markingConsiderations||[]),"Collaborative AI reviewers disagreed by more than 15 points; teacher review is required."];}}
+        else collaborativeReview.note="Fewer than two valid AI reviews; primary Gemini score remains provisional.";
+      } catch(error) { collaborativeReview.error=error instanceof Error?error.message:"Collaborative review unavailable"; collaborativeReview.note="Primary live score retained provisionally."; console.warn("[practical-live-collaboration]",error); }
+      assessment.collaborativeReview=collaborativeReview;
       const now = new Date();
       await db.collection("practical_sessions").updateOne(
         { _id: session._id, studentUid: user.uid, status: "recording" },
@@ -41,7 +51,8 @@ export async function POST(request: Request) {
           aiAssessment: assessment,
           finalScore: Math.max(0, Math.min(100, Number(assessment.totalScore))),
           aiAssessedAt: now,
-          aiAssessedBy: "gemini-live-screen",
+          aiAssessedBy: "collaborative-live-screen",
+          collaborativeReview,
           gradingMode: "live-transient-frames",
           updatedAt: now
         } }
