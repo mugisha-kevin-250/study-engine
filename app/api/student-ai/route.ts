@@ -31,9 +31,22 @@ export async function GET(request: Request) {
     const teacher = await findTeacherForRequest(db, user, request);
     const admin = isPrimaryAdmin(user);
     if (!admin && !teacher) throw new Error("TEACHER_ACCESS_REQUIRED");
-    const classes = Array.isArray(teacher?.classes) ? teacher.classes : Array.isArray(teacher?.tradeIds) ? teacher.tradeIds : [];
-    const levels = Array.isArray(teacher?.levels) ? teacher.levels : [];
-    const assignments = classes.flatMap((className: string) => levels.filter((level: string) => admin || canAccessTeacherAssignment(user, className, level)).map((level: string) => ({ className, level })));
+    let assignments: Array<{className:string;level:string}> = [];
+    if (admin) {
+      const [trades, syllabusLevels] = await Promise.all([
+        db.collection("academic_trades").find({}).project({id:1,name:1}).toArray(),
+        db.collection("syllabi").distinct("level", { status: "published" })
+      ]);
+      const classNames = [...new Set(trades.flatMap((trade:any) => [String(trade.id||""),String(trade.name||"")]).filter(Boolean))];
+      assignments = classNames.flatMap(className => syllabusLevels.map((level:any) => ({className,level:String(level)})));
+    } else {
+      const classes = Array.isArray(teacher?.classes) ? teacher.classes : Array.isArray(teacher?.tradeIds) ? teacher.tradeIds : [];
+      const levels = Array.isArray(teacher?.levels) ? teacher.levels : [];
+      const explicit = Array.isArray(teacher?.assignments) ? teacher.assignments : [];
+      assignments = explicit.length
+        ? explicit.map((item:any) => ({className:String(item.tradeId||item.classId||""),level:String(item.level||"")})).filter((item:any) => item.className && item.level)
+        : classes.flatMap((className: string) => levels.filter((level: string) => canAccessTeacherAssignment(user, className, level)).map((level: string) => ({ className, level })));
+    }
     const settings = await db.collection("class_ai_access").find({}).toArray();
     return NextResponse.json({ assignments: assignments.map((item: any) => ({ ...item, enabled: Boolean(settings.find((setting: any) => setting.className === item.className && setting.level === item.level)?.enabled) })) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return responseError(error); }
