@@ -75,7 +75,7 @@ export default function TeacherClassesPage() {
     return marked.length?marked.reduce((n,s)=>n+Number(s.percentage||0),0)/marked.length:null;
   },[groups]);
 
-  return <main className="min-h-screen bg-slate-50 text-slate-900">
+  return <div className="min-h-screen bg-slate-50 text-slate-900">
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -119,5 +119,5 @@ export default function TeacherClassesPage() {
         </div>)}</div>}
       </section>)}</div>}
     </div>
-  </main>;
+  </div>;
 }
