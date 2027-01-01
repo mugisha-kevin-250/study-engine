@@ -33,6 +33,7 @@ type PracticalResult = {
     markingConsiderations?: string[];
     criterionScores?: { criterion?: string; score?: number; maxScore?: number; feedback?: string; reasoning?: string; evidence?: string }[];
     evidenceLimitations?: string[];
+    collaborativeReview?: { providers?: string[]; consensus?: boolean; disputed?: boolean; reviews?: { provider?: string; score?: number; reasoning?: string }[] };
   } | null;
   finalScore?: number;
   teacherFeedback?: string;
@@ -70,11 +71,12 @@ function AiMarkingFeedback({ assessment }: { assessment: NonNullable<PracticalRe
   const improvements = safeFeedbackArray(assessment.improvements);
   const nextSteps = safeFeedbackArray(assessment.nextSteps);
   const evidenceLimitations = safeFeedbackArray(assessment.evidenceLimitations);
-  const hasFeedback = Boolean(markingConsiderations.length || criterionScores.length || mistakes.length || strengths.length || improvements.length || nextSteps.length || evidenceLimitations.length);
+  const hasFeedback = Boolean(markingConsiderations.length || criterionScores.length || mistakes.length || strengths.length || improvements.length || nextSteps.length || evidenceLimitations.length || assessment.collaborativeReview);
   if (!hasFeedback) return <p className="text-xs text-[#A5A5A0]">Detailed learning feedback is not available for this older assessment. New AI markings will include criterion explanations and correction guidance.</p>;
   return <details className="mt-3 rounded-xl border border-violet-300/25 bg-violet-300/[.06] p-3">
     <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-bold text-violet-100">View marking feedback</summary>
     <div className="mt-3 space-y-3 text-sm text-[#D8D8D2]">
+      {assessment.collaborativeReview ? <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/5 p-3 text-xs text-cyan-100"><b>Collaborative AI review:</b> {(assessment.collaborativeReview.providers||[]).join(" · ")||"AI review unavailable"}. {assessment.collaborativeReview.disputed?"Reviewers disagreed; your teacher must review the mark.":assessment.collaborativeReview.consensus?"Multiple AI reviewers checked the assessment.":"The mark is provisional because a multi-provider consensus was not available."}</div> : null}
       {markingConsiderations.length ? <div><b className="text-violet-100">Marking considerations</b><ul className="mt-1 list-disc space-y-1 pl-5">{markingConsiderations.map((item,i)=><li key={i}>{feedbackText(item)}</li>)}</ul></div> : null}
       {criterionScores.length ? <div><b className="text-violet-100">Criterion-by-criterion marking</b><div className="mt-2 space-y-2">{criterionScores.map((item,i)=><div key={i} className="rounded-lg border border-white/10 bg-black/20 p-3"><div className="flex flex-wrap justify-between gap-2"><b>{item?.criterion || `Criterion ${i+1}`}</b><span className="font-bold text-cyan-100">{item?.score ?? "—"} / {item?.maxScore ?? "—"}</span></div>{item?.reasoning && <p className="mt-1">{feedbackText(item.reasoning)}</p>}{item?.feedback && <p className="mt-1">{feedbackText(item.feedback)}</p>}{item?.evidence && <p className="mt-1 text-xs text-[#A5A5A0]">Evidence: {feedbackText(item.evidence)}</p>}</div>)}</div></div> : null}
       {mistakes.length ? <div><b className="text-rose-200">Mistakes to correct</b><div className="mt-2 space-y-2">{mistakes.map((item,i)=><div key={i} className="rounded-lg border border-rose-300/15 bg-rose-300/[.04] p-3"><b>{item?.mistake || `Improvement ${i+1}`}</b>{item?.whyItMatters && <p className="mt-1">{feedbackText(item.whyItMatters)}</p>}{item?.evidence && <p className="mt-1 text-xs text-[#A5A5A0]">Evidence: {feedbackText(item.evidence)}</p>}{item?.howToCorrect && <p className="mt-2 text-emerald-100"><b>How to correct it:</b> {feedbackText(item.howToCorrect)}</p>}</div>)}</div></div> : null}

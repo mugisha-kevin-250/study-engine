@@ -262,3 +262,36 @@ export async function generateWithPracticalGemini(
   if (lastError instanceof Error) throw lastError;
   throw new Error("All configured Study Engine AI providers are temporarily unavailable. Please retry shortly.");
 }
+
+
+/**
+ * Collaborative text assistant: every configured text-capable provider is asked
+ * independently. A final synthesis is performed by the first available provider
+ * after the individual reviews are collected. Failed providers never block others.
+ */
+export async function generateCollaborativePracticalAI(prompt: string) {
+  const tasks: Array<{ provider: string; run: (input: string) => Promise<any> }> = [];
+  if (process.env.GEMINI_API_KEY) tasks.push({ provider: "gemini", run: async (input: string) => {
+    const client = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+    const model = client.getGenerativeModel({ model: practicalGeminiModelName(), generationConfig: { temperature: 0.25 } });
+    const result = await model.generateContent(input);
+    return result.response.text();
+  }});
+  if (process.env.GROQ_API_KEY) tasks.push({ provider: "groq", run: async (input: string) => (await generateOpenAICompatible("groq", input, { temperature: 0.25 })).result.response.text() });
+  if (process.env.OPENROUTER_API_KEY) tasks.push({ provider: "openrouter", run: async (input: string) => (await generateOpenAICompatible("openrouter", input, { temperature: 0.25 })).result.response.text() });
+  if (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN) tasks.push({ provider: "cloudflare", run: async (input: string) => (await generateWithCloudflare(input, { temperature: 0.25 })).result.response.text() });
+  if (process.env.OPENAI_API_KEY) tasks.push({ provider: "openai", run: async (input: string) => (await generateOpenAICompatible("openai", input, { temperature: 0.25 })).result.response.text() });
+  if (!tasks.length) throw new Error("No Student Engine AI providers are configured on the server.");
+  const settled = await Promise.allSettled(tasks.map(async task => ({ provider: task.provider, text: await task.run(prompt) })));
+  const responses = settled.flatMap((item, index) => item.status === "fulfilled"
+    ? [item.value]
+    : (console.warn("[student-ai] provider unavailable", tasks[index].provider, item.reason), []));
+  if (!responses.length) throw new Error("All configured AI providers are temporarily unavailable. Please try again.");
+  if (responses.length === 1) return { answer: responses[0].text, providers: responses.map(item => item.provider), reviews: responses, consensus: false };
+  const synthesisPrompt = "You are the Study Engine AI collaboration coordinator. Combine the independent research answers below into one accurate, clear, student-friendly answer. Resolve disagreements cautiously, do not invent facts, mention meaningful uncertainty, and cite no fake sources. Preserve the requested output format exactly; when JSON is requested, return valid JSON only with no markdown fences or extra prose.\n\nQUESTION:\n" + prompt + "\n\nINDEPENDENT AI REVIEWS:\n" + responses.map((item, i) => "REVIEW " + (i + 1) + " (" + item.provider + "):\n" + item.text.slice(0, 7000)).join("\n\n");
+  const coordinator = tasks.find(task => task.provider === responses[0].provider) || tasks[0];
+  let finalAnswer = "";
+  try { finalAnswer = await coordinator.run(synthesisPrompt); }
+  catch { finalAnswer = responses.map(item => "**" + item.provider + "**\n" + item.text).join("\n\n"); }
+  return { answer: finalAnswer, providers: responses.map(item => item.provider), reviews: responses, consensus: responses.length > 1 };
+}

@@ -18,6 +18,7 @@ const tools=[
 {title:"Student Groups",description:"Organise collaborative learning and class group activities.",href:"/admin?tab=groups",action:"Manage groups",icon:Users},
 {title:"Practical Assessments",description:"Prepare practical tasks and review AI-assisted assessment results.",href:"/practical",action:"Open practical workspace",icon:Sparkles},
 {title:"Teacher AI Assistant",description:"Prepare lessons, questions and classroom assessments with AI support.",href:"/teacher/questions",action:"Open teacher AI",icon:MessageSquare},
+{title:"Student Engine AI Access",description:"Turn collaborative Student AI on or off for each assigned class.",href:"/teacher/student-ai",action:"Manage class AI",icon:Sparkles},
 {title:"Calendar & Events",description:"Manage academic dates, class events and teaching schedules.",href:"/admin?tab=calendar",action:"Open calendar",icon:CalendarDays},
 {title:"Internships",description:"Manage internship activities and student placements.",href:"/admin?tab=internships",action:"Manage internships",icon:BriefcaseBusiness},
 {title:"Student Feedback",description:"Read student feedback and follow up on learning concerns.",href:"/admin?tab=feedback",action:"View feedback",icon:MessageSquare}

@@ -171,26 +171,65 @@ export default function PracticalAssessmentPage() {
 
   useEffect(() => {
     if (!recording) return;
+    document.documentElement.dataset.examFocusMode = "active";
+    const watermark = document.createElement("style");
+    watermark.dataset.studyExamFocus = "true";
+    watermark.textContent = "html[data-exam-focus-mode=active]::after{content:'STUDY ENGINE  •  EXAM IN PROGRESS';position:fixed;inset:48% auto auto 50%;transform:translate(-50%,-50%) rotate(-24deg);z-index:2147483000;pointer-events:none;white-space:nowrap;font:900 clamp(18px,3vw,42px)/1 system-ui,sans-serif;letter-spacing:.16em;color:rgba(120,190,220,.16);text-shadow:0 1px 1px rgba(0,0,0,.08)}@media print{html[data-exam-focus-mode=active] body{display:none!important}}";
+    document.head.appendChild(watermark);
     const onVisibility = () => {
       if (document.hidden) {
-        void sendEvent("tab-hidden", "Assessment tab became hidden; browser background capture may be throttled.");
-        setMessage("Your assessment page is in the background.");
-      } else if (recording) {
-        setMessage("Exam page is visible again. Check that screen sharing is still active before continuing.");
+        void sendEvent("tab-hidden", "Focus Mode warning: assessment tab became hidden.");
+        setMessage("Focus Mode warning: your assessment page is in the background. This has been recorded for your teacher.");
+      } else {
+        setMessage("Assessment page is visible again. Continue your practical work.");
       }
     };
-    const onBlur = () => void sendEvent("window-blur", "Browser window lost focus");
-    const onCopy = () => void sendEvent("copy-attempt", "Copy event inside assessment page");
-    const onPaste = () => void sendEvent("paste-attempt", "Paste event inside assessment page");
+    const onBlur = () => void sendEvent("window-blur", "Focus Mode warning: assessment window lost focus.");
+    const onCopy = (event: ClipboardEvent) => {
+      event.preventDefault();
+      void sendEvent("copy-attempt", "Clipboard copy was blocked inside the assessment interface.");
+      setMessage("Copying assessment-page content is disabled during Focus Mode.");
+    };
+    const onPaste = (event: ClipboardEvent) => {
+      event.preventDefault();
+      void sendEvent("paste-attempt", "Clipboard paste was blocked inside the assessment interface.");
+      setMessage("Pasting into the assessment interface is disabled during Focus Mode. Use your approved practical tools.");
+    };
+    const onCut = (event: ClipboardEvent) => { event.preventDefault(); void sendEvent("cut-attempt", "Clipboard cut was blocked inside the assessment interface."); };
+    const onContext = (event: MouseEvent) => { event.preventDefault(); void sendEvent("context-menu-attempt", "Context menu blocked inside the assessment interface."); };
+    const onKey = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && ["c","x","v","p","s","u"].includes(key)) {
+        event.preventDefault();
+        void sendEvent("shortcut-blocked", "Blocked keyboard shortcut: "+key);
+      }
+      if (key === "printscreen") void sendEvent("screenshot-key-attempt", "Print Screen key detected; operating-system screenshots cannot be fully blocked by a web page.");
+    };
+    const onFullscreen = () => {
+      if (!document.fullscreenElement) {
+        void sendEvent("fullscreen-exit", "Focus Mode warning: fullscreen was exited.");
+        setMessage("Focus Mode warning: fullscreen was exited. This has been recorded for your teacher.");
+      }
+    };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);
-    document.addEventListener("copy", onCopy);
-    document.addEventListener("paste", onPaste);
+    document.addEventListener("copy", onCopy, true);
+    document.addEventListener("paste", onPaste, true);
+    document.addEventListener("cut", onCut, true);
+    document.addEventListener("contextmenu", onContext, true);
+    document.addEventListener("keydown", onKey, true);
+    document.addEventListener("fullscreenchange", onFullscreen);
     return () => {
+      delete document.documentElement.dataset.examFocusMode;
+      watermark.remove();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", onBlur);
-      document.removeEventListener("copy", onCopy);
-      document.removeEventListener("paste", onPaste);
+      document.removeEventListener("copy", onCopy, true);
+      document.removeEventListener("paste", onPaste, true);
+      document.removeEventListener("cut", onCut, true);
+      document.removeEventListener("contextmenu", onContext, true);
+      document.removeEventListener("keydown", onKey, true);
+      document.removeEventListener("fullscreenchange", onFullscreen);
     };
   }, [recording, sendEvent]);
 
@@ -208,9 +247,12 @@ export default function PracticalAssessmentPage() {
   };
 
   const start = async (task: Task) => {
-    setBusy(true); setMessage("Requesting permission to record your assessment screen...");
+    setBusy(true); setMessage("Enabling Focus Mode and requesting permission to record your assessment screen...");
     let stream: MediaStream | null = null;
     try {
+      if (document.documentElement.requestFullscreen) {
+        try { await document.documentElement.requestFullscreen(); } catch { void sendEvent("fullscreen-unavailable", "Browser did not allow fullscreen mode; assessment continues with focus warnings."); }
+      }
       if (!navigator.mediaDevices?.getDisplayMedia || typeof MediaRecorder === "undefined") throw new Error("This browser does not support screen recording. Use the latest Chrome or Edge browser.");
       stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 8, max: 12 }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
       const started = await post({ action: "start-session", taskId: task._id, rulesAcknowledged: true, monitorSource: "browser-screen-recording" });
