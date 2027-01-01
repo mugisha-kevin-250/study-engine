@@ -355,6 +355,5 @@ export default function PracticalWorkspacePage() {
       </section>
       <p className="flex items-start gap-2 text-xs text-slate-500"><CircleAlert size={15} className="shrink-0"/> Study Engine AI assesses only the files and written work submitted by the student. No screen recordings or snapshots are stored. If a practical criterion cannot be verified from submitted files, the AI explains that limitation rather than guessing.</p>
     </div>
-      <SiteFooter />
   </main>;
 }
