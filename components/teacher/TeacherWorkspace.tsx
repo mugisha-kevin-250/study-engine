@@ -41,7 +41,7 @@ export default function TeacherWorkspace({ cycle }: { cycle: TeacherCycleId }) {
   }, []);
 
   switch (cycle) {
-    case "syllabus": return <SyllabusBuilder />;
+    case "syllabus": return <SyllabusBuilder onSaved={() => window.dispatchEvent(new CustomEvent("study_engine_teacher_navigate", { detail: { cycle: null } }))} />;
     case "assignments": return <AssignmentManager syllabi={syllabi} trades={trades} adminEmail={adminUser?.email} />;
     case "exams": return <ExamManager adminUser={adminUser} syllabi={syllabi} trades={trades} />;
     case "classes": return <TeacherClassesPage />;
