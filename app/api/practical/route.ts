@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateWithPracticalGemini } from "@/lib/server/practical-gemini";
+import { generateWithPracticalGemini, generateCollaborativePracticalAI } from "@/lib/server/practical-gemini";
 import { extractPracticalEvidence } from "@/lib/server/practical-evidence";
 import { practicalDb, recordingsBucket, ObjectId } from "@/lib/server/practical-db";
 import { isTeacher, isPrimaryAdmin, requirePracticalUser, studentCookie, teacherCookie, canAccessTeacherAssignment } from "@/lib/server/practical-auth";
@@ -148,9 +148,27 @@ Return JSON only.`;
  const score=Number(assessment.totalScore);
  if(!Number.isFinite(score)) throw new Error("Gemini response did not include a numeric totalScore.");
  assessment.totalScore=Math.max(0,Math.min(100,score));
+ // Gemini reviews the actual recording. Other configured text-capable providers
+ // independently audit the primary report and extracted files; they are never
+ // told they watched the video. A consensus score is used only when reviewers agree.
+ let collaborativeReview:any={enabled:true,providers:[],consensus:false,disputed:false,source:"independent text review of primary marker report and extracted work evidence"};
+ try {
+  const reviewPrompt="You are an independent second-stage TVET practical assessment reviewer. You did NOT watch the student screen recording. Review only the primary marker report and extracted work-file evidence below. Never claim to have seen video or actions. Check the primary score against the teacher rubric and evidence. Return JSON only: {\"score\":number,\"agrees\":boolean,\"reasoning\":string,\"evidenceConcerns\":string[]}. Score 0-100. Do not invent evidence.\\nTASK: "+task.title+"\\nRUBRIC: "+JSON.stringify(task.rubric)+"\\nEXTRACTED WORK FILE EVIDENCE: "+JSON.stringify(evidence)+"\\nPRIMARY MULTIMODAL ASSESSMENT: "+JSON.stringify(assessment);
+  const team=await generateCollaborativePracticalAI(reviewPrompt);
+  const scored=team.reviews.map((review:any)=>{
+   try { const cleaned=String(review.text||"").trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim(); const parsed=JSON.parse(cleaned); const value=Number(parsed.score); return Number.isFinite(value)?{provider:review.provider,score:Math.max(0,Math.min(100,value)),agrees:parsed.agrees===true,reasoning:String(parsed.reasoning||"").slice(0,1600),evidenceConcerns:Array.isArray(parsed.evidenceConcerns)?parsed.evidenceConcerns.map((v:any)=>String(v).slice(0,500)).slice(0,8):[]}:null; } catch { return null; }
+  }).filter(Boolean) as any[];
+  collaborativeReview={enabled:true,providers:team.providers,consensus:scored.length>=2,disputed:false,source:"independent text review of primary marker report and extracted work evidence",reviews:scored,summary:String(team.answer||"").slice(0,5000)};
+  if(scored.length>=2){
+   const values=scored.map((item:any)=>item.score).sort((a:number,b:number)=>a-b); const spread=values[values.length-1]-values[0];
+   if(spread<=15){ const middle=Math.floor(values.length/2); const agreedScore=values.length%2?values[middle]:(values[middle-1]+values[middle])/2; assessment.primaryMarkerScore=assessment.totalScore; assessment.totalScore=Math.round(agreedScore*10)/10; collaborativeReview.agreedScore=assessment.totalScore; }
+   else { collaborativeReview.disputed=true; collaborativeReview.scoreSpread=spread; assessment.markingConsiderations=[...(Array.isArray(assessment.markingConsiderations)?assessment.markingConsiderations:[]),"Collaborative AI reviewers disagreed by more than 15 points. The primary multimodal mark has been retained provisionally for teacher review."]; assessment.integrityFlags=[...(Array.isArray(assessment.integrityFlags)?assessment.integrityFlags:[]),"Collaborative AI marking disagreement: teacher review required."]; }
+  } else { collaborativeReview.consensus=false; collaborativeReview.note="Fewer than two configured providers returned a valid independent review; the primary multimodal score remains provisional."; }
+ } catch(error) { collaborativeReview.error=error instanceof Error?error.message:"Collaborative review unavailable"; collaborativeReview.note="Primary multimodal assessment retained provisionally; collaborative reviewers could not complete."; console.warn("[practical-collaborative-marking] secondary review unavailable",error); }
+ assessment.collaborativeReview=collaborativeReview;
  const markedAt=new Date();
  await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{
-  aiAssessment:assessment,aiAssessedAt:markedAt,aiAssessedBy:assessorUid,aiProvider,aiModel,
+  aiAssessment:assessment,aiAssessedAt:markedAt,aiAssessedBy:assessorUid,aiProvider,aiModel,collaborativeReview,
   status:"marked",finalScore:assessment.totalScore,
   teacherFeedback:usedTextOnlyFallback?"Automatically assessed using the submitted work files and written submission only. The screen recording was not reviewed because Gemini was unavailable.":"Automatically assessed and published by Gemini from the student's screen recording and submitted work.",
   markedBy:"gemini-auto",markedAt,gradingError:null,updatedAt:markedAt
