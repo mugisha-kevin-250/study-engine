@@ -16,10 +16,10 @@ const GroupManager = dynamic(() => import("@/components/admin/GroupManager"), { 
 const CalendarManager = dynamic(() => import("@/components/admin/CalendarManager"), { ssr: false, loading: LoadingPanel });
 const SuggestionsInbox = dynamic(() => import("@/components/admin/SuggestionsInbox"), { ssr: false, loading: LoadingPanel });
 const InternshipManager = dynamic(() => import("@/components/admin/InternshipManager"), { ssr: false, loading: LoadingPanel });
-const TeacherClassesPage = dynamic(() => import("@/app/teacher/classes/page"), { ssr: false, loading: LoadingPanel });
-const TeacherQuestionsPage = dynamic(() => import("@/app/teacher/questions/page"), { ssr: false, loading: LoadingPanel });
-const TeacherStudentAIPage = dynamic(() => import("@/app/teacher/student-ai/page"), { ssr: false, loading: LoadingPanel });
-const TeacherResultsPage = dynamic(() => import("@/app/teacher/results/page"), { ssr: false, loading: LoadingPanel });
+const TeacherClassesPage = dynamic(() => import("@/components/teacher/TeacherClasses"), { ssr: false, loading: LoadingPanel });
+const TeacherQuestionsPage = dynamic(() => import("@/components/teacher/TeacherQuestions"), { ssr: false, loading: LoadingPanel });
+const TeacherStudentAIPage = dynamic(() => import("@/components/teacher/TeacherStudentAI"), { ssr: false, loading: LoadingPanel });
+const TeacherResultsPage = dynamic(() => import("@/components/teacher/TeacherResults"), { ssr: false, loading: LoadingPanel });
 const PracticalWorkspacePage = dynamic(() => import("@/app/admin/practical/page"), { ssr: false, loading: LoadingPanel });
 
 export type TeacherCycleId = "syllabus" | "assignments" | "exams" | "classes" | "progress" | "groups" | "practical" | "ai" | "student-ai" | "calendar" | "internships" | "feedback" | "results";
