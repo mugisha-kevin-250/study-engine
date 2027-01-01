@@ -170,7 +170,7 @@ Return JSON only.`;
  await db.collection("practical_sessions").updateOne({_id:session._id},{$set:{
   aiAssessment:assessment,aiAssessedAt:markedAt,aiAssessedBy:assessorUid,aiProvider,aiModel,collaborativeReview,
   status:"marked",finalScore:assessment.totalScore,
-  teacherFeedback:usedTextOnlyFallback?"Automatically assessed using the submitted work files and written submission only. The screen recording was not reviewed because Gemini was unavailable.":"Automatically assessed and published by Gemini from the student's screen recording and submitted work.",
+  teacherFeedback:usedTextOnlyFallback?"Automatically assessed using the submitted work files and written submission only. The screen recording was not reviewed because Gemini was unavailable.":"Automatically assessed from the Gemini multimodal recording review and the available collaborative AI evidence audit. Teacher review is required when reviewers disagree.",
   markedBy:"gemini-auto",markedAt,gradingError:null,updatedAt:markedAt
  }});
  return assessment;
