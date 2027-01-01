@@ -112,7 +112,7 @@ export async function POST(request: Request) {
     }
     if (body.action === "chat") {
       const context = await studentContext(db, user.uid);
-      const setting = await db.collection("class_ai_access").findOne({ className: { $in: context.classNames }, level: context.level, enabled: true });
+      const setting = await enabledClassSetting(db, context);
       if (!setting) return NextResponse.json({ error: "Student Engine AI is currently turned off by your class teacher." }, { status: 403 });
       const message = String(body.message || "").trim().slice(0, 5000);
       if (message.length < 2) return NextResponse.json({ error: "Enter a question or research topic." }, { status: 400 });
