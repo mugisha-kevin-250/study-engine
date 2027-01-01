@@ -30,6 +30,14 @@ const [accountMenuOpen,setAccountMenuOpen]=useState(false),[activeCycle,setActiv
 const [darkTheme,setDarkTheme]=useState(false);
 const router=useRouter();
 useEffect(()=>{try{setDarkTheme(localStorage.getItem("study-engine-teacher-theme")==="dark");}catch{}},[]);
+useEffect(()=>{
+  const handleWorkspaceNavigation=(event:Event)=>{
+    const cycle=(event as CustomEvent<{cycle?:TeacherCycleId}>).detail?.cycle;
+    if(cycle)setActiveCycle(cycle);
+  };
+  window.addEventListener("study_engine_teacher_navigate",handleWorkspaceNavigation);
+  return ()=>window.removeEventListener("study_engine_teacher_navigate",handleWorkspaceNavigation);
+},[]);
 function toggleTheme(){setDarkTheme(current=>{const next=!current;try{localStorage.setItem("study-engine-teacher-theme",next?"dark":"light");}catch{}return next;});}
 async function handleTeacherLogout(){try{await logoutAdmin();}finally{router.replace("/teacher/login");}}
 const toolsTrack=useRef<HTMLDivElement|null>(null);
