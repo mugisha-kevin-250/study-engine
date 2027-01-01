@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateWithPracticalGemini } from "@/lib/server/practical-gemini";
+import { generateCollaborativePracticalAI } from "@/lib/server/practical-gemini";
 import { practicalDb, ObjectId } from "@/lib/server/practical-db";
 import { findActiveTeacherRecord, findTeacherForRequest, requirePracticalUser } from "@/lib/server/practical-auth";
 
@@ -140,9 +140,11 @@ export async function POST(request: Request) {
         attachmentText ? "Read and use these uploaded files:\n" + attachmentText : "",
         createFile ? "Return the complete requested document content, ready to save as a Markdown file." : ""
       ].filter(Boolean).join("\n\n");
-      const { result, model, provider } = await generateWithPracticalGemini(currentPrompt, { maxOutputTokens: 1400 }, systemInstruction, { attempts: 1 });
-      console.info("[teacher-ai] response generated", { provider, model, historyMessages: history.length, attachmentCount: attachments.length });
-      const reply = result.response.text();
+      const team = await generateCollaborativePracticalAI([systemInstruction, currentPrompt].filter(Boolean).join("\n\n"));
+      const provider = team.providers.join(",");
+      const model = "collaborative";
+      console.info("[teacher-ai] collaborative response generated", { providers: team.providers, historyMessages: history.length, attachmentCount: attachments.length });
+      const reply = team.answer;
       const chatId = String(body.chatId || "").slice(0, 100);
       const transcript = [...history, { role: "user", parts: [{ text: message }] }, { role: "model", parts: [{ text: reply }] }].slice(-30);
       if (chatId) await db.collection("teacher_ai_chats").updateOne(
@@ -174,8 +176,10 @@ export async function POST(request: Request) {
         "Return JSON object only with shape {questions:[{question:string,type:'multiple_choice'|'open_ended',options:string[],answer:string,explanation:string,marks:number}],practicalTasks:[{title:string,instructions:string,expectedEvidence:string,rubric:string,marks:number}]}",
         "Questions must be clear, curriculum-relevant, non-duplicative, age-appropriate, and factually sound. Do not invent official syllabus claims."
       ].join("\\n");
-      const { result, model, provider } = await generateWithPracticalGemini(prompt, { responseMimeType: "application/json", temperature: 0.35 });
-      const raw = result.response.text().trim().replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "");
+      const team = await generateCollaborativePracticalAI(prompt + "\n\nIMPORTANT: Preserve the exact requested JSON output format. Return valid JSON only, with no markdown fences or extra prose.");
+      const provider = team.providers.join(",");
+      const model = "collaborative";
+      const raw = team.answer.trim().replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "");
       const parsed = JSON.parse(raw);
       const generatedQuestions = Array.isArray(parsed) ? parsed : parsed.questions;
       const practicalTasks = Array.isArray(parsed?.practicalTasks) ? parsed.practicalTasks : [];
