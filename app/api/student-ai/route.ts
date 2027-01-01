@@ -5,6 +5,7 @@ import { generateCollaborativePracticalAI } from "@/lib/server/practical-gemini"
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
 async function studentContext(db: any, uid: string) {
   const student = await db.collection("users").findOne({ uid, role: "student", status: "approved" });
