@@ -1,7 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-import Link from "next/link";
-import {ArrowLeft,BrainCircuit,Power,RefreshCw,ShieldCheck} from "lucide-react";
+import {BrainCircuit,Power,RefreshCw,ShieldCheck} from "lucide-react";
 type Assignment={className:string;level:string;enabled:boolean};
 export default function TeacherStudentAIPage(){
  const [items,setItems]=useState<Assignment[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState("");
