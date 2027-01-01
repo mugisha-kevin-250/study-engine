@@ -60,18 +60,15 @@ import StudentAIPage from "@/components/student/StudentAI";
 
 export default function CatalogPage() {
   const router = useRouter();
-  const [syllabi, setSyllabi] = useState<Syllabus[]>(() => getLocalSyllabi());
-  const [tradesMap, setTradesMap] = useState<Record<string, string>>(() => {
-    const localTrades = getLocalTrades();
-    const map: Record<string, string> = {};
-    localTrades.forEach(t => { map[t.id] = t.name; });
-    return map;
-  });
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => getStoredSession());
+  // Keep the first client render identical to the server render. Browser storage
+  // is read after hydration to avoid React error #418 on returning students.
+  const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
+  const [tradesMap, setTradesMap] = useState<Record<string, string>>({});
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [studentPortalTab, setStudentPortalTab] = useState<"courses" | "assignments" | "groups" | "exams" | "feedback" | "internship" | "results" | "ai">("courses");
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(() => getLocalSyllabi().length === 0);
+  const [loading, setLoading] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isStudentMenuOpen, setIsStudentMenuOpen] = useState(false);
   const [studentDarkTheme, setStudentDarkTheme] = useState(false);
@@ -105,6 +102,15 @@ export default function CatalogPage() {
 
   useEffect(() => {
     async function loadData() {
+      // Hydrate browser-only caches after mount; never read localStorage in
+      // useState initializers because those also run during server rendering.
+      const cachedSyllabi = getLocalSyllabi();
+      const cachedTrades = getLocalTrades();
+      setSyllabi(cachedSyllabi);
+      const cachedTradeMap: Record<string, string> = {};
+      cachedTrades.forEach((trade) => { cachedTradeMap[trade.id] = trade.name; });
+      setTradesMap(cachedTradeMap);
+
       const user = getStoredSession();
       setCurrentUser(user);
 
