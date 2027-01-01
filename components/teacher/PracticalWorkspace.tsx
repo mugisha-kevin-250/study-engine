@@ -299,7 +299,7 @@ export default function PracticalWorkspacePage() {
     finally { setBusy(false); }
   };
 
-  return <main className="min-h-screen bg-[#f7faff] text-slate-900">
+  return <div className="min-h-screen bg-[#f7faff] text-slate-900">
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-xl">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-4">
         <div className="flex items-center gap-3"><span className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-blue-700">Teacher workspace</span><div><p className="text-xs uppercase tracking-[.2em] text-blue-700">Study Engine</p><h1 className="text-lg font-bold">Practical Examination Workspace</h1></div></div>
@@ -354,5 +354,5 @@ export default function PracticalWorkspacePage() {
       </section>
       <p className="flex items-start gap-2 text-xs text-slate-500"><CircleAlert size={15} className="shrink-0"/> Study Engine AI assesses only the files and written work submitted by the student. No screen recordings or snapshots are stored. If a practical criterion cannot be verified from submitted files, the AI explains that limitation rather than guessing.</p>
     </div>
-  </main>;
+  </div>;
 }
