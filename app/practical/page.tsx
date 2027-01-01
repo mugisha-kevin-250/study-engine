@@ -244,10 +244,9 @@ export default function PracticalAssessmentPage() {
   const start = async (task: Task) => {
     setBusy(true); setMessage("Enabling Focus Mode and requesting permission to record your assessment screen...");
     let stream: MediaStream | null = null;
-    let fullscreenRequested = false;
     try {
       if (document.documentElement.requestFullscreen) {
-        try { await document.documentElement.requestFullscreen(); fullscreenRequested = Boolean(document.fullscreenElement); } catch { void sendEvent("fullscreen-unavailable", "Browser did not allow fullscreen mode; assessment continues with focus warnings."); }
+        try { await document.documentElement.requestFullscreen(); } catch { void sendEvent("fullscreen-unavailable", "Browser did not allow fullscreen mode; assessment continues with focus warnings."); }
       }
       if (!navigator.mediaDevices?.getDisplayMedia || typeof MediaRecorder === "undefined") throw new Error("This browser does not support screen recording. Use the latest Chrome or Edge browser.");
       stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 8, max: 12 }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
