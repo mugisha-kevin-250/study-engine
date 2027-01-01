@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { practicalDb, ObjectId } from "@/lib/server/practical-db";
 import { findTeacherForRequest, isPrimaryAdmin, isTeacher, requirePracticalUser } from "@/lib/server/practical-auth";
+import { getLegacyFirebaseAdminDb } from "@/lib/server/firebase-admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,6 +39,24 @@ export async function GET(request:Request){
    mongo.collection("syllabi").find({}).limit(10000).toArray(),
    mongo.collection("academic_trades").find({},{projection:{_id:0,id:1,name:1}}).limit(2000).toArray()
   ]);
+  // Historical student exam attempts were written to Firestore. Read those
+  // records server-side so class teachers can see marks already shown to students.
+  try {
+   const legacyDb=getLegacyFirebaseAdminDb();
+   if(legacyDb){
+    const legacySnapshot=await legacyDb.collection("exam_attempts").get();
+    const merged=new Map<string,any>();
+    for(const doc of examDocs) merged.set(asText(doc.id||doc._id),doc);
+    for(const doc of legacySnapshot.docs){
+     const data=doc.data();
+     const id=asText(data.id||doc.id);
+     if(id) merged.set(id,{...data,id});
+    }
+    examDocs.splice(0,examDocs.length,...merged.values());
+   }
+  } catch(error) {
+   console.warn("[academic-results] Legacy Firestore marks could not be read:",error instanceof Error?error.message:error);
+  }
   const tradeIdByAlias=new Map<string,string>();
   const tradeNameById=new Map<string,string>();
   for(const trade of tradeDocs){
