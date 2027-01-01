@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 
 type TradeOption={id:string;name:string};
 type Question={question:string;type:string;options:string[];answer:string;explanation:string;marks:number};
