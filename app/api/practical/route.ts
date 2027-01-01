@@ -29,7 +29,7 @@ async function purgeScreenCaptureEvidence(db:any) {
  const bucket=await recordingsBucket();
  for(const session of legacy){
   for(const upload of session.uploads||[]){
-   const shouldDelete=upload.kind==="screenshot"||(upload.kind==="recording"&&["marked","grading-failed"].includes(String(session.status)));
+   const shouldDelete=upload.kind==="screenshot"||(upload.kind==="recording"&&session.status==="marked");
    if(!shouldDelete||!upload.fileId)continue;
    const fileId=upload.fileId instanceof ObjectId?upload.fileId:new ObjectId(String(upload.fileId));
    try{
