@@ -50,8 +50,8 @@ export default function TeacherWorkspace({ cycle }: { cycle: TeacherCycleId }) {
       const tradeIds = [...new Set<string>([
         ...(staffTeacher.classes || []),
         ...(staffTeacher.tradeIds || []),
-        ...(session as any)?.classes || [],
-        ...(session as any)?.tradeIds || [],
+        ...((session as any)?.classes || []),
+        ...((session as any)?.tradeIds || []),
         ...assignments.map((item: any) => String(item.tradeId || "")),
       ].map((value) => String(value)).filter(Boolean))];
       const levels = [...new Set<string>([
