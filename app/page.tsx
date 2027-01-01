@@ -56,6 +56,7 @@ import AcademicResults from "@/components/AcademicResults";
 import StudentFeedbackView from "@/components/student/StudentFeedbackView";
 import StudentInternshipView from "@/components/student/StudentInternshipView";
 import SuggestionBoxModal from "@/components/common/SuggestionBoxModal";
+import StudentAIPage from "@/app/student/ai/page";
 
 export default function CatalogPage() {
   const router = useRouter();
@@ -67,7 +68,7 @@ export default function CatalogPage() {
     return map;
   });
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => getStoredSession());
-  const [studentPortalTab, setStudentPortalTab] = useState<"courses" | "assignments" | "groups" | "exams" | "feedback" | "internship" | "results">("courses");
+  const [studentPortalTab, setStudentPortalTab] = useState<"courses" | "assignments" | "groups" | "exams" | "feedback" | "internship" | "results" | "ai">("courses");
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(() => getLocalSyllabi().length === 0);
@@ -96,7 +97,7 @@ export default function CatalogPage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const tab = params.get("tab");
-      if (tab === "courses" || tab === "assignments" || tab === "groups" || tab === "exams" || tab === "feedback" || tab === "internship" || tab === "results") {
+      if (tab === "courses" || tab === "assignments" || tab === "groups" || tab === "exams" || tab === "feedback" || tab === "internship" || tab === "results" || tab === "ai") {
         setStudentPortalTab(tab);
       }
     }
@@ -392,6 +393,8 @@ export default function CatalogPage() {
                   ? "Exams & Quizzes"
                   : studentPortalTab === "results"
                   ? "Academic Results"
+                  : studentPortalTab === "ai"
+                  ? "Student Engine AI"
                   : "Course Syllabi Catalog"
               }
             />
@@ -428,6 +431,7 @@ export default function CatalogPage() {
                       ? [{ id: "internship", label: "Internship", icon: Briefcase }]
                       : []),
                     { id: "feedback", label: "Feedback", icon: MessageSquare },
+                    ...(currentUser.role === "student" ? [{ id: "ai", label: "Student AI", icon: Sparkles }] : []),
                   ].map((tab) => {
                     const Icon = tab.icon;
                     const active = studentPortalTab === tab.id;
@@ -697,7 +701,7 @@ export default function CatalogPage() {
                         <div key={copy} className="st-teacher-tools-group">
                           {[
                             {title:"Course syllabi",description:"Notes, modules and learning outcomes",action:"Explore courses",icon:BookOpen,selected:studentPortalTab==="courses",click:()=>setStudentPortalTab("courses")},
-                            {title:"Student Engine AI",description:currentUser?.role==="teacher"?"Manage AI access for your assigned classes":"Research, explore topics and learn with your class-enabled collaborative AI",action:currentUser?.role==="teacher"?"Manage class AI":"Open Student AI",icon:Sparkles,selected:false,click:()=>currentUser?.role==="student"?router.push("/student/ai"):currentUser?.role==="teacher"||currentUser?.role==="admin"?router.push("/teacher/student-ai"):router.push("/auth/login")},
+                            {title:"Student Engine AI",description:currentUser?.role==="teacher"?"Manage AI access for your assigned classes":"Research, explore topics and learn with your class-enabled collaborative AI",action:currentUser?.role==="teacher"?"Manage class AI":"Open Student AI",icon:Sparkles,selected:false,click:()=>currentUser?.role==="student"?setStudentPortalTab("ai"):currentUser?.role==="teacher"||currentUser?.role==="admin"?router.push("/teacher/student-ai"):router.push("/auth/login")},
                             {title:"Assignments",description:"Tasks, submissions and practical work",action:"View assignments",icon:Award,selected:studentPortalTab==="assignments",click:()=>currentUser?setStudentPortalTab("assignments"):router.push("/auth/login")},
                             {title:"Exams & groups",description:"Timed assessments and team projects",action:"Open workspace",icon:FileQuestion,selected:studentPortalTab==="exams"||studentPortalTab==="groups",click:()=>currentUser?setStudentPortalTab("exams"):router.push("/auth/login")},
                             {title:"Results",description:"View your marks and academic performance",action:"View results",icon:Trophy,selected:studentPortalTab==="results",click:()=>currentUser?setStudentPortalTab("results"):router.push("/auth/login")}
@@ -761,6 +765,10 @@ export default function CatalogPage() {
             ) : currentUser && currentUser.role === "student" && studentPortalTab === "results" ? (
               <div className="rounded-2xl border border-blue-200 bg-white p-3 text-slate-900 shadow-sm sm:p-5">
                 <AcademicResults role="student" />
+              </div>
+            ) : currentUser && currentUser.role === "student" && studentPortalTab === "ai" ? (
+              <div className="rounded-2xl bg-[#141416] p-2 text-[#EAEAE6] sm:p-4">
+                <StudentAIPage embedded />
               </div>
             ) : (
               <>
