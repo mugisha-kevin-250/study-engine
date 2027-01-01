@@ -49,9 +49,11 @@ import {
 interface Props {
   initialSyllabus?: Syllabus | null;
   onSaved?: () => void;
+  allowedTradeIds?: string[] | null;
+  allowedLevels?: string[] | null;
 }
 
-export default function SyllabusBuilder({ initialSyllabus, onSaved }: Props) {
+export default function SyllabusBuilder({ initialSyllabus, onSaved, allowedTradeIds, allowedLevels }: Props) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'scratch' | 'ai'>('scratch');
   const [tradesList, setTradesList] = useState<Trade[]>([]);
@@ -62,12 +64,29 @@ export default function SyllabusBuilder({ initialSyllabus, onSaved }: Props) {
   const [treeSearchQuery, setTreeSearchQuery] = useState<string>("");
 
   React.useEffect(() => {
+    let active = true;
     async function loadTrades() {
       const list = await getAllTrades();
-      setTradesList(list);
+      if (!active) return;
+      const visibleTrades = allowedTradeIds
+        ? list.filter((trade) => allowedTradeIds.includes(trade.id))
+        : list;
+      setTradesList(visibleTrades);
+      if (allowedTradeIds) {
+        setSyllabus((current) => ({
+          ...current,
+          tradeId: visibleTrades.some((trade) => trade.id === current.tradeId)
+            ? current.tradeId
+            : (visibleTrades[0]?.id || ""),
+          level: allowedLevels?.length && !allowedLevels.includes(current.level)
+            ? allowedLevels[0]
+            : current.level,
+        }));
+      }
     }
-    loadTrades();
-  }, []);
+    void loadTrades();
+    return () => { active = false; };
+  }, [allowedTradeIds, allowedLevels]);
 
   // Syllabus Form State
   const [syllabus, setSyllabus] = useState<Syllabus>(
@@ -240,6 +259,14 @@ export default function SyllabusBuilder({ initialSyllabus, onSaved }: Props) {
   const handleSave = async (targetStatus: 'draft' | 'published' = 'published') => {
     if (!syllabus.title || !syllabus.title.trim()) {
       alert("Please enter a Course Title before saving.");
+      return;
+    }
+    if (allowedTradeIds && !allowedTradeIds.includes(syllabus.tradeId)) {
+      alert("You can only create syllabi for trades assigned to your teacher account.");
+      return;
+    }
+    if (allowedLevels && !allowedLevels.includes(syllabus.level)) {
+      alert("You can only create syllabi for levels assigned to your teacher account.");
       return;
     }
 
@@ -661,9 +688,9 @@ export default function SyllabusBuilder({ initialSyllabus, onSaved }: Props) {
                     onChange={(e) => setSyllabus({ ...syllabus, level: e.target.value as StudentLevel })}
                     className="mt-1 w-full rounded-lg border border-[#2E2E34] bg-[#141416] p-2.5 text-xs text-white focus:border-[#EAEAE6] focus:outline-none"
                   >
-                    <option value="Level 3">Level 3</option>
-                    <option value="Level 4">Level 4</option>
-                    <option value="Level 5">Level 5</option>
+                    {(allowedLevels || ["Level 3", "Level 4", "Level 5"]).map((level) => (
+                      <option key={level} value={level}>{level}</option>
+                    ))}
                   </select>
                 </div>
               </div>
