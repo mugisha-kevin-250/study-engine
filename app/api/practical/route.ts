@@ -437,14 +437,14 @@ Return JSON only.`;
     console.info("[practical-ai-draft] collaborative AI generation started");
     let generatedText="";
     try {
-     const team=await generateCollaborativePracticalAI(prompt+"\\n\\nIMPORTANT: Preserve the requested JSON schema exactly. Return valid JSON only, without markdown fences or commentary.");
+     const team=await generateCollaborativePracticalAI(prompt+"\n\nIMPORTANT: Preserve the requested JSON schema exactly. Return valid JSON only, without markdown fences or commentary.");
      generatedText=team.answer;
      console.info("[practical-ai-draft] collaborative AI generation completed", {durationMs:Date.now()-aiStartedAt,providers:team.providers});
     } catch(error) {
      console.error("[practical-ai-draft] collaborative AI generation failed", {durationMs:Date.now()-aiStartedAt,error:error instanceof Error?error.message:String(error)});
      throw error;
     }
-    const raw=generatedText.replace(/^```json\\s*/i,"").replace(/\\s*```$/,"");
+    const raw=generatedText.replace(/^```json\s*/i,"").replace(/\s*```$/,"");
     let draft:any;try{draft=JSON.parse(raw);}catch{throw new Error("AI returned an invalid draft. Please try again.");}
     const rawRubric=Array.isArray(draft.rubric)?draft.rubric.slice(0,15):[];
     const rubricItems=rawRubric.map((item:any)=>({
