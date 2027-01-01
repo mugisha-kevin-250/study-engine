@@ -48,9 +48,10 @@ import {
 
 interface Props {
   initialSyllabus?: Syllabus | null;
+  onSaved?: () => void;
 }
 
-export default function SyllabusBuilder({ initialSyllabus }: Props) {
+export default function SyllabusBuilder({ initialSyllabus, onSaved }: Props) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'scratch' | 'ai'>('scratch');
   const [tradesList, setTradesList] = useState<Trade[]>([]);
@@ -258,10 +259,10 @@ export default function SyllabusBuilder({ initialSyllabus }: Props) {
       setSyllabus(saved);
       if (targetStatus === 'draft') {
         alert("Syllabus Saved as Draft successfully!");
-        router.push("/admin");
+        if (onSaved) onSaved(); else router.push("/admin");
       } else {
         alert("Syllabus Published Successfully!");
-        router.push(`/syllabus/view?id=${saved.id}`);
+        if (onSaved) onSaved(); else router.push(`/syllabus/view?id=${saved.id}`);
       }
     } catch (err: any) {
       console.error("Save error:", err);
