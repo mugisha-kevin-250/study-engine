@@ -50,7 +50,7 @@ interface Props {
   initialSyllabus?: Syllabus | null;
   onSaved?: () => void;
   allowedTradeIds?: string[] | null;
-  allowedLevels?: string[] | null;
+  allowedLevels?: StudentLevel[] | null;
 }
 
 export default function SyllabusBuilder({ initialSyllabus, onSaved, allowedTradeIds, allowedLevels }: Props) {
@@ -75,12 +75,12 @@ export default function SyllabusBuilder({ initialSyllabus, onSaved, allowedTrade
       if (allowedTradeIds) {
         setSyllabus((current) => ({
           ...current,
-          tradeId: visibleTrades.some((trade) => trade.id === current.tradeId)
+          tradeId: current.tradeId && visibleTrades.some((trade) => trade.id === current.tradeId)
             ? current.tradeId
             : (visibleTrades[0]?.id || ""),
-          level: allowedLevels?.length && !allowedLevels.includes(current.level)
+          level: allowedLevels?.length && !allowedLevels.includes((current.level || "Level 4") as StudentLevel)
             ? allowedLevels[0]
-            : current.level,
+            : (current.level || "Level 4"),
         }));
       }
     }
@@ -261,11 +261,11 @@ export default function SyllabusBuilder({ initialSyllabus, onSaved, allowedTrade
       alert("Please enter a Course Title before saving.");
       return;
     }
-    if (allowedTradeIds && !allowedTradeIds.includes(syllabus.tradeId)) {
+    if (allowedTradeIds && !allowedTradeIds.includes(syllabus.tradeId || "")) {
       alert("You can only create syllabi for trades assigned to your teacher account.");
       return;
     }
-    if (allowedLevels && !allowedLevels.includes(syllabus.level)) {
+    if (allowedLevels && !allowedLevels.includes((syllabus.level || "Level 4") as StudentLevel)) {
       alert("You can only create syllabi for levels assigned to your teacher account.");
       return;
     }
