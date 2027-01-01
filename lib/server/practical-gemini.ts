@@ -1,12 +1,15 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
-const DEFAULT_GEMINI_FALLBACKS = ["gemini-2.0-flash"];
+const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+const DEFAULT_GEMINI_FALLBACKS = ["gemini-2.5-flash"];
 const DEFAULT_OPENAI_MODEL = "gpt-4.1-mini";
 const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
 
 export function practicalGeminiModelName() {
-  return (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
+  const configured = (process.env.GEMINI_MODEL || "").trim();
+  // gemini-2.0-flash has been retired; never select it even if an old Render
+  // environment variable still contains that model name.
+  return !configured || /^gemini-2\.0-flash$/i.test(configured) ? DEFAULT_GEMINI_MODEL : configured;
 }
 
 function errorText(error: unknown) {
@@ -186,9 +189,10 @@ export async function generateWithPracticalGemini(
   const primary = practicalGeminiModelName();
   const configuredFallbacks = (process.env.GEMINI_FALLBACK_MODELS || "")
     .split(",").map(value => value.trim()).filter(Boolean);
-  const candidates = [...new Set(options.models?.length
+  const candidates = [...new Set((options.models?.length
     ? options.models
-    : [primary, ...configuredFallbacks, ...DEFAULT_GEMINI_FALLBACKS])];
+    : [primary, ...configuredFallbacks, ...DEFAULT_GEMINI_FALLBACKS])
+    .filter(name => !/^gemini-2\\.0-flash$/i.test(String(name).trim())))];
   const maxAttempts = Math.max(1, Math.min(2, options.attempts ?? 1));
 
   if (geminiApiKey && !options.skipGemini) {
