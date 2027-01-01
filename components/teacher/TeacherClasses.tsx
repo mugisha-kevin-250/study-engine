@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { ArrowLeft, BookOpen, ChevronDown, GraduationCap, Mail, RefreshCw, Search, Users } from "lucide-react";
 
 type Assignment = { id:string; tradeId:string; level:string; responsibilities?:string[] };
