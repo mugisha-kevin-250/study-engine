@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { getAdminSession } from "@/lib/auth";
 import { getAllSyllabi, getAllTrades } from "@/lib/db";
-import type { UserProfile, Trade } from "@/types/auth";
+import type { UserProfile, Trade, StudentLevel } from "@/types/auth";
 import type { Syllabus } from "@/types/syllabus";
 
 const LoadingPanel = () => <div className="flex min-h-[260px] items-center justify-center gap-3 rounded-3xl border border-blue-100 bg-white p-8 text-sm font-semibold text-slate-600"><span className="h-6 w-6 animate-spin rounded-full border-2 border-blue-700 border-t-transparent"/>Opening your workspace…</div>;
@@ -29,7 +29,7 @@ export default function TeacherWorkspace({ cycle }: { cycle: TeacherCycleId }) {
   const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
   const [trades, setTrades] = useState<Trade[]>([]);
   const [allowedTradeIds, setAllowedTradeIds] = useState<string[]>([]);
-  const [allowedLevels, setAllowedLevels] = useState<string[]>([]);
+  const [allowedLevels, setAllowedLevels] = useState<StudentLevel[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -60,7 +60,7 @@ export default function TeacherWorkspace({ cycle }: { cycle: TeacherCycleId }) {
         ...assignments.map((item: any) => String(item.level || "")),
       ].map((value) => String(value)).filter(Boolean))];
       setAllowedTradeIds(isPrimaryAdmin ? nextTrades.map((item) => item.id) : tradeIds);
-      setAllowedLevels(isPrimaryAdmin ? ["Level 3", "Level 4", "Level 5"] : levels);
+      setAllowedLevels(isPrimaryAdmin ? ["Level 3", "Level 4", "Level 5"] : levels.filter((level): level is StudentLevel => level === "Level 3" || level === "Level 4" || level === "Level 5"));
       setTrades(isPrimaryAdmin ? nextTrades : nextTrades.filter((item) => tradeIds.includes(String(item.id))));
       setSyllabi(isPrimaryAdmin ? nextSyllabi : nextSyllabi.filter((item) =>
         tradeIds.includes(String(item.tradeId)) && (!item.level || levels.includes(String(item.level)))
