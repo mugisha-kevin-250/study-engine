@@ -7,12 +7,28 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
+const normalize = (value: unknown) => String(value || "").trim().toLocaleLowerCase();
 async function studentContext(db: any, uid: string) {
-  const student = await db.collection("users").findOne({ uid, role: "student", status: "approved" });
+  // Some older approved accounts use "active" instead of "approved".
+  const student = await db.collection("users").findOne({
+    uid, role: "student", status: { $in: ["approved", "active"] }
+  });
   if (!student) throw new Error("APPROVED_STUDENT_REQUIRED");
-  const tradeId = String(student.tradeId || "");
-  const trade = tradeId ? await db.collection("academic_trades").findOne({ id: tradeId }, { projection: { name: 1 } }) : null;
-  return { student, classNames: [...new Set([tradeId, String(trade?.name || "")].filter(Boolean))], level: String(student.level || "") };
+  const tradeValues = [student.tradeId, student.tradeName, student.trade, student.classId, student.className, student.class]
+    .map((value:any) => String(value || "").trim()).filter(Boolean);
+  const trade = tradeValues.length ? await db.collection("academic_trades").findOne({
+    $or: [{ id: { $in: tradeValues } }, { name: { $in: tradeValues } }]
+  }, { projection: { id: 1, name: 1 } }) : null;
+  const classNames = [...new Set([...tradeValues, String(trade?.id || ""), String(trade?.name || "")].filter(Boolean))];
+  return { student, classNames, level: String(student.level || student.academicLevel || student.classLevel || "").trim() };
+}
+async function enabledClassSetting(db: any, context: { classNames: string[]; level: string }) {
+  const settings = await db.collection("class_ai_access").find({ enabled: true }).toArray();
+  const aliases = new Set(context.classNames.map(normalize));
+  const level = normalize(context.level);
+  return settings.find((setting:any) => normalize(setting.level) === level &&
+    [setting.className, ...(Array.isArray(setting.classAliases) ? setting.classAliases : [])]
+      .some((name:any) => aliases.has(normalize(name)))) || null;
 }
 function responseError(error: unknown) {
   const message = error instanceof Error ? error.message : "Student AI request failed.";
@@ -26,7 +42,7 @@ export async function GET(request: Request) {
     const db = await practicalDb();
     if (user.role === "student") {
       const context = await studentContext(db, user.uid);
-      const setting = await db.collection("class_ai_access").findOne({ className: { $in: context.classNames }, level: context.level, enabled: true });
+      const setting = await enabledClassSetting(db, context);
       return NextResponse.json({ enabled: Boolean(setting), className: context.classNames[0] || "", level: context.level }, { headers: { "Cache-Control": "no-store" } });
     }
     const teacher = await findTeacherForRequest(db, user, request);
@@ -65,10 +81,31 @@ export async function POST(request: Request) {
       const className = String(body.className || "").trim().slice(0, 160);
       const level = String(body.level || "").trim().slice(0, 40);
       if (!className || !level || typeof body.enabled !== "boolean") return NextResponse.json({ error: "Class, level and access state are required." }, { status: 400 });
-      if (!admin && !canAccessTeacherAssignment(user, className, level)) return NextResponse.json({ error: "You are not assigned to control AI access for this class and level." }, { status: 403 });
+      const assignmentSource:any = teacher || user.staffAssignments || {};
+      const explicit = Array.isArray(assignmentSource.assignments) ? assignmentSource.assignments : [];
+      const classAliases = [...new Set([
+        ...(assignmentSource.classes || []), ...(assignmentSource.tradeIds || []),
+        ...explicit.flatMap((item:any) => [item.tradeId, item.classId])
+      ].map((value:any) => String(value || "").trim()).filter(Boolean))];
+      const levelAliases = [...new Set([
+        ...(assignmentSource.levels || []), ...explicit.map((item:any) => String(item.level || ""))
+      ].map((value:any) => String(value || "").trim()).filter(Boolean))];
+      const allowed = explicit.length
+        ? explicit.some((item:any) => [item.tradeId, item.classId].filter(Boolean).some((value:any) => normalize(value) === normalize(className)) && normalize(item.level) === normalize(level))
+        : classAliases.some(value => normalize(value) === normalize(className)) && levelAliases.some(value => normalize(value) === normalize(level));
+      if (!admin && (!teacher || !allowed)) return NextResponse.json({ error: "You are not assigned to control AI access for this class and level." }, { status: 403 });
+      const trade = await db.collection("academic_trades").findOne({
+        $or: [{ id: className }, { name: { $regex: "^" + className.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\      if (!admin && !canAccessTeacherAssignment(user, className, level)) return NextResponse.json({ error: "You are not assigned to control AI access for this class and level." }, { status: 403 });
       await db.collection("class_ai_access").updateOne(
         { className, level },
         { $set: { className, level, enabled: body.enabled, updatedAt: new Date(), updatedBy: user.uid }, $setOnInsert: { createdAt: new Date() } },
+        { upsert: true }
+      );") + "$", $options: "i" } }]
+      }, { projection: { _id: 0, id: 1, name: 1 } });
+      const aliases = [...new Set([className, String(trade?.id || ""), String(trade?.name || "")].filter(Boolean))];
+      await db.collection("class_ai_access").updateOne(
+        { className, level },
+        { $set: { className, classAliases: aliases, level, enabled: body.enabled, updatedAt: new Date(), updatedBy: user.uid }, $setOnInsert: { createdAt: new Date() } },
         { upsert: true }
       );
       return NextResponse.json({ saved: true, className, level, enabled: body.enabled });
