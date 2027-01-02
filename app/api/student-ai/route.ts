@@ -8,6 +8,12 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 const normalize = (value: unknown) => String(value || "").trim().toLocaleLowerCase();
+const normalizeKey = (value: unknown) => String(value || "").normalize("NFKC").toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
+const normalizeLevel = (value: unknown) => {
+  const raw = String(value || "").normalize("NFKC").toLocaleLowerCase().trim();
+  const number = raw.match(/(?:level\\s*)?(3|4|5)/)?.[1];
+  return number ? "level" + number : raw.replace(/[^a-z0-9]/g, "");
+};
 async function studentContext(db: any, uid: string) {
   // Some older approved accounts use "active" instead of "approved".
   const student = await db.collection("users").findOne({
@@ -16,19 +22,30 @@ async function studentContext(db: any, uid: string) {
   if (!student) throw new Error("APPROVED_STUDENT_REQUIRED");
   const tradeValues = [student.tradeId, student.tradeName, student.trade, student.classId, student.className, student.class]
     .map((value:any) => String(value || "").trim()).filter(Boolean);
-  const trade = tradeValues.length ? await db.collection("academic_trades").findOne({
-    $or: [{ id: { $in: tradeValues } }, { name: { $in: tradeValues } }]
-  }, { projection: { id: 1, name: 1 } }) : null;
+  // Resolve the student's trade by normalized ID or name. Older student records
+  // may contain a display name while newer teacher assignments store the trade ID.
+  const trades = tradeValues.length ? await db.collection("academic_trades").find(
+    {}, { projection: { _id: 0, id: 1, name: 1 } }
+  ).toArray() : [];
+  const trade = trades.find((item: any) => tradeValues.some(value =>
+    normalizeKey(value) && (normalizeKey(value) === normalizeKey(item.id) || normalizeKey(value) === normalizeKey(item.name))
+  ));
   const classNames = [...new Set([...tradeValues, String(trade?.id || ""), String(trade?.name || "")].filter(Boolean))];
   return { student, classNames, level: String(student.level || student.academicLevel || student.classLevel || "").trim() };
 }
 async function enabledClassSetting(db: any, context: { classNames: string[]; level: string }) {
-  const settings = await db.collection("class_ai_access").find({ enabled: true }).toArray();
-  const aliases = new Set(context.classNames.map(normalize));
-  const level = normalize(context.level);
-  return settings.find((setting:any) => normalize(setting.level) === level &&
-    [setting.className, ...(Array.isArray(setting.classAliases) ? setting.classAliases : [])]
-      .some((name:any) => aliases.has(normalize(name)))) || null;
+  const settings = await db.collection("class_ai_access").find({}).toArray();
+  const aliases = new Set(context.classNames.map(normalizeKey).filter(Boolean));
+  const level = normalizeLevel(context.level);
+  return settings.find((setting: any) => {
+    const isEnabled = setting.enabled === true || normalize(setting.enabled) === "true";
+    if (!isEnabled || normalizeLevel(setting.level || setting.academicLevel || setting.classLevel) !== level) return false;
+    const settingClasses = [
+      setting.className, setting.tradeId, setting.classId, setting.tradeName, setting.class,
+      ...(Array.isArray(setting.classAliases) ? setting.classAliases : [])
+    ];
+    return settingClasses.some((name: any) => aliases.has(normalizeKey(name)));
+  }) || null;
 }
 function responseError(error: unknown) {
   const message = error instanceof Error ? error.message : "Student AI request failed.";
