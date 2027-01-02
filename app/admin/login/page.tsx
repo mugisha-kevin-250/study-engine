@@ -5,6 +5,7 @@ import { loginAdmin, getAdminSession, getStoredSession } from "@/lib/auth";
 import type { UserProfile } from "@/types/auth";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import AppLoader from "@/components/common/AppLoader";
 import { ShieldCheck, Eye, EyeOff, AlertCircle, ArrowLeft, Lock, UserCheck } from "lucide-react";
 
 export default function AdminLoginPage() {
@@ -79,6 +80,7 @@ export default function AdminLoginPage() {
   const locked = Boolean(lockoutUntil && Date.now() < lockoutUntil);
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#141416] p-4 text-[#EAEAE6]">
+      {submitting && <div className="fixed inset-0 z-[100]"><AppLoader fullScreen label="Signing in..." /></div>}
       <section className="relative w-full max-w-md rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-7 shadow-2xl sm:p-8">
         <header className="mb-7 flex items-center justify-between border-b border-[#2E2E34] pb-4">
           <Link href="/" prefetch={false} className="inline-flex items-center gap-1.5 rounded-full border border-[#323238] bg-[#141416] px-3 py-1.5 text-xs text-[#A1A1AA] hover:text-white">
@@ -110,7 +112,7 @@ export default function AdminLoginPage() {
             </div>
           </div>
           <button type="submit" disabled={submitting || locked} className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-emerald-500 py-3 text-xs font-bold text-[#141416] transition hover:bg-emerald-400 disabled:opacity-50">
-            <Lock className="h-4 w-4"/>{submitting?"Signing in...":"Sign in to Admin Portal"}
+            <Lock className="h-4 w-4"/>{"Sign in to Admin Portal"}
           </button>
         </form>
         <p className="mt-6 border-t border-[#2E2E34] pt-4 text-center text-xs text-[#A1A1AA]">
