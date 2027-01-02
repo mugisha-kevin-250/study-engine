@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 type Student = {
   uid: string; fullName: string; email: string; username: string; tradeId: string;
   level: string; role: "student" | "teacher"; status: string; passwordHash: string;
-  createdAt: string; unfocusedCount?: number; suspensionReason?: string;
+  createdAt: string; unfocusedCount?: number; suspensionReason?: string; suspendedUntil?: string; suspendedAt?: string;
   recoveryCode?: string; recoveryCodeExpiresAt?: number; resetRequested?: boolean;
   resetRequestedAt?: string;
 };
