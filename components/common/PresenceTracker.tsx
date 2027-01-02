@@ -5,7 +5,6 @@ import { updateStudentPresence } from "@/lib/presence";
 import { 
   recordActiveTopicTime, 
   recordStudentUnfocusedIncident, 
-  suspendStudentForUnfocusedTimeout, 
   subscribeToUserProfile 
 } from "@/lib/db";
 import { subscribeToSystemRestrictions } from "@/lib/restrictions";
@@ -180,11 +179,11 @@ export default function PresenceTracker({
       setPromptCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          const inactiveReason = "Account suspended: Exceeded 3 minutes of inactivity without confirming active learning focus.";
-          setLockdownReason(inactiveReason);
-          setIsLockdown(true);
+          // Inactivity prompts are warnings only. Disciplinary suspension is
+          // based on the 10 verified tab-switch strikes, not a timer.
+          lastInteractionRef.current = Date.now();
           setShowAttentionPrompt(false);
-          suspendStudentForUnfocusedTimeout(userId).catch(console.error);
+          setPromptCountdown(60);
           return 0;
         }
         return prev - 1;
@@ -302,15 +301,6 @@ export default function PresenceTracker({
     const reportPresence = () => {
       if (isTimingOutRef.current) return;
 
-      // Anti-tamper lockdown (only when restrictions are active)
-      if (isFocusTampered() && !isLockdown && !restrictionsDisabledRef.current) {
-        const tamperReason = "Account suspended: Security violation detected. Unauthorized browser extension or script tampering with focus detection.";
-        setLockdownReason(tamperReason);
-        setIsLockdown(true);
-        suspendStudentForUnfocusedTimeout(userId).catch(console.error);
-        return;
-      }
-
       const state = computePresenceState();
       let unfocusedDuration = 0;
       const secondsSinceLastInput = (Date.now() - lastInteractionRef.current) / 1000;
@@ -322,23 +312,11 @@ export default function PresenceTracker({
         }
         unfocusedDuration = Math.floor((Date.now() - unfocusedStartTimeRef.current) / 1000);
 
-        // If continuously unfocused for 3 minutes (180s), immediately trigger disciplinary lockdown ONLY if restrictions are active
-        if (unfocusedDuration >= 180 && !isLockdown && !restrictionsDisabledRef.current) {
-          const timeoutReason = "Account suspended: Exceeded 3 minutes continuously in a side window / unfocused application without learning focus.";
-          setLockdownReason(timeoutReason);
-          setIsLockdown(true);
-          suspendStudentForUnfocusedTimeout(userId).catch(console.error);
-        }
+        // Time away is reported to teachers, but does not automatically log out
+        // or suspend the student. Suspension occurs at the 10-strike threshold.
       } else if (secondsSinceLastInput >= 180 && !restrictionsDisabledRef.current) {
-        // Even if tab claims to be open, 3 minutes of zero human interaction = abandoned study
+        // Idle time is informational; only verified tab switches add strikes.
         unfocusedDuration = Math.floor(secondsSinceLastInput);
-        if (!isLockdown) {
-          const inactiveReason = "Account suspended: Exceeded 3 minutes of total inactivity without active learning focus.";
-          setLockdownReason(inactiveReason);
-          setIsLockdown(true);
-          setShowAttentionPrompt(false);
-          suspendStudentForUnfocusedTimeout(userId).catch(console.error);
-        }
       } else if (secondsSinceLastInput >= 120 && !showAttentionPrompt && !isLockdown && !restrictionsDisabledRef.current) {
         // Warning prompt at 2 minutes of idle time with 60s countdown before 3-minute suspension
         setShowAttentionPrompt(true);
