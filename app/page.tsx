@@ -54,18 +54,14 @@ import AppLoader from "@/components/common/AppLoader";
 
 export default function CatalogPage() {
   const router = useRouter();
-  const [syllabi, setSyllabi] = useState<Syllabus[]>(() => getLocalSyllabi());
-  const [tradesMap, setTradesMap] = useState<Record<string, string>>(() => {
-    const localTrades = getLocalTrades();
-    const map: Record<string, string> = {};
-    localTrades.forEach(t => { map[t.id] = t.name; });
-    return map;
-  });
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => getStoredSession());
+  const [syllabi, setSyllabi] = useState<Syllabus[]>([]);
+  const [tradesMap, setTradesMap] = useState<Record<string, string>>({});
+  // Browser storage is read after hydration to keep server and first client render identical.
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [studentPortalTab, setStudentPortalTab] = useState<"courses" | "assignments" | "groups" | "exams" | "feedback" | "internship">("courses");
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(() => getLocalSyllabi().length === 0);
+  const [loading, setLoading] = useState(true);
   const [navigatingSyllabusId, setNavigatingSyllabusId] = useState<string | null>(null);
 
   // Auth requirement modal for unauthenticated viewers
