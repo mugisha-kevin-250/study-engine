@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowUpDown, GraduationCap, Search, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, Download, GraduationCap, Search, Users } from "lucide-react";
 import AppLoader from "@/components/common/AppLoader";
 import { getAllUserProfiles, getAllExamAttempts } from "@/lib/db";
 import type { UserProfile } from "@/types/auth";
@@ -58,6 +58,24 @@ export default function TeacherClassRoster({ teacher }: { teacher: TeacherScope 
     return mapped;
   }, [students, attempts, search, sort]);
 
+  const downloadClassResults = () => {
+    const headers = ["Student Name", "Username", "Email", "Trade / Class", "Level", "Average Mark (%)", "Submitted Assessments"];
+    const escape = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const csv = "\uFEFF" + [headers, ...rows.map(({ student, average, count }) => [
+      student.fullName || "", student.username || "", student.email || "", student.tradeId || "",
+      student.level || "", average === null ? "" : average.toFixed(1), count
+    ])].map(row => row.map(escape).join(",")).join("\\r\\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `study-engine-class-results-${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   return <main className="min-h-screen bg-[#f5f8ff] px-4 py-6 text-slate-900 sm:px-6">
     <div className="mx-auto max-w-6xl space-y-6">
       <Link href="/teacher/" className="inline-flex items-center gap-2 rounded-xl border border-blue-700 bg-blue-700 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-200"><ArrowLeft size={17}/>Back to dashboard</Link>
@@ -67,7 +85,7 @@ export default function TeacherClassRoster({ teacher }: { teacher: TeacherScope 
           <label className="relative block"><Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search student name or username" className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"/></label>
           <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-semibold text-slate-700"><ArrowUpDown size={16}/><select value={sort} onChange={e=>setSort(e.target.value)} className="min-w-0 bg-transparent py-3 outline-none"><option value="name-asc">Name: A to Z</option><option value="name-desc">Name: Z to A</option><option value="mark-desc">Marks: highest first</option><option value="mark-asc">Marks: lowest first</option></select></label>
         </div>
-        <div className="mt-5 flex items-center gap-2 text-sm font-semibold text-slate-600"><Users size={17}/>{rows.length} students</div>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm font-semibold text-slate-600"><Users size={17}/>{rows.length} students</div><button type="button" onClick={downloadClassResults} disabled={loading || rows.length===0} className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"><Download size={16}/>Download class Excel (CSV)</button></div>
         {loading ? <AppLoader label="Loading students and marks..." className="py-14"/> : rows.length === 0 ? <p className="mt-5 rounded-2xl bg-slate-50 p-8 text-center text-sm text-slate-500">No students found in your assigned classes.</p> :
           <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-blue-50 text-xs uppercase tracking-wide text-slate-600"><tr><th className="px-4 py-3">Student</th><th className="px-4 py-3">Trade / class</th><th className="px-4 py-3">Level</th><th className="px-4 py-3">Average mark</th><th className="px-4 py-3">Assessments</th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map(({student,average,count})=><tr key={student.uid} className="hover:bg-slate-50"><td className="px-4 py-3"><p className="font-bold text-slate-900">{student.fullName}</p><p className="text-xs text-slate-500">{student.email}</p></td><td className="px-4 py-3 text-slate-700">{student.tradeId}</td><td className="px-4 py-3 text-slate-700">{student.level}</td><td className="px-4 py-3 font-extrabold text-blue-800">{average === null ? "No marks yet" : average.toFixed(1)+"%"}</td><td className="px-4 py-3 text-slate-600">{count}</td></tr>)}</tbody></table></div>}
         <p className="mt-4 text-xs leading-5 text-slate-500">Marks are calculated from submitted exam attempts currently recorded in Study Engine. Students without submitted attempts are shown as “No marks yet”.</p>
