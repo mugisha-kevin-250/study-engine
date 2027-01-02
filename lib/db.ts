@@ -892,8 +892,10 @@ export async function recordStudentUnfocusedIncident(userId: string): Promise<{ 
   });
   const result = await response.json().catch(() => ({}));
   if (response.status === 401) {
-    try { localStorage.removeItem(CURRENT_USER_KEY); } catch {}
-    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("study_engine_session_expired"));
+    // Focus monitoring is a background task. A rejected monitoring request must
+    // never sign the student out; only the normal authenticated app flow handles
+    // session expiry. This also prevents tab-switch blur events from logging out.
+    console.warn("[FOCUS] Could not record a strike because the server session was not accepted.");
     return { suspended: false };
   }
   if (!response.ok) throw new Error(result.error || "Could not record focus incident.");
@@ -938,14 +940,8 @@ export function subscribeToUserProfile(
         cache: "no-store",
       });
       if (response.status === 401) {
-        // The browser may still have an old local profile after its HttpOnly
-        // server session has expired or been cleared. Stop polling and clear
-        // that stale profile instead of issuing unauthenticated requests every
-        // few seconds.
-        stopped = true;
-        if (timer) clearInterval(timer);
-        try { localStorage.removeItem(CURRENT_USER_KEY); } catch {}
-        window.dispatchEvent(new CustomEvent("study_engine_session_expired"));
+        // Presence polling must not revoke the local student session. A brief
+        // cookie/network mismatch during a tab switch is not a logout request.
         return;
       }
       if (!response.ok) return;
