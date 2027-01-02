@@ -50,6 +50,7 @@ import StudentAcademicStanding from "@/components/student/StudentAcademicStandin
 import StudentFeedbackView from "@/components/student/StudentFeedbackView";
 import StudentInternshipView from "@/components/student/StudentInternshipView";
 import SuggestionBoxModal from "@/components/common/SuggestionBoxModal";
+import AppLoader from "@/components/common/AppLoader";
 
 export default function CatalogPage() {
   const router = useRouter();
@@ -833,10 +834,7 @@ export default function CatalogPage() {
                 </div>
 
                 {loading ? (
-                  <div className="py-20 text-center text-[#52525B]">
-                    <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#141416] border-t-transparent mb-3" />
-                    Loading Course Syllabi...
-                  </div>
+                  <AppLoader label="Loading Course Syllabi..." className="py-20" />
                 ) : filtered.length === 0 ? (
                   <div className="py-16 text-center text-[#3F3F46] bg-white rounded-2xl border border-[#D4D4CE] p-6 space-y-3">
                     <BookOpen className="mx-auto h-10 w-10 text-[#71717A]" />
