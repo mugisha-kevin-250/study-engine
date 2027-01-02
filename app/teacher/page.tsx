@@ -13,6 +13,8 @@ const tools=[
  {href:"/admin?tab=gradebook",title:"Academic results",description:"Review student marks, percentages, class rankings and reports.",action:"View academic results",Icon:FileSpreadsheet},
  {href:"/admin?tab=progress",title:"Student progress",description:"Monitor classroom activity and follow student learning progress.",action:"View student progress",Icon:ChartNoAxesCombined},
  {href:"/admin/practical/",title:"Practical assessments",description:"Manage practical assessment tasks, AI marking and approval of results.",action:"Open practical workspace",Icon:Sparkles},
+ {href:"/teacher/classes/manage",title:"Manage class",description:"Review suspended students and restore accounts in your assigned classes.",action:"Manage class suspensions",Icon:ShieldCheck},
+ {href:"/teacher/classes/explore",title:"Explore class",description:"Open your assigned student roster, review marks and sort learners by name or performance.",action:"Explore students and marks",Icon:Users},
  {href:"/teacher/questions",title:"Teacher AI assistant",description:"Get help preparing lessons, questions and classroom activities.",action:"Open AI assistant",Icon:ShieldCheck},
  {href:"/admin?tab=calendar",title:"Calendar & events",description:"Review teaching dates and coordinate classroom events.",action:"Open calendar",Icon:CalendarDays}
 ];
