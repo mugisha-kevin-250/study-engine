@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import { updateStudentPresence } from "@/lib/presence";
-import { logoutStudent } from "@/lib/auth";
 import { 
   recordActiveTopicTime, 
   recordStudentUnfocusedIncident, 
@@ -393,6 +392,9 @@ export default function PresenceTracker({
 
       try {
         const result = await recordStudentUnfocusedIncident(userId);
+        if (typeof result.unfocusedCount === "number") {
+          await updateStudentPresence(userId, fullName, "tab_unfocused", subtopicTitle, syllabusTitle, 0, result.unfocusedCount);
+        }
         if (result.suspended) {
           setLockdownReason("Account suspended: Exceeded 10 side-window / focus violations.");
           setIsLockdown(true);
@@ -436,6 +438,7 @@ export default function PresenceTracker({
         if (!unfocusedStartTimeRef.current) {
           unfocusedStartTimeRef.current = Date.now();
         }
+        lastReportedStateRef.current = 'tab_unfocused';
         updateStudentPresence(userId, fullName, 'tab_unfocused', subtopicTitle, syllabusTitle, 0);
         handleUnfocusedStrike();
       } else {
@@ -454,6 +457,7 @@ export default function PresenceTracker({
       if (!unfocusedStartTimeRef.current) {
         unfocusedStartTimeRef.current = Date.now();
       }
+      lastReportedStateRef.current = 'tab_unfocused';
       updateStudentPresence(userId, fullName, 'tab_unfocused', subtopicTitle, syllabusTitle, 0);
       handleUnfocusedStrike();
     };
