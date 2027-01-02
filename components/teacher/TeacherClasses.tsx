@@ -85,7 +85,7 @@ export default function TeacherClassesPage() {
       student.items?.length||0,
       (student.items||[]).map(item=>item.title+": "+item.score+"/"+item.maxScore+" ("+Number(item.percentage||0).toFixed(1)+"%)").join("; ")
     ]));
-    const csv="\\uFEFF"+[headers,...exportRows].map(row=>row.map(escapeCsv).join(",")).join("\\r\\n");
+    const csv="\uFEFF"+[headers,...exportRows].map(row=>row.map(escapeCsv).join(",")).join("\r\n");
     const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
     const url=URL.createObjectURL(blob);
     const link=document.createElement("a");
