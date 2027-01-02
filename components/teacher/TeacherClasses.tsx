@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, BookOpen, ChevronDown, GraduationCap, Mail, RefreshCw, Search, Users } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, Download, GraduationCap, Mail, RefreshCw, Search, Users } from "lucide-react";
 
 type Assignment = { id:string; tradeId:string; level:string; responsibilities?:string[] };
 type StudentMark = { id:string; title:string; courseCode?:string; courseTitle?:string; type:string; score:number; maxScore:number; percentage:number; date?:string };
@@ -75,6 +75,28 @@ export default function TeacherClassesPage() {
     return marked.length?marked.reduce((n,s)=>n+Number(s.percentage||0),0)/marked.length:null;
   },[groups]);
 
+  const downloadClassResults=()=>{
+    const headers=["Student Name","Email","Trade / Class","Level","Average Mark (%)","Total Earned","Total Possible","Recorded Marks","Assessment Details"];
+    const escapeCsv=(value:unknown)=>'"'+String(value??"").replace(/"/g,'""')+'"';
+    const exportRows=groups.flatMap(group=>group.students.map(student=>[
+      student.fullName||"",student.email||"",group.tradeName,group.level,
+      student.percentage===null?"":Number(student.percentage).toFixed(1),
+      Number(student.totalEarned||0).toFixed(1),Number(student.totalPossible||0).toFixed(1),
+      student.items?.length||0,
+      (student.items||[]).map(item=>item.title+": "+item.score+"/"+item.maxScore+" ("+Number(item.percentage||0).toFixed(1)+"%)").join("; ")
+    ]));
+    const csv="\\uFEFF"+[headers,...exportRows].map(row=>row.map(escapeCsv).join(",")).join("\\r\\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="study-engine-class-results-"+new Date().toISOString().slice(0,10)+".csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   return <div className="min-h-screen bg-slate-50 text-slate-900">
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -97,7 +119,10 @@ export default function TeacherClassesPage() {
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="relative min-w-[220px] flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-slate-400"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search students by name or email…" className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"/></div>
-        {refreshedAt&&<span className="text-xs text-slate-500">Updated {refreshedAt}</span>}
+        <div className="flex flex-wrap items-center gap-2">
+          {refreshedAt&&<span className="text-xs text-slate-500">Updated {refreshedAt}</span>}
+          <button type="button" onClick={downloadClassResults} disabled={loading||totalStudents===0} className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"><Download size={16}/>Download class results (CSV)</button>
+        </div>
       </div>
 
       {loading?<div className="flex min-h-48 items-center justify-center gap-3 text-sm font-semibold text-slate-600"><RefreshCw className="animate-spin text-blue-700"/>Loading your assigned classes and student records…</div>
