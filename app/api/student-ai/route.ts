@@ -14,24 +14,43 @@ const normalizeLevel = (value: unknown) => {
   const number = raw.match(/(3|4|5)/)?.[1];
   return number ? "level" + number : raw.replace(/[^a-z0-9]/g, "");
 };
+function firstText(...values: any[]): string {
+  for (const value of values) {
+    if (value === null || value === undefined) continue;
+    const candidate = typeof value === "object"
+      ? value.id || value.tradeId || value.classId || value.name || value.title || value.value || ""
+      : value;
+    const text = String(candidate || "").trim();
+    if (text) return text;
+  }
+  return "";
+}
 async function studentContext(db: any, uid: string) {
-  // Some older approved accounts use "active" instead of "approved".
+  // Read the canonical MongoDB student record. Support older profile field names
+  // and nested profile objects created by earlier registration/approval versions.
   const student = await db.collection("users").findOne({
     uid, role: "student", status: { $in: ["approved", "active"] }
   });
   if (!student) throw new Error("APPROVED_STUDENT_REQUIRED");
-  const tradeValues = [student.tradeId, student.tradeName, student.trade, student.classId, student.className, student.class]
-    .map((value:any) => String(value || "").trim()).filter(Boolean);
-  // Resolve the student's trade by normalized ID or name. Older student records
-  // may contain a display name while newer teacher assignments store the trade ID.
-  const trades = tradeValues.length ? await db.collection("academic_trades").find(
+  const profile = student.studentProfile || student.profile || student.academicProfile || student.academic || {};
+  const tradeValues = [...new Set([
+    firstText(student.tradeId, student.trade_id, student.tradeID, student.classId, student.class_id),
+    firstText(student.tradeName, student.trade, student.className, student.class, student.course, student.department),
+    firstText(profile.tradeId, profile.trade_id, profile.trade, profile.classId, profile.className, profile.class, profile.course),
+    firstText(student.academicTrade, student.tradeInfo)
+  ].filter(Boolean))];
+  const trades = await db.collection("academic_trades").find(
     {}, { projection: { _id: 0, id: 1, name: 1 } }
-  ).toArray() : [];
+  ).toArray();
   const trade = trades.find((item: any) => tradeValues.some(value =>
     normalizeKey(value) && (normalizeKey(value) === normalizeKey(item.id) || normalizeKey(value) === normalizeKey(item.name))
   ));
   const classNames = [...new Set([...tradeValues, String(trade?.id || ""), String(trade?.name || "")].filter(Boolean))];
-  return { student, classNames, level: String(student.level || student.academicLevel || student.classLevel || "").trim() };
+  const level = firstText(
+    student.level, student.academicLevel, student.classLevel, student.academic_level, student.studentLevel,
+    profile.level, profile.academicLevel, profile.classLevel, profile.studentLevel
+  );
+  return { student, classNames, level };
 }
 async function enabledClassSetting(db: any, context: { classNames: string[]; level: string }) {
   const settings = await db.collection("class_ai_access").find({}).toArray();
