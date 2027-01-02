@@ -181,7 +181,7 @@ export async function POST(request: Request) {
       if (!updated) return NextResponse.json({ error: "Active student account not found." }, { status: 404 });
       const count = Number(updated.unfocusedCount || 0);
       const suspended = count >= policy.maxStrikes;
-      const suspendedUntil = suspended ? new Date(Date.now() + policy.durationHours * 60 * 60 * 1000).toISOString() : null;
+      const suspendedUntil = suspended ? new Date(Date.now() + policy.durationHours * 60 * 60 * 1000).toISOString() : "";
       if (suspended) await collection.updateOne({ uid, role: "student" }, { $set: { status: "rejected", suspensionReason: reason, suspendedAt: new Date().toISOString(), suspendedUntil, updatedAt: new Date().toISOString() } });
       void database.collection("activity_logs").insertOne({
         userId: uid, userName: updated.fullName || "Student",
@@ -193,7 +193,7 @@ export async function POST(request: Request) {
         unfocusedCount: count, maxStrikes: policy.maxStrikes, suspendedUntil,
         tradeId: updated.tradeId || "", createdAt: new Date().toISOString()
       }).catch(error => console.warn("[students-api] focus audit log failed:", error));
-      return NextResponse.json({ success: true, suspended, unfocusedCount: count, maxStrikes: policy.maxStrikes, suspendedUntil });
+      return NextResponse.json({ success: true, suspended, unfocusedCount: count, maxStrikes: policy.maxStrikes, suspendedUntil: suspended ? suspendedUntil : null });
     }
 
     if (action === "username-check") {
