@@ -62,6 +62,15 @@ async function assignedStudentFilter(user: any, db: any, uid: string): Promise<a
   const scope = await teacherStudentScope(user, db);
   return { ...scope, uid };
 }
+const DEFAULT_SUSPENSION_POLICY = { maxStrikes: 10, durationHours: 24 };
+async function getSuspensionPolicy(db: any) {
+  const saved = await db.collection("system_settings").findOne({ key: "student_suspension_policy" });
+  return {
+    maxStrikes: Math.min(50, Math.max(1, Number(saved?.maxStrikes) || DEFAULT_SUSPENSION_POLICY.maxStrikes)),
+    durationHours: Math.min(720, Math.max(1, Number(saved?.durationHours) || DEFAULT_SUSPENSION_POLICY.durationHours)),
+  };
+}
+
 function errorResponse(error: unknown) {
   const message = error instanceof Error ? error.message : "Unexpected server error";
   const status = message === "AUTH_REQUIRED" ? 401 : message === "TEACHER_REQUIRED" ? 403 :
@@ -81,7 +90,8 @@ export async function GET(request: Request) {
         // accounts, so the administrator can review and restore them.
         collection.find({ role: "student", status: { $ne: "deleted" } }, { projection: { passwordHash: 0, recoveryCode: 0, recoveryCodeExpiresAt: 0, _id: 0 } }).sort({ createdAt: -1 }).limit(2000).toArray(),
       ]);
-      return NextResponse.json({ users: users.map(publicStudent), pendingTeachers }, { headers: { "Cache-Control": "no-store" } });
+      const suspensionPolicy = await getSuspensionPolicy(await practicalDb());
+      return NextResponse.json({ users: users.map(publicStudent), pendingTeachers, suspensionPolicy }, { headers: { "Cache-Control": "no-store" } });
     }
     if (!isTeacher(user, request)) {
       const uid = new URL(request.url).searchParams.get("uid") || user.uid;
@@ -98,7 +108,8 @@ export async function GET(request: Request) {
       const selected = users.find(student => student.uid === requestedUid);
       return NextResponse.json({ user: selected ? publicStudent(selected) : null }, { headers: { "Cache-Control": "no-store" } });
     }
-    return NextResponse.json({ users: users.map(publicStudent) }, { headers: { "Cache-Control": "no-store" } });
+    const suspensionPolicy = await getSuspensionPolicy(await practicalDb());
+    return NextResponse.json({ users: users.map(publicStudent), suspensionPolicy }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return errorResponse(error); }
 }
 
@@ -108,43 +119,81 @@ export async function POST(request: Request) {
     const action = String(body.action || "");
     const collection = (await practicalDb()).collection<Student>("users");
 
+    if (action === "update-suspension-policy") {
+      const user = await requirePracticalUser(request);
+      if (!isTeacher(user, request)) throw new Error("TEACHER_REQUIRED");
+      const maxStrikes = Number(body.maxStrikes);
+      const durationHours = Number(body.durationHours);
+      if (!Number.isInteger(maxStrikes) || maxStrikes < 1 || maxStrikes > 50 ||
+          !Number.isInteger(durationHours) || durationHours < 1 || durationHours > 720) {
+        return NextResponse.json({ error: "Choose 1–50 strikes and a suspension duration of 1–720 hours." }, { status: 400 });
+      }
+      const database = await practicalDb();
+      const policy = { maxStrikes, durationHours, updatedAt: new Date().toISOString(), updatedBy: user.uid };
+      await database.collection("system_settings").updateOne(
+        { key: "student_suspension_policy" },
+        { $set: { key: "student_suspension_policy", ...policy } },
+        { upsert: true }
+      );
+      return NextResponse.json({ success: true, policy });
+    }
+
+    if (action === "reinstate-student") {
+      const user = await requirePracticalUser(request);
+      if (!isTeacher(user, request)) throw new Error("TEACHER_REQUIRED");
+      const uid = String(body.uid || "").trim();
+      if (!uid) return NextResponse.json({ error: "Student ID is required." }, { status: 400 });
+      const database = await practicalDb();
+      const targetFilter = await assignedStudentFilter(user, database, uid);
+      const result = await collection.updateOne(targetFilter as any, {
+        $set: { status: "approved", unfocusedCount: 0, suspensionReason: "", updatedAt: new Date().toISOString() },
+        $unset: { suspendedUntil: "", suspendedAt: "" }
+      });
+      if (!result.matchedCount) return NextResponse.json({ error: "Student not found in your assigned classes." }, { status: 404 });
+      void database.collection("activity_logs").insertOne({
+        userId: uid, userName: "", action: "STUDENT_MANUALLY_REINSTATED",
+        details: "Teacher restored the student's account and reset focus strikes.",
+        createdAt: new Date().toISOString()
+      }).catch((error: unknown) => console.warn("[students-api] reinstatement audit log failed:", error));
+      return NextResponse.json({ success: true });
+    }
+
     if (action === "record-unfocused" || action === "suspend-self") {
       const user = await requirePracticalUser(request);
       const uid = String(body.uid || "").trim();
       if (user.role !== "student" || uid !== user.uid) throw new Error("AUTH_REQUIRED");
+      const database = await practicalDb();
+      const policy = await getSuspensionPolicy(database);
       const reason = action === "suspend-self"
         ? String(body.reason || "Account suspended after the active-learning focus timeout.")
-        : "Account suspended after reaching the maximum number of focus violations.";
+        : "Account suspended after reaching the configured focus-strike limit.";
       if (action === "suspend-self") {
-        await collection.updateOne({ uid, role: "student" }, { $set: { status: "rejected", suspensionReason: reason, updatedAt: new Date().toISOString() } });
-        return NextResponse.json({ success: true, suspended: true });
+        const suspendedUntil = new Date(Date.now() + policy.durationHours * 60 * 60 * 1000).toISOString();
+        await collection.updateOne({ uid, role: "student" }, { $set: { status: "rejected", suspensionReason: reason, suspendedAt: new Date().toISOString(), suspendedUntil, updatedAt: new Date().toISOString() } });
+        return NextResponse.json({ success: true, suspended: true, suspendedUntil });
       }
       const result = await collection.findOneAndUpdate(
-        { uid, role: "student" },
+        { uid, role: "student", status: { $in: ["approved", "active"] } },
         { $inc: { unfocusedCount: 1 }, $set: { updatedAt: new Date().toISOString() } },
         { returnDocument: "after" }
       );
       const updated = result;
-      if (!updated) return NextResponse.json({ error: "Student account not found." }, { status: 404 });
+      if (!updated) return NextResponse.json({ error: "Active student account not found." }, { status: 404 });
       const count = Number(updated.unfocusedCount || 0);
-      const suspended = count >= 10;
-      if (suspended) await collection.updateOne({ uid, role: "student" }, { $set: { status: "rejected", suspensionReason: reason, updatedAt: new Date().toISOString() } });
-      // Persist an audit event for every focus strike and the suspension threshold.
-      // Teacher live alerts are fed by the presence record updated by PresenceTracker.
-      void practicalDb().then(database => database.collection("activity_logs").insertOne({
-        userId: uid,
-        userName: updated.fullName || "Student",
-        userEmail: updated.email || updated.username || "",
-        userLevel: updated.level || "",
+      const suspended = count >= policy.maxStrikes;
+      const suspendedUntil = suspended ? new Date(Date.now() + policy.durationHours * 60 * 60 * 1000).toISOString() : null;
+      if (suspended) await collection.updateOne({ uid, role: "student" }, { $set: { status: "rejected", suspensionReason: reason, suspendedAt: new Date().toISOString(), suspendedUntil, updatedAt: new Date().toISOString() } });
+      void database.collection("activity_logs").insertOne({
+        userId: uid, userName: updated.fullName || "Student",
+        userEmail: updated.email || updated.username || "", userLevel: updated.level || "",
         action: suspended ? "STUDENT_FOCUS_SUSPENDED" : "STUDENT_FOCUS_STRIKE",
         details: suspended
-          ? "Student reached " + count + "/10 focus strikes and was automatically suspended."
-          : "Student switched away from the active study tab. Focus strike " + count + "/10.",
-        unfocusedCount: count,
-        tradeId: updated.tradeId || "",
-        createdAt: new Date().toISOString()
-      })).catch(error => console.warn("[students-api] focus audit log failed:", error));
-      return NextResponse.json({ success: true, suspended, unfocusedCount: count });
+          ? "Student reached " + count + "/" + policy.maxStrikes + " focus strikes and was suspended until " + suspendedUntil + "."
+          : "Student switched away from the active study tab. Focus strike " + count + "/" + policy.maxStrikes + ".",
+        unfocusedCount: count, maxStrikes: policy.maxStrikes, suspendedUntil,
+        tradeId: updated.tradeId || "", createdAt: new Date().toISOString()
+      }).catch(error => console.warn("[students-api] focus audit log failed:", error));
+      return NextResponse.json({ success: true, suspended, unfocusedCount: count, maxStrikes: policy.maxStrikes, suspendedUntil });
     }
 
     if (action === "username-check") {
@@ -261,7 +310,20 @@ export async function POST(request: Request) {
       if (accountType === "student" && (account.role === "teacher" || await (await practicalDb()).collection("staff").findOne({ role: "teacher", status: "active", email: String(account.email || "").trim().toLowerCase() }))) return NextResponse.json({ error: "This account is assigned as a teacher. Please use Teacher Login." }, { status: 403 });
 
       if (!staff && account.status === "pending_approval") return NextResponse.json({ error: "Your registration is pending approval by your teacher." }, { status: 403 });
-      if (account.status === "rejected" || account.status === "deleted") return NextResponse.json({ error: account.suspensionReason || "Your account is not active. Contact your teacher." }, { status: 403 });
+      if (account.status === "rejected" && account.suspendedUntil && new Date(account.suspendedUntil).getTime() <= Date.now()) {
+        await collection.updateOne({ uid: account.uid, status: "rejected" }, {
+          $set: { status: "approved", unfocusedCount: 0, suspensionReason: "", updatedAt: new Date().toISOString() },
+          $unset: { suspendedUntil: "", suspendedAt: "" }
+        });
+        account.status = "approved";
+        account.unfocusedCount = 0;
+        account.suspensionReason = "";
+        delete account.suspendedUntil;
+      }
+      if (account.status === "rejected" || account.status === "suspended" || account.status === "deleted") {
+        const until = account.suspendedUntil ? " Suspension ends: " + new Date(account.suspendedUntil).toLocaleString() + "." : "";
+        return NextResponse.json({ error: (account.suspensionReason || "Your account is not active. Contact your teacher.") + until, suspendedUntil: account.suspendedUntil || null }, { status: 403 });
+      }
       if (!String(account.passwordHash || "").startsWith("scrypt$")) await collection.updateOne({ uid: account.uid }, { $set: { passwordHash: hashPassword(password) } });
       const isTeacherLogin = Boolean(staff || teacherAccount);
       const teacherEmail = String(staff?.email || account.email || (identifier.includes("@") ? identifier : "")).trim().toLowerCase();
