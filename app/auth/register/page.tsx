@@ -5,6 +5,7 @@ import { Trade, StudentLevel } from "@/types/auth";
 import { getAllTrades } from "@/lib/db";
 import { registerStudent, checkUsernameAvailability } from "@/lib/auth";
 import { PasswordStrengthMeter } from "@/components/common/PasswordStrengthMeter";
+import AppLoader from "@/components/common/AppLoader";
 import Link from "next/link";
 import { 
   UserPlus, 
@@ -161,6 +162,7 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#141416] p-4 text-[#EAEAE6]">
+      {submitting && <div className="fixed inset-0 z-[100]"><AppLoader fullScreen label="Submitting registration..." /></div>}
       <div className={`w-full max-w-lg rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-8 shadow-2xl transition-all ${shake ? "animate-shake border-rose-500/60" : ""}`}>
         <div className="mb-6 flex items-center justify-between border-b border-[#2E2E34] pb-4">
           <Link
@@ -384,7 +386,7 @@ export default function RegisterPage() {
               disabled={submitting || (usernameStatus === "unavailable")}
               className="mt-2 w-full rounded-full bg-emerald-500 py-3 text-xs font-bold text-[#141416] hover:bg-emerald-400 transition-all shadow-lg disabled:opacity-50"
             >
-              {submitting ? "Submitting Registration..." : "Register Account"}
+              {"Register Account"}
             </button>
 
             <div className="pt-2 text-center text-xs text-[#A1A1AA]">
