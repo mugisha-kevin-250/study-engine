@@ -381,9 +381,12 @@ export default function PresenceTracker({
     const handleUnfocusedStrike = async () => {
       // Do not record strikes if already in lockdown or suspended
       if (isLockdown) return;
-      // Do not record strikes if restrictions are disabled (Group Work Mode)
-      if (restrictionsDisabledRef.current) return;
-      // Do not record strikes if student is currently selecting a file
+      // In Group Work Mode, report presence but do not create a disciplinary strike.
+      if (restrictionsDisabledRef.current) {
+        await updateStudentPresence(userId, fullName, "tab_unfocused", subtopicTitle, syllabusTitle, 0);
+        return;
+      }
+      // Do not record strikes if student is currently selecting a file.
       if (isFilePickerActive()) return;
 
       const now = Date.now();
@@ -439,8 +442,7 @@ export default function PresenceTracker({
           unfocusedStartTimeRef.current = Date.now();
         }
         lastReportedStateRef.current = 'tab_unfocused';
-        updateStudentPresence(userId, fullName, 'tab_unfocused', subtopicTitle, syllabusTitle, 0);
-        handleUnfocusedStrike();
+        void handleUnfocusedStrike();
       } else {
         lastInteractionRef.current = Date.now();
         unfocusedStartTimeRef.current = null;
@@ -458,8 +460,7 @@ export default function PresenceTracker({
         unfocusedStartTimeRef.current = Date.now();
       }
       lastReportedStateRef.current = 'tab_unfocused';
-      updateStudentPresence(userId, fullName, 'tab_unfocused', subtopicTitle, syllabusTitle, 0);
-      handleUnfocusedStrike();
+      void handleUnfocusedStrike();
     };
 
     const handleFocus = () => {
