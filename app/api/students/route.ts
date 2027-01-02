@@ -129,6 +129,21 @@ export async function POST(request: Request) {
       const count = Number(updated.unfocusedCount || 0);
       const suspended = count >= 10;
       if (suspended) await collection.updateOne({ uid, role: "student" }, { $set: { status: "rejected", suspensionReason: reason, updatedAt: new Date().toISOString() } });
+      // Persist an audit event for every focus strike and the suspension threshold.
+      // Teacher live alerts are fed by the presence record updated by PresenceTracker.
+      void practicalDb().then(database => database.collection("activity_logs").insertOne({
+        userId: uid,
+        userName: updated.fullName || "Student",
+        userEmail: updated.email || updated.username || "",
+        userLevel: updated.level || "",
+        action: suspended ? "STUDENT_FOCUS_SUSPENDED" : "STUDENT_FOCUS_STRIKE",
+        details: suspended
+          ? "Student reached " + count + "/10 focus strikes and was automatically suspended."
+          : "Student switched away from the active study tab. Focus strike " + count + "/10.",
+        unfocusedCount: count,
+        tradeId: updated.tradeId || "",
+        createdAt: new Date().toISOString()
+      })).catch(error => console.warn("[students-api] focus audit log failed:", error));
       return NextResponse.json({ success: true, suspended, unfocusedCount: count });
     }
 
