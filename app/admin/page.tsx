@@ -7,6 +7,7 @@ import { getAllSyllabi, deleteSyllabus, getAllUserProfiles, getLocalSyllabi, get
 import { getAdminSession, logoutAdmin, getStoredSession, subscribeToAdminSessionRevocation, revokeAllAdminSessions, triggerGlobalClientRefresh } from "@/lib/auth";
 import dynamic from "next/dynamic";
 import { Trade } from "@/types/auth";
+import AppLoader from "@/components/common/AppLoader";
 import { useRouter } from "next/navigation";
 
 const TabLoadingPlaceholder = () => (
@@ -244,12 +245,7 @@ export default function AdminDashboardPage() {
 
   if (loading) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-[#141416] text-[#EAEAE6]">
-        <div className="text-center">
-          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#EAEAE6] border-t-transparent mb-3" />
-          <p className="text-xs font-mono text-[#A1A1AA]">Authenticating Admin Session...</p>
-        </div>
-      </div>
+      <AppLoader fullScreen label="Loading admin workspace..." />
     );
   }
 
