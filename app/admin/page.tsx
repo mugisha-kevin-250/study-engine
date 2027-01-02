@@ -11,9 +11,8 @@ import AppLoader from "@/components/common/AppLoader";
 import { useRouter } from "next/navigation";
 
 const TabLoadingPlaceholder = () => (
-  <div className="flex flex-col items-center justify-center p-16 rounded-2xl border border-[#2E2E34]/60 bg-[#141416]/50 backdrop-blur-md text-[#A1A1AA]">
-    <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent mb-3" />
-    <span className="text-xs font-semibold tracking-wide">Loading module workspace...</span>
+  <div className="rounded-2xl border border-[#2E2E34]/60 bg-[#141416]/50 backdrop-blur-md">
+    <AppLoader label="Loading module workspace..." />
   </div>
 );
 
