@@ -11,7 +11,7 @@ const normalize = (value: unknown) => String(value || "").trim().toLocaleLowerCa
 const normalizeKey = (value: unknown) => String(value || "").normalize("NFKC").toLocaleLowerCase().replace(/[^a-z0-9]/g, "");
 const normalizeLevel = (value: unknown) => {
   const raw = String(value || "").normalize("NFKC").toLocaleLowerCase().trim();
-  const number = raw.match(/(?:level\\s*)?(3|4|5)/)?.[1];
+  const number = raw.match(/(3|4|5)/)?.[1];
   return number ? "level" + number : raw.replace(/[^a-z0-9]/g, "");
 };
 async function studentContext(db: any, uid: string) {
