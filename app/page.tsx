@@ -913,7 +913,7 @@ export default function CatalogPage() {
                           <div className="mt-4 flex items-center justify-between border-t border-[#E4E4DE] pt-3 px-1 text-xs font-bold text-[#141416]">
                             {isNavigatingThis ? (
                               <div className="flex items-center space-x-2">
-                                <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#141416] border-t-transparent" />
+                                <span className="inline-flex h-3.5 w-3.5 animate-spin rounded-full border-2 border-blue-700 border-t-transparent" aria-label="Loading" />
                                 <span>Opening Course...</span>
                               </div>
                             ) : (
