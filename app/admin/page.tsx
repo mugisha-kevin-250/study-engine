@@ -650,8 +650,7 @@ export default function AdminDashboardPage() {
 
                 {loading ? (
                   <div className="py-20 text-center text-[#52525B]">
-                    <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#141416] border-t-transparent mb-3" />
-                    Loading Course Syllabi...
+                    <AppLoader label="Loading course syllabi..." className="py-8 text-slate-700" />
                   </div>
                 ) : syllabi.length === 0 ? (
                   <div className="py-20 text-center text-[#52525B] bg-white rounded-2xl border border-[#D4D4CE] mt-6 p-6">
