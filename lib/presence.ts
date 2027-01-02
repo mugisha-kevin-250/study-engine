@@ -29,7 +29,8 @@ export async function updateStudentPresence(
   state: PresenceState,
   currentSubtopicTitle?: string,
   syllabusTitle?: string,
-  unfocusedDurationSeconds?: number
+  unfocusedDurationSeconds?: number,
+  unfocusedCount?: number
 ): Promise<StudentPresenceRecord> {
   const now = new Date().toISOString();
   const record: StudentPresenceRecord = {
@@ -41,6 +42,7 @@ export async function updateStudentPresence(
     lastActive: now,
     lastFocused: state === 'actively_reading' ? now : new Date().toISOString(),
     unfocusedDurationSeconds: typeof unfocusedDurationSeconds === 'number' ? unfocusedDurationSeconds : 0,
+    ...(typeof unfocusedCount === "number" ? { unfocusedCount } : {}),
   };
 
   if (isFirebaseConfigured && db) {
