@@ -5,6 +5,7 @@ import { loginUser, getRememberedStudent, saveRememberedStudent, RememberedStude
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import PasswordRecoveryModal from "@/components/common/PasswordRecoveryModal";
+import AppLoader from "@/components/common/AppLoader";
 import { 
   LogIn, 
   Eye, 
@@ -92,6 +93,7 @@ function LoginForm() {
 
   return (
     <>
+      {submitting && <div className="fixed inset-0 z-[100]"><AppLoader fullScreen label="Signing in..." /></div>}
       <div className={`w-full max-w-md rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-7 sm:p-8 shadow-2xl transition-all ${
         shakeError ? "animate-shake border-rose-500/60" : ""
       }`}>
@@ -217,7 +219,7 @@ function LoginForm() {
             disabled={submitting}
             className="mt-2 w-full rounded-full bg-emerald-500 py-3 text-xs font-bold text-[#141416] hover:bg-emerald-400 active:scale-[0.99] transition-all shadow-lg disabled:opacity-50"
           >
-            {submitting ? "Signing in..." : "Log In to Student Workspace"}
+            {"Log In to Student Workspace"}
           </button>
 
           <div className="pt-4 border-t border-[#2E2E34] flex flex-col gap-2 text-center text-xs text-[#A1A1AA]">
@@ -258,11 +260,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#141416] p-4 text-[#EAEAE6]">
-      <Suspense fallback={
-        <div className="w-full max-w-md rounded-[28px] border border-[#2E2E34] bg-[#1C1C1F] p-8 shadow-2xl flex justify-center items-center h-64">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#EAEAE6] border-t-transparent" />
-        </div>
-      }>
+      <Suspense fallback={<AppLoader fullScreen label="Loading login..." />}>
         <LoginForm />
       </Suspense>
     </div>
