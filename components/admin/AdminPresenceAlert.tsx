@@ -37,9 +37,10 @@ export interface AttentionAlertItem {
 
 interface AdminPresenceAlertProps {
   adminUser: UserProfile | null;
+  allowedStudentIds?: string[];
 }
 
-export default function AdminPresenceAlert({ adminUser }: AdminPresenceAlertProps) {
+export default function AdminPresenceAlert({ adminUser, allowedStudentIds }: AdminPresenceAlertProps) {
   const [activeToasts, setActiveToasts] = useState<AttentionAlertItem[]>([]);
   const [alertHistory, setAlertHistory] = useState<AttentionAlertItem[]>([]);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
@@ -128,6 +129,7 @@ export default function AdminPresenceAlert({ adminUser }: AdminPresenceAlertProp
 
       // Check transitions
       Object.values(presences).forEach((rec) => {
+        if (allowedStudentIds && !allowedStudentIds.includes(rec.userId)) return;
         const prevState = prevPresencesRef.current[rec.userId];
         const currentState = rec.state;
 
@@ -173,7 +175,7 @@ export default function AdminPresenceAlert({ adminUser }: AdminPresenceAlertProp
     return () => {
       unsubscribe();
     };
-  }, [soundEnabled]);
+  }, [soundEnabled, allowedStudentIds]);
 
   // Dismiss a specific toast
   const dismissToast = (id: string) => {
@@ -194,7 +196,7 @@ export default function AdminPresenceAlert({ adminUser }: AdminPresenceAlertProp
     if (!messagingTarget || !customMessage.trim()) return;
 
     setSending(true);
-    const senderName = (adminUser && adminUser.fullName && adminUser.fullName !== "Teacher Admin") ? adminUser.fullName : "Josef Marie";
+    const senderName = (adminUser && adminUser.fullName && adminUser.fullName !== "Teacher Admin") ? adminUser.fullName : "Mugisha Aime Kevin";
 
     try {
       await sendStudentNotification(
